@@ -180,7 +180,14 @@ aside h2 {
    .cmd.more              More: the fold's key, its chevron down (closed) or up (open), aria-expanded
    .wcmd                  a word command: a filled button the row's width, its words wrapping
    .disp                  a typed box the row's width (a <label> round an <input>): a sign at the left, the value at the right
-   .fold  .rule  .blk     what More opens: a rule, then blocks of rows 8 apart
+   .fold  .rule  .blk     what More opens: a rule, then blocks of rows 8 apart; .bhead a block's head (its .nm in 600)
+   .row  .fld  .words     a row of a field (3 cells) and a key; a one-line field; a two-line words field
+   .menu-f                a menu field (the typeface), 3 cells or the row (not .menu: that is the page's right-click menu)
+   .list .lhead .lname    a list: its head (the name in 600), its rows (.rows of .lrow buttons, the picked one lemon,
+   .rows .lrow .lt .lfoot the words in .lt cut with an ellipsis; .lrow.stk for a row with a second line .l2), its foot
+   .badge .sw .cap .ro    (.lfoot, commands at the right); a number badge in a colour (--k, --k-ink), a swatch, a caption
+                          at the right (Page · All), a read-out line
+   .pg.sz                 a size preset's A (kitSizeSvg): Plex 600 on one baseline 8 px above the key's foot
    .pg  .pg.w  .pg.c      pictograms: 24 grid at 20 px, 32 × 24 grid at 27 × 20, the 12 px chevron
    Colours are the page's own tokens (--chosen lemon, --ink) and three greys: --fill (rest), --hover, --press. */
 :root { --key: 36px; --gap: 4px; --grid: calc(4 * var(--key) + 3 * var(--gap)); --panel-w: calc(var(--grid) + 24px);
@@ -255,6 +262,39 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel .rule { height: 1px; margin: 4px 0; background: var(--divider); }
 .panel .blk + .blk { margin-top: 8px; }
 #penEnd { display: contents; }   /* wraps the Arrow end key, which sits in the Stroke row beside Brush */
+.panel .bhead { min-height: var(--plh); }
+.panel .bhead .nm, .panel .lname { font-weight: 600; }
+/* fields, and a typeface menu: 3 cells beside a key, or the row */
+.panel .row { display: flex; align-items: center; gap: var(--gap); height: var(--key); }
+.panel .fld { display: flex; flex: 1 1 auto; flex-direction: row; align-items: center; gap: 8px; min-width: 0; height: var(--key); padding: 0 8px;
+  border-radius: 6px; background: var(--fill); cursor: text; font: inherit; color: var(--ink); text-transform: none; letter-spacing: normal; }
+.panel .fld input { flex: 1 1 auto; width: 100%; min-width: 0; height: var(--key); padding: 0; border: 0; border-radius: 0; background: transparent; font: inherit; color: inherit; }
+.panel .fld input:focus, .panel .words:focus { outline: none; border: 0; box-shadow: none; }
+.panel .words { display: block; width: var(--grid); min-height: 0; height: calc(2 * var(--key) + var(--gap)); padding: 8px; border: 0; border-radius: 6px;
+  background: var(--fill); resize: none; overflow: auto; font: inherit; color: var(--ink); }
+@media (hover: hover) { .panel :is(.fld, .words):hover { background: var(--hover); } }
+.panel .fld:focus-within, .panel .words:focus { box-shadow: inset 0 0 0 2px var(--ink); }
+.panel .menu-f { display: flex; flex: 1 1 auto; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; height: var(--key); padding: 0 8px;
+  border: 0; border-radius: 6px; background: var(--fill); text-align: left; }
+.panel .menu-f:is(:hover, [aria-expanded="true"]) { background: var(--hover); }
+/* lists: a head, rows, a foot */
+.panel .list, .panel .rows { display: flex; flex-direction: column; gap: var(--gap); margin: 0; padding: 0; list-style: none; }
+.panel .lhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: var(--key); }
+.panel .lfoot { display: flex; align-items: center; justify-content: flex-end; gap: var(--gap); height: var(--key); }
+.panel .lrow { display: flex; align-items: center; gap: 8px; width: 100%; height: var(--key); padding: 0 8px; border-radius: 6px; background: transparent; text-align: left; }
+@media (hover: hover) { .panel .lrow:hover { background: var(--hover); } }
+.panel .lrow:active { background: var(--press); }
+.panel .lrow[aria-pressed="true"] { background: var(--chosen); color: var(--on-chosen); }
+.panel .lt { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel .lrow.stk { flex-direction: column; align-items: stretch; gap: 0; height: auto; padding: 8px; }
+.panel .lrow.stk .l1 { display: flex; align-items: center; gap: 8px; min-width: 0; height: 22px; }
+.panel .lrow.stk .l2 { display: block; text-align: right; white-space: nowrap; }
+.panel .badge { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px;
+  background: var(--k, #111214); color: var(--k-ink, #ffffff); box-shadow: inset 0 0 0 1px var(--chip-edge); }
+.panel .sw { display: block; flex: none; width: 22px; height: 22px; }
+.panel :is(.cap, .ro) { min-height: var(--plh); }
+.panel .cap { padding-right: 8px; text-align: right; }
+.panel .pg.sz text { font-family: var(--font-body); font-weight: 600; }
 /* touch, and the phone: 44 keys, pictograms at 24 */
 @media (pointer: coarse), (max-width: 760px) {
   .panel .pg { width: 24px; height: 24px; }
@@ -263,6 +303,7 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
   .panel .chip { width: 24px; height: 24px; }
   .panel .tri { width: 18px; height: 18px; }
   .panel .pc::before { width: 36px; height: 36px; margin: -18px 0 0 -18px; }
+  .panel .pg.sz { width: 44px; height: 44px; }
 }
 #notesPanel[hidden], #textPanel[hidden] { display: none; }
 /* a row of the Note list or the Text list being dragged to another place in front or behind */
@@ -351,7 +392,7 @@ input.entry, .scalebox input {
 #picLineColors[hidden] { display: none; }
 .swatches.five { grid-template-columns: repeat(5, 1fr); gap: 4px; }
 .swatches.five button { padding: 6px 2px; font-size: var(--fs); }
-.swatches button { flex-direction: column; justify-content: center; padding: 6px 4px; font-size: var(--fs); gap: 4px; }
+.swatches button { flex-direction: column; justify-content: center; padding: 6px 2px; font-size: var(--fs); gap: 4px; min-width: 0; }
 .swatches button[aria-pressed="true"] { background: var(--chosen); border-color: var(--chosen-edge); color: var(--on-chosen); }
 .swatches svg.shape { flex: none; display: block; }
 /* A colour row: solid circles, no names. The chosen one has an ink ring round it, clear of the colour. */
@@ -452,7 +493,7 @@ details.optsub[open] summary { margin-bottom: 4px; }
    column on that row alone */
 #takeOpts:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 6px; }
 #takeOpts > * { grid-column: 1 / -1; }
-#takeOpts > .takeacts { grid-column: 1; }
+#takeOpts > .takeacts { grid-column: 1 / -1; }
 #takeOpts > #takeCopy { grid-column: 2; width: 44px; justify-content: center; padding: 6px 0; }
 /* the page strip: a page being dragged to a new place, and where it will go */
 #pageList li.lifted { opacity: 0.45; }
@@ -520,8 +561,10 @@ table.keys td:first-child { width: 45%; padding-right: 12px; }
 #takeList .sw { flex: none; display: block; }
 #takeList .txt { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #takeList .qty { flex: none; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.takeacts { display: flex; gap: 6px; }
+.takeacts { display: flex; flex-wrap: wrap; gap: 6px; }
 .takeacts .seg { flex: 1 1 auto; }
+/* at the 180 px panel the groups' labels take a line of their own, under Add and Place totals */
+#takeOpts > .takeacts .seg { order: 1; flex: 1 1 100%; }
 #takeAdd, #takeCut, #takePlace { flex: none; width: 44px; justify-content: center; padding: 6px 0; }
 #takeDel { flex: 1 1 auto; }
 #takeCut[hidden], #takeSelBox[hidden], #takeSelCut[hidden], #takeHWrap[hidden] { display: none; }
@@ -544,7 +587,7 @@ body.pro-lock .pro-mark::after { content: ""; position: absolute; top: 3px; righ
 #textType { display: flex; flex-direction: column; gap: 8px; }
 #textType[hidden], #txtSpacing[hidden], #txtBgWrap[hidden], #colorHead[hidden], #txtPtWrap[hidden],
 #noteShapes[hidden], #noteOri[hidden], #noteFill[hidden], #noteEnd[hidden], #noteLead[hidden], #noteLine[hidden], #noteSizeVal[hidden], #txtAutoW[hidden] { display: none; }
-#textType .seg button { text-transform: none; letter-spacing: normal; padding: 6px 4px; }
+#textType .seg button { text-transform: none; letter-spacing: normal; padding: 6px 2px; text-overflow: clip; }
 #textType .seg button svg { display: block; }
 #txtB { font-weight: 700; } #txtI { font-style: italic; font-family: Georgia, "Times New Roman", serif; }
 #txtU { text-decoration: underline; } #txtS { text-decoration: line-through; }
@@ -3552,6 +3595,7 @@ body.has-pages #stripGrip { display: block; }
      kitSvg(inner, wide)           a pictogram: the 24 grid at 20 px, or (wide) 32 × 24 at 27 × 20; stroke 2, round caps
      kitKey(label, svg, o)         a <button class="key">: o.v (data-v), o.title, o.cls, o.pressed, o.onClick
      kitCmd(label, svg, o)         a <button class="cmd">, a command: never lemon (Delete, Check grammar, Place totals...)
+     kitSizeSvg(px)                a size preset's pictogram: an A at px (11, 15, 20, 26 on the 36 grid), Plex 600
      kitChip(c, o)                 a colour key <button class="pc"> in colour c (a COLORS name or #rrggbb), named for
                                    it; o.own makes it Own colour (the ring of colours, o.ownNow inside)
      kitLight(el, v)               lights the key whose data-v is v among el's keys and slots (not its flyout), and no other
@@ -3592,6 +3636,8 @@ body.has-pages #stripGrip { display: block; }
     return b;
   }
   function kitKey(label, svg, o) { return kitButton("key", label, svg, o); }
+  // a size preset's pictogram: an A of the size it sets (px on the 36 grid: 11, 15, 20, 26 for Small to Extra large)
+  function kitSizeSvg(px) { return '<svg class="pg sz" viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><text x="18" y="28" text-anchor="middle" font-size="' + px + '" fill="currentColor">A</text></svg>'; }
   function kitCmd(label, svg, o) { return kitButton("cmd", label, svg, o); }
   function kitColourName(c) { return COLORS[c] ? COLORS[c].name : "Own colour " + String(c).toLowerCase(); }
   function kitChip(c, o) {
