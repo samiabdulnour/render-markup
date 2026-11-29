@@ -45,6 +45,7 @@ Kept too: what every title block says (the project, client, status, date, who dr
 - **Draw:** freehand pen in black, white, red, green, yellow, blue or magenta, or a colour of your own (the last swatch; every colour row has it: pen, highlighter, notes, dimensions and picture outlines). The colour picked last is kept for next time, and a whole go at the picker is one step to undo. Hold Shift for a straight line, which snaps to horizontal, vertical and 45°. The Line width slider runs from very thin to about 5% of the image width (roughly 1 to 100 px on a 1920 px render) on a scale that keeps fine control over thin lines.
 - **Show line length:** Show line length in the Draw panel is on to begin with: while you draw a line with Shift its length shows along it, in the pen colour. Switching it on with no scale set asks for one right there: a Scale field under the switch, such as 1:100. It is the same scale as under Measure, so setting it in either place sets both. Until a scale is set, lengths show in pixels. It is only a read-out while drawing: it goes when you let go and is never part of the image. The switch is kept for next time.
 - **Shapes:** a tool of its own in the tool bar, under the Highlighter (S from the keyboard). Its panel starts with what to draw: a **rectangle**, a **rounded rectangle**, a **pill** or a **circle** (each dragged from corner to corner, Shift for a square or a true circle). They take the line's colour, width, tip and style, so a shape can be dashed, dotted or a cloud, and work with the highlighter too. The eraser cuts them like any line, and right-click offers Delete this line. The choice is kept for next time.
+  - **Curve** and **Polyline** are clicked out point by point, as Archicad sketches a spline: click each point, then double-click, Enter or Done to finish (ending on the first point closes it); Backspace takes a point back, Esc cancels, Shift keeps the next point at 15° steps; by finger, tap each point and double-tap to finish. A curve passes smoothly through every point (a centripetal Catmull-Rom spline: no overshoot or loops; a closed one is smooth all round), a polyline goes straight between them; both take the line's style and arrow end, and Move moves them, reshapes them by their points, adds a point on a double-click and deletes one from the right-click menu (until the eraser cuts through one, which leaves it ink like any line).
 - **Arrow end:** beside the tip in the Draw panel, a plain end or an **arrow end**: any pen or highlighter line, freehand or straight, solid, dashed or a cloud, then ends in a solid arrowhead along the way it last went, growing with the line's width. The pen and the highlighter each keep their own, and it is kept for next time.
 - **Line style:** under the tip, five pictures: solid, dashed, dotted, dash-dot, and **Cloud**. Dashes and dots are in steps of the line's width, round or square with the tip. Cloud draws a revision cloud, as CAD marks a change: the line becomes a row of round scallops bulging outwards, of uneven size as if drawn by hand (the same line always gets the same cloud), and a line drawn round an area that ends near where it began closes into a loop (with Shift, a straight row of scallops). The pen and the highlighter each keep their own style, it is kept for next time, and what the eraser leaves of a line keeps its style exactly.
 - **Round or square tip:** the square tip is a square brush, as in a paint program: an upright square swept along the line. Lines end square, a turn has a sharp outer corner, a single click leaves a square, and a slanted line comes out a little wider than a level one. With the round tip, ends and turns are rounded. It applies to the pen and the highlighter separately.
@@ -105,16 +106,16 @@ The first time, the browser asks whether Render Markup may open that kind of fil
 | Ctrl (or Alt) + wheel button, dragged sideways or up and down | Change the eraser size (with Legacy controls on) |
 | Ctrl (or Alt) + right button, dragged sideways or up and down | Change the note text size |
 | V / D / H / S / N / T / M / E | Move / Draw / Highlighter / Shapes / Notes / Text / Measure / Eraser |
-| Left button, with Move on | Drag a picture, a note or a take-off; resize or turn the selected picture by its handles; drag a corner of the selected take-off |
-| Double-click a side, with Move on | Add a corner to the selected take-off there |
+| Left button, with Move on | Drag a picture, a note, a take-off, a curve or a polyline; resize or turn the selected picture by its handles; drag a corner of the selected take-off, or a point of the selected curve or polyline |
+| Double-click a side, with Move on | Add a corner to the selected take-off there, or a point to the selected curve or polyline |
 | Shift + drag a take-off's label, with Move on | Move the selected take-off's label alone |
 | Shift (while resizing a picture / turning it) | Keep its proportions / turn in steps of 15° |
 | Ctrl/Cmd+] / Ctrl/Cmd+[ | Bring the selected picture forward / send it backward |
 | Left button, with the Eraser on | Erase |
 | Left button, with Measure on | Draw a dimension; or with Area, Length or Count on, add a corner or a marker |
 | M, with Measure on | Next Measure mode: Dimension, Area, Length, Count |
-| Enter / Backspace / Esc (while drawing an area or a length) | Finish it / take back a corner / cancel it |
-| Double-click (while drawing an area or a length) | Finish it |
+| Enter / Backspace / Esc (while drawing an area, a length, a curve or a polyline) | Finish it / take back a corner or point / cancel it |
+| Double-click (while drawing an area, a length, a curve or a polyline) | Finish it |
 | Ctrl/Cmd+Z | Undo |
 | Ctrl/Cmd+Shift+Z, Ctrl+Y | Redo |
 | Shift+click in the notes list | Select a range of notes |
@@ -137,6 +138,7 @@ The first time, the browser asks whether Render Markup may open that kind of fil
 | ? | Options, with these shortcuts |
 | Shift (while drawing) | Straight line |
 | Shift (while measuring) | Dimension, or the side of an area or a length, at 0°, 45° or 90° |
+| Shift (while drawing a curve or a polyline) | The next point at 15° steps from the last |
 | Shift (while placing or moving a note) | Straight note line: horizontal, vertical or 45° |
 
 ## Look
