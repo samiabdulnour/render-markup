@@ -3135,6 +3135,72 @@ body.has-pages #stripGrip { display: block; }
     ctx.drawImage(rubKept.under, 0, 0); ctx.drawImage(rubKept.work, 0, 0); ctx.drawImage(rubKept.above, 0, 0);
     ctx.restore();
   }
+  // Moving the view: while the page is panned or zoomed (a drag, the wheel, a pinch, a key), it is painted once,
+  // whole, onto a picture of its own, and each step after that only puts that picture where the view now has it,
+  // at the size it now has, instead of painting every line, note and picture again. Nothing on the page can change
+  // meanwhile (a drag that changes things is not moving the view, and any change lets the picture go: stillStale).
+  // The whole page is kept up to a size limit; zoomed in past it, the part in view (with some room round it) is
+  // kept too, as sharp as the screen, over the whole page's softer picture, and kept again further on only when a
+  // pan takes the view past its edge. A moment after the view rests, the page is painted whole again, as always.
+  var still = null, stillTimer = 0, lastView = null;
+  var COARSE = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+  var STILL_PX = COARSE ? 4e6 : 8e6, NEAR_PX = COARSE ? 6e6 : 12e6;   // pixels at most: the whole page, the part in view
+  function paintStill() {
+    var pg = doc ? doc.pages[doc.cur] : null, sk = [state.strokes.length, state.notes.length, state.pics.length, state.edits.length].join(" ");
+    var m = view.dpr * view.s;
+    if (!still || still.img !== state.img || still.pg !== pg || still.sk !== sk) {
+      var pad = Math.round(Math.max(state.w, state.h) * 0.02), W = state.w + pad * 2, H = state.h + pad * 2;
+      var k = Math.min(m, Math.sqrt(STILL_PX / (W * H)));
+      var cv = still ? still.canvas : document.createElement("canvas"), nv = still && still.near ? still.near.canvas : null;
+      cv.width = Math.max(1, Math.round(W * k)); cv.height = Math.max(1, Math.round(H * k));
+      var c = cv.getContext("2d");
+      c.setTransform(k, 0, 0, k, pad * k, pad * k); c.imageSmoothingQuality = "high";
+      paint(c);
+      if (nv) nv.width = 0;
+      still = { canvas: cv, img: state.img, pg: pg, sk: sk, pad: pad, k: k, near: null };
+    }
+    var near = still.k < m - 1e-9 ? nearPart(m) : null;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingQuality = "medium";
+    placePart(still.canvas, -still.pad, -still.pad, still.k, m);
+    if (near) placePart(near.canvas, near.x, near.y, near.k, m);
+    ctx.restore();
+  }
+  // put a kept picture of the page, from page point (x, y) at k pixels a page unit, where the view has it now
+  function placePart(cv, x, y, k, m) {
+    var dx = view.dpr * view.ox + x * m, dy = view.dpr * view.oy + y * m, w = cv.width / k * m, h = cv.height / k * m;
+    if (Math.abs(k - m) < 1e-9) { dx = Math.round(dx); dy = Math.round(dy); w = cv.width; h = cv.height; }   // one to one: on whole pixels
+    ctx.drawImage(cv, dx, dy, w, h);
+  }
+  // the part of the page in view, with room round it, as sharp as the screen
+  function nearPart(m) {
+    var N = still.near, cw = canvas.width, ch = canvas.height;
+    var vx = -view.ox / view.s, vy = -view.oy / view.s, vw = cw / m, vh = ch / m;
+    if (N && Math.abs(N.k - m) >= 1e-9) return N;      // zooming: the one kept, at the size it is now, until the view rests
+    // (only the page and its margin need covering: past them the view shows the surround)
+    var pad = still.pad, e = 1e-6;
+    var ax = Math.max(vx, -pad), ay = Math.max(vy, -pad), bx = Math.min(vx + vw, state.w + pad), by = Math.min(vy + vh, state.h + pad);
+    if (N && ax >= N.x - e && ay >= N.y - e && bx <= N.x + N.w + e && by <= N.y + N.h + e) return N;
+    var f = Math.max(0, Math.min(1, (Math.sqrt(NEAR_PX / (cw * ch)) - 1) / 2));
+    var x = Math.max(-pad, vx - vw * f), y = Math.max(-pad, vy - vh * f);
+    var w = Math.min(state.w + pad, vx + vw * (1 + f)) - x, h = Math.min(state.h + pad, vy + vh * (1 + f)) - y;
+    if (w <= 0 || h <= 0) return N;
+    var cv = N ? N.canvas : document.createElement("canvas");
+    cv.width = Math.max(1, Math.round(w * m)); cv.height = Math.max(1, Math.round(h * m));
+    var c = cv.getContext("2d");
+    c.setTransform(m, 0, 0, m, -x * m, -y * m); c.imageSmoothingQuality = "high";
+    paint(c);
+    still.near = { canvas: cv, k: m, x: x, y: y, w: w, h: h };
+    return still.near;
+  }
+  // a moment after the view stops moving, the page is painted whole again
+  function settleSoon() {
+    clearTimeout(stillTimer);
+    stillTimer = setTimeout(function () { stillTimer = 0; lastView = null; render(); }, 150);
+  }
+  function dropStill() { if (still) { still.canvas.width = 0; if (still.near) still.near.canvas.width = 0; still = null; } }
+  // something on the page is about to change (each change is kept for undo first) or has come back with undo or
+  // redo: the kept picture is out of date, and the next paint paints the page whole
+  function stillStale() { clearTimeout(stillTimer); stillTimer = 0; dropStill(); }
   function dropLive() {    // let their memory go
     if (liveBase) { liveBase.canvas.width = 0; liveBase = null; }
     if (rubKept) { ["under", "ink", "above", "work"].forEach(function (k) { rubKept[k].width = 0; }); rubKept = null; }
@@ -3155,9 +3221,16 @@ body.has-pages #stripGrip { display: block; }
     ctx.setTransform(view.dpr * view.s, 0, 0, view.dpr * view.s, view.dpr * view.ox, view.dpr * view.oy);
     ctx.imageSmoothingQuality = "high";
     var live = liveLine(), rub = live ? null : liveRub();
+    // (a new page or file is not the view moving: it is painted whole at once)
+    var vkey = [cw, ch, view.dpr, view.s, view.ox, view.oy].join(" "), vpg = doc ? doc.pages[doc.cur] : null;
+    // (and until it rests, a paint with the view where it was, such as a second one for the same step, keeps the
+    // picture: a change to the page lets it go at once, see stillStale)
+    var moving = !live && !rub && lastView !== null && (vkey !== lastView.key || (stillTimer && still)) && lastView.img === state.img && lastView.pg === vpg && (!drag || drag.part === "pan");
+    lastView = { key: vkey, img: state.img, pg: vpg };
     if (live) paintLive(live, cw, ch);
     else if (rub) paintRub(rub, cw, ch);
-    else { dropLive(); paint(ctx); }
+    else if (moving) { paintStill(); settleSoon(); }
+    else { dropLive(); dropStill(); paint(ctx); }
     state.picks.forEach(function (i) {
       var n = state.notes[i];
       if (n) drawSelection(ctx, n, layout(n, ctx));
@@ -3248,6 +3321,7 @@ body.has-pages #stripGrip { display: block; }
   var future = [];
   function current() { return JSON.stringify({ notes: state.notes, strokes: state.strokes, pics: state.pics, edits: state.edits, sel: state.sel, picks: state.picks, dpi: state.dpi }); }
   function restore(s) {
+    stillStale();
     var o = JSON.parse(s);
     state.notes = o.notes; state.strokes = o.strokes || []; state.pics = o.pics || []; state.edits = o.edits || []; state.sel = Math.min(o.sel, state.notes.length - 1);
     if (typeof o.dpi === "number") state.dpi = o.dpi;
@@ -3261,6 +3335,7 @@ body.has-pages #stripGrip { display: block; }
   }
   // a step to undo: the markup as it is now, or as it was (was, from current()) when a drag that has only now moved began
   function snapshot(was) {
+    stillStale();
     if (ownApplying) { if (ownApplying.snapped) return; ownApplying.snapped = true; }   // one step for a whole go at the colour picker
     history.push(was || current());
     if (history.length > 80) history.shift();
