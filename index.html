@@ -43,10 +43,10 @@
   --danger: #c0392b;
   --accent: #d9442e;        /* marks on the image (the selected note), the drop outline */
   --stage: #dedede;
-  /* the whole interface is in Arial (the note typefaces are separate, chosen under All notes) */
-  --font-display: "Arimo", Arial, "Helvetica Neue", Helvetica, sans-serif;
-  --font-body: "Arimo", Arial, "Helvetica Neue", Helvetica, sans-serif;
-  --font-mono: "Arimo", Arial, "Helvetica Neue", Helvetica, sans-serif;
+  /* the whole interface is in IBM Plex Sans, 400 and 600 (the typefaces for markup are separate, chosen under All notes) */
+  --font-display: "IBM Plex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-body: "IBM Plex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: "IBM Plex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
   /* the on/off switch, in Loriini's colours: grey off, ink with a pale lemon knob on */
   --fs: 14px;               /* the one size of the interface's text */
   --switch-off: #cdcdcd; --switch-off-knob: #ffffff; --switch-on: #000000; --switch-on-knob: #fff07a;
@@ -60,9 +60,8 @@ html, body { height: 100%; margin: 0; touch-action: manipulation; }
 body {
   background: var(--chrome); color: var(--ink); font-family: var(--font-body);
   font-size: var(--fs); line-height: 1.4; display: flex; flex-direction: column;
-  /* Set like Site Analyst: one font (Arial) at one weight, never bold, and here at one size too: every word
-     of the interface is 14px (--fs). Labels, buttons and headings are in capitals spaced a little apart;
-     what is typed, values and the small print keep their own case. Every word black. */
+  /* One face (IBM Plex Sans) at one size: every word of the interface is 14px (--fs), in sentence case and
+     regular; only the side panel's tool names and heads are in its semibold (600). Every word black. */
   font-weight: 400; -webkit-font-smoothing: antialiased;
 }
 header {
@@ -73,13 +72,13 @@ header h1 {
   font-family: var(--font-display); font-weight: 400; font-size: var(--fs);
   margin: 0; margin-right: auto; text-wrap: balance;
 }
-header h1 small { font-weight: 400; color: var(--muted); font-size: var(--fs); letter-spacing: 0.02em; margin-left: 8px; }
+header h1 small { font-weight: 400; color: var(--muted); font-size: var(--fs); letter-spacing: normal; margin-left: 8px; }
 /* the wordmark, drawn in the text colour so it follows the theme. Its box runs from the ascender line to the
    descender line of its letters; the dots of the i and the tail of the g reach a little beyond it, and show */
 header h1 { display: flex; align-items: center; gap: 6px; }
 header h1 .logo { display: block; flex: none; height: 19px; width: auto; aspect-ratio: 5318.7 / 643; overflow: visible; }
 button, .btn {
-  font: inherit; font-weight: 400; text-transform: uppercase; letter-spacing: 0.02em; border: 1px solid var(--face-edge); background: var(--card);
+  font: inherit; font-weight: 400; text-transform: none; letter-spacing: normal; border: 1px solid var(--face-edge); background: var(--card);
   color: var(--ink); border-radius: 8px; padding: 7px 12px; cursor: pointer;
   display: inline-flex; align-items: center; gap: 6px;
 }
@@ -96,7 +95,7 @@ button.danger { color: var(--ink); }
 button[disabled], button[disabled]:hover, button[disabled]:active {
   background: var(--off); border-color: var(--divider); color: var(--ink); opacity: 0.45; cursor: default;
 }
-main { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; position: relative; }
+main { flex: 1; display: grid; grid-template-columns: 1fr var(--panel-w); min-height: 0; position: relative; }
 #stage { position: relative; background: var(--stage); min-height: 320px; overflow: hidden; touch-action: none; }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
 #view:focus { outline: none; }
@@ -144,7 +143,7 @@ main { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; 
 #hint { display: none; }   /* what the mouse does now: shown in the Shortcuts list, not over the image */
 /* The side panel: the surround, with every group of settings on a white card under its caption */
 aside {
-  border-left: 1px solid var(--divider); background: var(--chrome); overflow-y: auto;
+  box-shadow: inset 1px 0 0 var(--divider); background: var(--chrome); overflow-x: hidden; overflow-y: auto; scrollbar-width: thin;
   display: flex; flex-direction: column; gap: 8px; padding: 12px;
 }
 .section {
@@ -153,17 +152,165 @@ aside {
 }
 .section[hidden] { display: none; }
 aside h2 {
-  font-family: var(--font-display); font-weight: 400; font-size: var(--fs); text-transform: uppercase; line-height: normal;
-  letter-spacing: 0.02em; color: var(--muted); margin: -12px -12px 2px; padding: 8px 12px;
+  font-family: var(--font-display); font-weight: 400; font-size: var(--fs); text-transform: none; line-height: normal;
+  letter-spacing: normal; color: var(--muted); margin: -12px -12px 2px; padding: 8px 12px;
   border-bottom: 1px solid var(--divider);
 }
 #notesPanel, #textPanel { display: flex; flex-direction: column; gap: 8px; }
+/* ==================== The panel kit (concept D, "Device · presets") ====================
+   A tool's settings are one white panel in the side panel: a title bar, a screen, then rows of square keys on one
+   grid, the less used settings folded under More. Every tool's panel is built from these pieces, all under .panel,
+   so they never touch the rest of the page. Sizes are tokens: --key (36, or 44 on touch and on a phone), --gap 4,
+   --grid (four keys and three gaps: 156, or 188), --panel-w (the grid and 12 px either side: 180, or 212). The JS
+   helpers that make and drive them are the kit* functions (see "The panel kit" in the script).
+
+   .panel                 the tool's panel (<section class="panel">): 12 px padding, rows 4 px apart, each row the grid's width
+   .tbar  .tname          title bar: the tool's name (600), then up to two keys at the right end, on columns 3 and 4:
+                          a switch key (.key with aria-pressed) or Delete (.cmd) in column 3, More (.cmd.more) in column 4
+   .screen                a <canvas> the grid's width and a key tall: the mark the tool will make (kitScreen)
+   .keys                  a row of at most four keys (role=group, aria-label the row's name)
+   .key                   a 36 × 36 key: a choice (aria-pressed, lemon when on), a preset, or an on/off switch
+   .key.opens             a key whose whole key opens a flyout (Brush): aria-haspopup, aria-expanded, a corner triangle
+   .pal  .pc  .chip       a colour row; a colour key (.pc) is a round chip; the chosen one has the ink ring, never lemon
+   .chip.own              the own-colour chip: a ring of colours, the own colour inside (--own)
+   .slot  .tri            a slot (the last cell of a row): its key or chip, and its corner triangle, a button of its own
+                          (aria-haspopup, aria-expanded, aria-label "Other colour" / "Other form" / "Other line")
+   .fly                   the flyout: a card under its row, on the same grid, holding what the slot (or .opens key) can hold
+   .cmd                   a command: a filled key with rest, hover, pressed and disabled looks; never lemon
+   .cmd.more              More: the fold's key, its chevron down (closed) or up (open), aria-expanded
+   .wcmd                  a word command: a filled button the row's width, its words wrapping
+   .disp                  a typed box the row's width (a <label> round an <input>): a sign at the left, the value at the right
+   .fold  .rule  .blk     what More opens: a rule, then blocks of rows 8 apart; .bhead a block's head (its .nm in 600)
+   .row  .fld  .words     a row of a field (3 cells) and a key; a one-line field; a two-line words field
+   .menu-f                a menu field (the typeface), 3 cells or the row (not .menu: that is the page's right-click menu)
+   .list .lhead .lname    a list: its head (the name in 600), its rows (.rows of .lrow buttons, the picked one lemon,
+   .rows .lrow .lt .lfoot the words in .lt cut with an ellipsis; .lrow.stk for a row with a second line .l2), its foot
+   .badge .sw .cap .ro    (.lfoot, commands at the right); a number badge in a colour (--k, --k-ink), a swatch, a caption
+                          at the right (Page · All), a read-out line
+   .pg.sz                 a size preset's A (kitSizeSvg): Plex 600 on one baseline 8 px above the key's foot
+   .pg  .pg.w  .pg.c      pictograms: 24 grid at 20 px, 32 × 24 grid at 27 × 20, the 12 px chevron
+   Colours are the page's own tokens (--chosen lemon, --ink) and three greys: --fill (rest), --hover, --press. */
+:root { --key: 36px; --gap: 4px; --grid: calc(4 * var(--key) + 3 * var(--gap)); --panel-w: calc(var(--grid) + 24px);
+  --fill: #efefef; --hover: #e1e1e1; --press: #cdcdcd; --chip-edge: rgba(0, 0, 0, 0.22); --pfs: 14px; --plh: 20px; }
+@media (pointer: coarse), (max-width: 760px) { :root { --key: 44px; --pfs: 16px; --plh: 22px; } }
+/* with a tool's panel showing, the side panel is that white panel (a Compare card over it keeps its margin) */
+aside:has(> .panel:not([hidden])) { background: var(--card); padding: 0; gap: 0; }
+aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0; }
+.panel { display: flex; flex-direction: column; gap: var(--gap); padding: 12px 0 12px 12px; background: var(--card); color: var(--ink);
+  font: 400 var(--pfs) / var(--plh) var(--font-body); font-variant-numeric: tabular-nums; text-align: left; text-transform: none; letter-spacing: normal; }
+.panel[hidden] { display: none; }
+.panel > * { flex: none; width: var(--grid); }
+.panel :is(h2, h3, p) { margin: 0; padding: 0; border: 0; font: inherit; color: inherit; text-transform: none; letter-spacing: normal; }
+.panel button { -webkit-appearance: none; appearance: none; margin: 0; padding: 0; border: 0; gap: 0; font: inherit; color: var(--ink);
+  text-transform: none; letter-spacing: normal; cursor: pointer; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.panel :focus { outline: none; }
+.panel :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.panel .pg { display: block; flex: none; pointer-events: none; }
+/* the title bar */
+.panel .tbar { display: flex; align-items: center; gap: var(--gap); height: var(--key); }
+.panel .tname { flex: 1 1 auto; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the screen */
+.panel .screen { display: block; height: var(--key); border-radius: 6px; background: var(--fill); }
+/* keys, commands, and their rows */
+.panel :is(.keys, .pal) { position: relative; display: flex; align-items: center; gap: var(--gap); height: var(--key); }
+.panel :is(.key, .cmd) { position: relative; display: flex; flex: none; align-items: center; justify-content: center; width: var(--key); height: var(--key);
+  border-radius: 6px; background: var(--fill); }
+@media (hover: hover) { .panel :is(.key, .cmd):hover { background: var(--hover); } }
+.panel :is(.key, .cmd):active { background: var(--press); }
+.panel .key[aria-pressed="true"] { background: var(--chosen); color: var(--on-chosen); }
+@media (hover: hover) { .panel .key[aria-pressed="true"]:hover { background: var(--chosen-hover); } }
+.panel .key[aria-pressed="true"]:active { background: var(--chosen-down); }
+.panel :is(.key, .cmd, .wcmd):disabled { opacity: 0.4; cursor: default; background: var(--fill); }
+.panel .key.opens::after, .panel .tri::after { content: ""; position: absolute; right: 3px; bottom: 4px; border-bottom: 5px solid var(--ink); border-left: 5px solid transparent; pointer-events: none; }
+.panel .key.opens[aria-expanded="true"] { background: var(--press); }
+/* colour keys: a round chip; the chosen one ringed in ink */
+.panel .pc { position: relative; display: flex; flex: none; align-items: center; justify-content: center; width: var(--key); height: var(--key); border-radius: 50%; background: transparent; }
+.panel .pc::before { content: ""; position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; }
+@media (hover: hover) { .panel .pc:hover::before { background: var(--hover); } }
+.panel .pc:active::before { background: var(--press); }
+.panel .pc:focus-visible { outline: none; }
+.panel .pc:focus-visible::before { background: var(--hover); box-shadow: 0 0 0 2px var(--ink); }
+.panel .chip { position: relative; display: block; flex: none; width: 20px; height: 20px; border: 1px solid var(--chip-edge); border-radius: 50%; background: var(--k, #ffffff); }
+.panel .pc[aria-pressed="true"] .chip { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink); }
+.panel .chip.own { background: conic-gradient(#e53935, #fdd835, #43a047, #00acc1, #1e63c8, #8e24aa, #e53935); }
+.panel .chip.own::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--own, transparent); }
+/* a slot and its corner triangle; the flyout under the row */
+.panel .slot { position: relative; display: block; flex: none; width: var(--key); height: var(--key); }
+.panel .tri { position: absolute; right: 0; bottom: 0; z-index: 1; width: 14px; height: 14px; border-radius: 3px; background: transparent; }
+@media (hover: hover) { .panel .tri:hover { background: rgba(0, 0, 0, 0.1); } }
+.panel .slot.open .key, .panel .slot.open .pc::before { background: var(--press); }
+.panel .slot.open .key[aria-pressed="true"] { background: var(--chosen-down); }
+.panel .fly { position: absolute; top: calc(var(--key) + 4px); left: -8px; z-index: 5; display: flex; flex-wrap: wrap; gap: var(--gap);
+  width: calc(var(--grid) + 16px); padding: 8px; border-radius: 8px; background: var(--card); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.2); }
+.panel .fly[hidden] { display: none; }
+/* a word command; a typed box */
+.panel .wcmd { display: flex; align-items: center; justify-content: flex-start; min-height: var(--key); padding: 8px; border-radius: 6px; background: var(--fill); text-align: left; white-space: normal; }
+@media (hover: hover) { .panel .wcmd:hover { background: var(--hover); } }
+.panel .wcmd:active { background: var(--press); }
+.panel .disp { display: flex; flex-direction: row; align-items: center; gap: 8px; height: var(--key); padding: 0 8px; border-radius: 6px; background: var(--fill);
+  cursor: text; font: inherit; color: var(--ink); text-transform: none; letter-spacing: normal; }
+.panel .disp[hidden] { display: none; }
+.panel .disp input { flex: 1 1 auto; width: 100%; min-width: 0; height: var(--key); padding: 0; border: 0; border-radius: 0; background: transparent;
+  font: inherit; font-variant-numeric: tabular-nums; color: inherit; text-align: right; }
+.panel .disp input:focus { outline: none; border: 0; box-shadow: none; }
+@media (hover: hover) { .panel .disp:hover { background: var(--hover); } }
+.panel .disp:focus-within { box-shadow: inset 0 0 0 2px var(--ink); }
+.panel .disp:has(input[aria-invalid="true"]) { box-shadow: inset 0 0 0 2px var(--danger); }
+/* under More */
+.panel .fold, .panel .blk { display: flex; flex-direction: column; gap: var(--gap); }
+.panel .fold[hidden] { display: none; }
+.panel .rule { height: 1px; margin: 4px 0; background: var(--divider); }
+.panel .blk + .blk { margin-top: 8px; }
+#penEnd { display: contents; }   /* wraps the Arrow end key, which sits in the Stroke row beside Brush */
+.panel .bhead { min-height: var(--plh); }
+.panel .bhead .nm, .panel .lname { font-weight: 600; }
+/* fields, and a typeface menu: 3 cells beside a key, or the row */
+.panel .row { display: flex; align-items: center; gap: var(--gap); height: var(--key); }
+.panel .fld { display: flex; flex: 1 1 auto; flex-direction: row; align-items: center; gap: 8px; min-width: 0; height: var(--key); padding: 0 8px;
+  border-radius: 6px; background: var(--fill); cursor: text; font: inherit; color: var(--ink); text-transform: none; letter-spacing: normal; }
+.panel .fld input { flex: 1 1 auto; width: 100%; min-width: 0; height: var(--key); padding: 0; border: 0; border-radius: 0; background: transparent; font: inherit; color: inherit; }
+.panel .fld input:focus, .panel .words:focus { outline: none; border: 0; box-shadow: none; }
+.panel .words { display: block; width: var(--grid); min-height: 0; height: calc(2 * var(--key) + var(--gap)); padding: 8px; border: 0; border-radius: 6px;
+  background: var(--fill); resize: none; overflow: auto; font: inherit; color: var(--ink); }
+@media (hover: hover) { .panel :is(.fld, .words):hover { background: var(--hover); } }
+.panel .fld:focus-within, .panel .words:focus { box-shadow: inset 0 0 0 2px var(--ink); }
+.panel .menu-f { display: flex; flex: 1 1 auto; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; height: var(--key); padding: 0 8px;
+  border: 0; border-radius: 6px; background: var(--fill); text-align: left; }
+.panel .menu-f:is(:hover, [aria-expanded="true"]) { background: var(--hover); }
+/* lists: a head, rows, a foot */
+.panel .list, .panel .rows { display: flex; flex-direction: column; gap: var(--gap); margin: 0; padding: 0; list-style: none; }
+.panel .lhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: var(--key); }
+.panel .lfoot { display: flex; align-items: center; justify-content: flex-end; gap: var(--gap); height: var(--key); }
+.panel .lrow { display: flex; align-items: center; gap: 8px; width: 100%; height: var(--key); padding: 0 8px; border-radius: 6px; background: transparent; text-align: left; }
+@media (hover: hover) { .panel .lrow:hover { background: var(--hover); } }
+.panel .lrow:active { background: var(--press); }
+.panel .lrow[aria-pressed="true"] { background: var(--chosen); color: var(--on-chosen); }
+.panel .lt { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel .lrow.stk { flex-direction: column; align-items: stretch; gap: 0; height: auto; padding: 8px; }
+.panel .lrow.stk .l1 { display: flex; align-items: center; gap: 8px; min-width: 0; height: 22px; }
+.panel .lrow.stk .l2 { display: block; text-align: right; white-space: nowrap; }
+.panel .badge { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px;
+  background: var(--k, #111214); color: var(--k-ink, #ffffff); box-shadow: inset 0 0 0 1px var(--chip-edge); }
+.panel .sw { display: block; flex: none; width: 22px; height: 22px; }
+.panel :is(.cap, .ro) { min-height: var(--plh); }
+.panel .cap { padding-right: 8px; text-align: right; }
+.panel .pg.sz text { font-family: var(--font-body); font-weight: 600; }
+/* touch, and the phone: 44 keys, pictograms at 24 */
+@media (pointer: coarse), (max-width: 760px) {
+  .panel .pg { width: 24px; height: 24px; }
+  .panel .pg.w { width: 32px; }
+  .panel .pg.c { width: 12px; height: 12px; }
+  .panel .chip { width: 24px; height: 24px; }
+  .panel .tri { width: 18px; height: 18px; }
+  .panel .pc::before { width: 36px; height: 36px; margin: -18px 0 0 -18px; }
+  .panel .pg.sz { width: 44px; height: 44px; }
+}
 #notesPanel[hidden], #textPanel[hidden] { display: none; }
 /* a row of the Note list or the Text list being dragged to another place in front or behind */
 #list li.lifted, #textList li.lifted { opacity: 0.45; }
 #list li.drop-before button, #textList li.drop-before button { box-shadow: inset 0 2px 0 var(--ink); }
 #list li.drop-after button, #textList li.drop-after button { box-shadow: inset 0 -2px 0 var(--ink); }
-label { font-size: var(--fs); text-transform: uppercase; letter-spacing: 0.02em; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+label { font-size: var(--fs); text-transform: none; letter-spacing: normal; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
 textarea, select, input[type="range"] { font: inherit; color: var(--ink); }
 /* what is typed or chosen in a field keeps its own case */
 textarea, select, input { text-transform: none; letter-spacing: normal; }
@@ -228,7 +375,7 @@ label.check input:checked { background: var(--switch-on); }
 label.check input:checked::before { transform: translateX(12px); background: var(--switch-on-knob); }
 label.check input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { label.check input, label.check input::before { transition: none; } }
-.field { font-size: var(--fs); text-transform: uppercase; letter-spacing: 0.02em; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+.field { font-size: var(--fs); text-transform: none; letter-spacing: normal; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
 .field[hidden] { display: none; }
 .ratio { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: var(--fs); text-transform: none; letter-spacing: normal; color: var(--ink); }
 .ratio .pre { flex: none; white-space: nowrap; }
@@ -242,13 +389,10 @@ input.entry, .scalebox input {
 .scalebox select { flex: none; }
 .scalebox .row button { flex: 1; justify-content: center; }
 .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-#penDash { grid-template-columns: repeat(5, 1fr); }
-#penShape { grid-template-columns: repeat(4, 1fr); }
-#penShape[hidden], #picLineColors[hidden], #penEnd[hidden] { display: none; }
-#penShape button { padding: 8px 0; }
+#picLineColors[hidden] { display: none; }
 .swatches.five { grid-template-columns: repeat(5, 1fr); gap: 4px; }
 .swatches.five button { padding: 6px 2px; font-size: var(--fs); }
-.swatches button { flex-direction: column; justify-content: center; padding: 6px 4px; font-size: var(--fs); gap: 4px; }
+.swatches button { flex-direction: column; justify-content: center; padding: 6px 2px; font-size: var(--fs); gap: 4px; min-width: 0; }
 .swatches button[aria-pressed="true"] { background: var(--chosen); border-color: var(--chosen-edge); color: var(--on-chosen); }
 .swatches svg.shape { flex: none; display: block; }
 /* A colour row: solid circles, no names. The chosen one has an ink ring round it, clear of the colour. */
@@ -304,12 +448,12 @@ input.entry, .scalebox input {
 #installBtn[hidden] { display: none; }
 .optwrap { max-width: 520px; display: flex; flex-direction: column; gap: 6px; }
 details.optsub { border-top: 1px solid var(--divider); padding-top: 14px; margin-top: 10px; }
-details.optsub summary { cursor: pointer; text-transform: uppercase; letter-spacing: 0.02em; list-style: none; display: flex; align-items: center; gap: 8px; }
+details.optsub summary { cursor: pointer; text-transform: none; letter-spacing: normal; list-style: none; display: flex; align-items: center; gap: 8px; }
 details.optsub summary::-webkit-details-marker { display: none; }
 details.optsub summary::before { content: ""; width: 0; height: 0; border-left: 5px solid currentColor; border-top: 4px solid transparent; border-bottom: 4px solid transparent; transition: transform 0.15s; }
 details.optsub[open] summary::before { transform: rotate(90deg); }
 details.optsub[open] summary { margin-bottom: 4px; }
-.modal .box h4.optsub { font-weight: 400; font-size: var(--fs); text-transform: uppercase; letter-spacing: 0.02em; margin: 10px 0 -8px; padding-top: 14px; border-top: 1px solid var(--divider); }
+.modal .box h4.optsub { font-weight: 400; font-size: var(--fs); text-transform: none; letter-spacing: normal; margin: 10px 0 -8px; padding-top: 14px; border-top: 1px solid var(--divider); }
 .modal .box.pdfbox { width: min(760px, 100%); }
 #cropBar, .floatbar { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--divider); border-radius: 12px; padding: 6px 6px 6px 14px; max-width: calc(100% - 140px); }
 #txtEdit { position: absolute; z-index: 7; margin: 0; padding: 0 2px; border: 1px dashed #1e63c8; border-radius: 0; background: #ffffff; outline: none; line-height: 1.15; box-sizing: content-box; text-transform: none; letter-spacing: normal; }
@@ -319,7 +463,7 @@ details.optsub[open] summary { margin-bottom: 4px; }
 /* Compare, at the head of the side panel while two versions are compared */
 #cmpPanel { display: flex; flex-direction: column; gap: 8px; }
 #cmpPanel[hidden], #cmpOvl[hidden] { display: none; }
-#cmpPanel .seg button { text-transform: uppercase; }
+#cmpPanel .seg button { text-transform: none; }
 #cmpText { margin: 0; text-transform: none; letter-spacing: normal; }
 #cmpOvl { display: flex; flex-direction: column; gap: 8px; }
 #cmpOvl .ver { display: flex; flex-direction: column; gap: 4px; }
@@ -330,7 +474,7 @@ details.optsub[open] summary { margin-bottom: 4px; }
 #cmpPanel .cmpacts button { flex: 1; justify-content: center; }
 .modal .box.formbox { width: min(560px, 100%); }
 .formfields { display: flex; flex-direction: column; gap: 10px; }
-.formfields h4 { font-weight: 400; font-size: var(--fs); text-transform: uppercase; letter-spacing: 0.02em; margin: 6px 0 0; padding-top: 10px; border-top: 1px solid var(--divider); }
+.formfields h4 { font-weight: 400; font-size: var(--fs); text-transform: none; letter-spacing: normal; margin: 6px 0 0; padding-top: 10px; border-top: 1px solid var(--divider); }
 .formfields h4:first-child { border-top: 0; padding-top: 0; }
 .exppages { display: flex; flex-direction: column; gap: 8px; }
 .pdfchoices { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
@@ -349,7 +493,7 @@ details.optsub[open] summary { margin-bottom: 4px; }
    column on that row alone */
 #takeOpts:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 6px; }
 #takeOpts > * { grid-column: 1 / -1; }
-#takeOpts > .takeacts { grid-column: 1; }
+#takeOpts > .takeacts { grid-column: 1 / -1; }
 #takeOpts > #takeCopy { grid-column: 2; width: 44px; justify-content: center; padding: 6px 0; }
 /* the page strip: a page being dragged to a new place, and where it will go */
 #pageList li.lifted { opacity: 0.45; }
@@ -361,7 +505,7 @@ details.optsub[open] summary { margin-bottom: 4px; }
 .keysgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; align-items: start; }
 @media (max-width: 760px) { .keysgrid { grid-template-columns: 1fr; } }
 table.keys { border-collapse: collapse; width: 100%; }
-table.keys th { text-align: left; font-weight: 400; text-transform: uppercase; letter-spacing: 0.02em; padding: 14px 0 6px; border-bottom: 1px solid var(--ink); }
+table.keys th { text-align: left; font-weight: 400; text-transform: none; letter-spacing: normal; padding: 14px 0 6px; border-bottom: 1px solid var(--ink); }
 table.keys td { padding: 6px 0; border-bottom: 1px solid var(--divider); vertical-align: top; }
 table.keys td:first-child { width: 45%; padding-right: 12px; }
 /* The typeface list: each name in its own face. Where the browser lets a list be styled (base-select), it opens
@@ -417,8 +561,10 @@ table.keys td:first-child { width: 45%; padding-right: 12px; }
 #takeList .sw { flex: none; display: block; }
 #takeList .txt { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #takeList .qty { flex: none; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.takeacts { display: flex; gap: 6px; }
+.takeacts { display: flex; flex-wrap: wrap; gap: 6px; }
 .takeacts .seg { flex: 1 1 auto; }
+/* at the 180 px panel the groups' labels take a line of their own, under Add and Place totals */
+#takeOpts > .takeacts .seg { order: 1; flex: 1 1 100%; }
 #takeAdd, #takeCut, #takePlace { flex: none; width: 44px; justify-content: center; padding: 6px 0; }
 #takeDel { flex: 1 1 auto; }
 #takeCut[hidden], #takeSelBox[hidden], #takeSelCut[hidden], #takeHWrap[hidden] { display: none; }
@@ -441,11 +587,11 @@ body.pro-lock .pro-mark::after { content: ""; position: absolute; top: 3px; righ
 #textType { display: flex; flex-direction: column; gap: 8px; }
 #textType[hidden], #txtSpacing[hidden], #txtBgWrap[hidden], #colorHead[hidden], #txtPtWrap[hidden],
 #noteShapes[hidden], #noteOri[hidden], #noteFill[hidden], #noteEnd[hidden], #noteLead[hidden], #noteLine[hidden], #noteSizeVal[hidden], #txtAutoW[hidden] { display: none; }
-#textType .seg button { text-transform: none; letter-spacing: normal; padding: 6px 4px; }
+#textType .seg button { text-transform: none; letter-spacing: normal; padding: 6px 2px; text-overflow: clip; }
 #textType .seg button svg { display: block; }
 #txtB { font-weight: 700; } #txtI { font-style: italic; font-family: Georgia, "Times New Roman", serif; }
 #txtU { text-decoration: underline; } #txtS { text-decoration: line-through; }
-.sub { font-size: var(--fs); text-transform: uppercase; letter-spacing: 0.02em; color: var(--muted); margin-bottom: -4px; }
+.sub { font-size: var(--fs); text-transform: none; letter-spacing: normal; color: var(--muted); margin-bottom: -4px; }
 #txtSpacing { display: flex; flex-direction: column; gap: 8px; }
 #txtPtWrap { display: inline-flex; align-items: baseline; gap: 4px; }
 #txtPt { width: 5.5em; text-align: right; padding: 2px 6px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
@@ -466,7 +612,7 @@ body.pro-lock .pro-mark::after { content: ""; position: absolute; top: 3px; righ
 #wheel .item.current { box-shadow: inset 0 0 0 2px var(--ink); }
 #wheel .item.hot { background: var(--chosen); border-color: var(--chosen); }
 #wheel .label { position: absolute; top: 108px; left: 0; transform: translateX(-50%); white-space: nowrap; background: var(--ink); color: #ffffff;
-  font-size: var(--fs); line-height: 1; padding: 6px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.02em; }
+  font-size: var(--fs); line-height: 1; padding: 6px 10px; border-radius: 999px; text-transform: none; letter-spacing: normal; }
 @media (prefers-reduced-motion: no-preference) { #wheel .disc, #wheel .item { animation: wheel-in 90ms ease-out; } }
 @keyframes wheel-in { from { opacity: 0; transform: scale(0.85); } }
 #picList { touch-action: none; }
@@ -508,7 +654,7 @@ kbd { font-family: var(--font-mono); font-size: var(--fs); border: 1px solid var
   background: var(--card); border: 1px solid var(--divider); border-radius: 12px; padding: 18px; width: min(900px, 100%); max-height: 100%;
   display: flex; flex-direction: column; gap: 12px; overflow: auto;
 }
-.modal .box h3 { font-family: var(--font-display); font-weight: 400; font-size: var(--fs); text-transform: uppercase; letter-spacing: 0.02em; margin: 0; }
+.modal .box h3 { font-family: var(--font-display); font-weight: 400; font-size: var(--fs); text-transform: none; letter-spacing: normal; margin: 0; }
 #modalImg { max-width: 100%; height: auto; border: 1px solid var(--divider); border-radius: 8px; }
 #fixList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 #fixList li { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: start; border: 1px solid var(--divider); border-radius: 12px; padding: 10px; }
@@ -524,7 +670,7 @@ input[type="file"] { display: none; }
 #pages { border-right: 1px solid var(--divider); background: var(--chrome); overflow-y: auto; padding: 12px 10px; min-height: 0; }
 #pages[hidden] { display: none; }
 #stripToggle { display: none; }
-body.has-pages main { grid-template-columns: var(--strip, 132px) 1fr 300px; }
+body.has-pages main { grid-template-columns: var(--strip, 132px) 1fr var(--panel-w); }
 /* the page strip's edge: drag it (or use the arrow keys on it) to make the strip wider or narrower */
 #stripGrip { display: none; position: absolute; top: 0; bottom: 0; left: calc(var(--strip, 132px) - 4px); width: 8px; cursor: col-resize; z-index: 5; touch-action: none; }
 body.has-pages #stripGrip { display: block; }
@@ -546,7 +692,7 @@ body.has-pages #stripGrip { display: block; }
 #pageList .mark[hidden] { display: none; }
 @media (max-width: 760px) {
   main { grid-template-columns: 1fr; grid-template-rows: minmax(320px, 60vh) auto; }
-  aside { border-left: 0; border-top: 1px solid var(--divider); }
+  aside { box-shadow: inset 0 1px 0 var(--divider); }
   /* on a phone the strip runs across the top: thumbnails share one height so nothing is cut off */
   body.has-pages main { grid-template-columns: 1fr; grid-template-rows: max-content minmax(280px, 52vh) auto; }
   #pages { border-right: 0; border-bottom: 1px solid var(--divider); overflow: hidden; padding: 4px 10px 6px; display: flex; flex-direction: column; gap: 4px; }
@@ -589,7 +735,6 @@ body.has-pages #stripGrip { display: block; }
       <button id="toolMove" aria-pressed="false" aria-label="Move" title="Move (V): the left button drags pictures and notes; the side panel lists the pictures"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v17M3.5 12h17"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></button>
       <button id="toolDraw" aria-pressed="true" aria-label="Draw" title="Draw (D): the left button draws a pen line"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.8L16.6 3.8a2.2 2.2 0 0 1 3.1 3.1L8.3 18.3z"/><path d="M14.6 5.8l3.1 3.1"/></svg></button>
       <button id="toolHi" aria-pressed="false" aria-label="Highlighter" title="Highlighter (H): the left button draws a wide see-through line"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(45 12 11)"><rect x="8.75" y="0.5" width="6.5" height="11" rx="1.6"/><path d="M9.75 11.5v2.5h4.5v-2.5"/><path d="M10.6 14h2.8l-0.4 3.6h-2z" fill="currentColor"/></g><path d="M3 21.5h12" stroke-width="3" opacity="0.4"/></svg></button>
-      <button id="toolShape" aria-pressed="false" aria-label="Shapes" title="Shapes (S): rectangles, rounded rectangles, pills and circles, dragged from corner to corner"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="9.5" width="11" height="11" rx="1.5"/><circle cx="15.5" cy="8.5" r="5.8"/></svg></button>
       <button id="toolNote" aria-pressed="false" aria-label="Notes" title="Notes (N): note settings. The right button adds notes"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="3" width="19" height="9.5" rx="4.75" fill="currentColor" stroke="none"/><path d="M9.5 12.5L5.5 19.5" stroke-width="1.6"/><circle cx="5.2" cy="20" r="2.2" fill="currentColor" stroke="none"/></svg></button>
       <button id="toolText" aria-pressed="false" aria-label="Text" title="Text (T): a click puts words on the page, with no shape or leader"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5h14M12 5.5v13M9 18.5h6"/></svg></button>
       <button id="toolMeasure" aria-pressed="false" aria-label="Measure" title="Measure (M): dimensions, and areas, lengths and counts as its modes; M again for the next"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16.5L16.5 3 21 7.5 7.5 21z"/><path d="M7.2 12.3l2 2M10.2 9.3l2 2M13.2 6.3l2 2"/></svg></button>
@@ -639,54 +784,40 @@ body.has-pages #stripGrip { display: block; }
         <button id="cmpClose">Close</button>
       </div>
     </div>
-    <div class="section" id="penPanel" hidden>
-      <h2 id="penTitle">Pen</h2>
-      <div class="swatches" id="penShape" role="group" aria-label="Shape" hidden>
-        <button type="button" data-shape="rect" title="Rectangle: drag from corner to corner (Shift for a square)"><svg class="shape" viewBox="0 0 30 14" width="30" height="14" aria-hidden="true"><rect x="6" y="2" width="18" height="10" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><span class="unseen">Rectangle</span></button>
-        <button type="button" data-shape="round" title="Rounded rectangle: drag from corner to corner (Shift for a square)"><svg class="shape" viewBox="0 0 30 14" width="30" height="14" aria-hidden="true"><rect x="6" y="2" width="18" height="10" rx="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><span class="unseen">Rounded rectangle</span></button>
-        <button type="button" data-shape="pill" title="Pill: drag from corner to corner"><svg class="shape" viewBox="0 0 30 14" width="30" height="14" aria-hidden="true"><rect x="4" y="2" width="22" height="10" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><span class="unseen">Pill</span></button>
-        <button type="button" data-shape="ellipse" title="Circle: drag across it (Shift for a true circle)"><svg class="shape" viewBox="0 0 30 14" width="30" height="14" aria-hidden="true"><ellipse cx="15" cy="7" rx="9" ry="5.6" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><span class="unseen">Circle</span></button>
-        <button type="button" data-shape="curve" title="Curve"><svg class="shape" viewBox="0 0 30 14" width="30" height="14" aria-hidden="true"><path d="M4 11.5C6 3.5 10.5 2 15 7S23.5 11 26 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="4" cy="11.5" r="1.9" fill="currentColor"/><circle cx="15" cy="7" r="1.9" fill="currentColor"/><circle cx="26" cy="2.5" r="1.9" fill="currentColor"/></svg><span class="unseen">Curve</span></button>
-        <button type="button" data-shape="poly" title="Polyline"><svg class="shape" viewBox="0 0 30 14" width="30" height="14" aria-hidden="true"><path d="M4 11.5L12 2.5L26 11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4" cy="11.5" r="1.9" fill="currentColor"/><circle cx="12" cy="2.5" r="1.9" fill="currentColor"/><circle cx="26" cy="11.5" r="1.9" fill="currentColor"/></svg><span class="unseen">Polyline</span></button>
+    <!-- Pen and Highlighter (with the forms the Shape tool had), and the Eraser: panels of the panel kit (see its CSS).
+         The rows of keys are made by the script (penRows, eraseRows); what is here is what never changes. -->
+    <section class="panel" id="penPanel" aria-labelledby="penTitle" hidden>
+      <div class="tbar">
+        <h2 class="tname" id="penTitle">Pen</h2>
+        <button type="button" class="key" id="showLen" aria-pressed="true" aria-label="Length" title="Length: a straight line shows its length while you draw it (Shift, Straight line, Arrow)"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14M21 5v14M6 12h12M8.5 9.5 6 12l2.5 2.5M15.5 9.5 18 12l-2.5 2.5"/></svg></button>
+        <button type="button" class="cmd more" id="penMore" aria-expanded="false" aria-controls="penFold" aria-label="More" title="More"></button>
       </div>
-      <p class="note" id="shapeHint" hidden></p>
-      <div class="segrow">
-      <div class="seg" role="group" aria-label="Tip shape">
-        <button id="tipRound" aria-pressed="true" title="Round tip: lines end and turn rounded"><svg class="shape" viewBox="0 0 30 14" width="30" height="14" aria-hidden="true"><circle cx="15" cy="7" r="5.6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span class="unseen">Round tip</span></button>
-        <button id="tipSquare" aria-pressed="false" title="Square tip: lines end square and turn with sharp corners, like a marker"><svg class="shape" viewBox="0 0 30 14" width="30" height="14" aria-hidden="true"><rect x="9.4" y="1.4" width="11.2" height="11.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span class="unseen">Square tip</span></button>
+      <canvas class="screen" id="penScreen" role="img" aria-label="Preview"></canvas>
+      <div class="pal" id="penColors" role="group" aria-label="Colour"></div>
+      <div class="keys" id="penWidth" role="group" aria-label="Width"></div>
+      <div class="keys" id="penShape" role="group" aria-label="Form"></div>
+      <div class="keys" id="penDash" role="group" aria-label="Line"></div>
+      <div class="fold" id="penFold" hidden>
+        <div class="rule"></div>
+        <div class="blk">
+          <div class="keys" id="penStroke" role="group" aria-label="Stroke">
+            <button type="button" class="key opens" id="penBrush" aria-haspopup="true" aria-expanded="false" aria-label="Brush" title="Brush · Circle"></button>
+            <span id="penEnd"><button type="button" class="key" id="lineEndArrow" aria-pressed="false" aria-label="Arrow end" title="Arrow end · freehand and straight lines, open curves and polylines"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h22M21 7.5 26.5 12 21 16.5"/></svg></button></span>
+          </div>
+          <label class="disp" for="lenScale" id="lenScaleWrap" title="Scale: the drawing's scale, such as 1:100, for lengths in real units (the same as under Measure)"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h20v6H2zM7 8v6M12 8v6M17 8v6M2 18h20"/><path d="M2 8h5v6H2zM12 8h5v6h-5z" fill="currentColor"/></svg><input id="lenScale" type="text" autocomplete="off" spellcheck="false" placeholder="1:100" aria-label="Scale"></label>
+          <button type="button" class="wcmd" id="clearDraw">Delete all lines and take-offs</button>
+        </div>
       </div>
-      <div class="seg" role="group" aria-label="Line end" id="penEnd">
-        <button id="lineEndPlain" aria-pressed="true" title="Plain end"><svg class="shape" viewBox="0 0 30 14" width="30" height="14" aria-hidden="true"><path d="M4 7h22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="unseen">Plain end</span></button>
-        <button id="lineEndArrow" aria-pressed="false" title="Arrow end: the line ends in an arrowhead"><svg class="shape" viewBox="0 0 30 14" width="30" height="14" aria-hidden="true"><path d="M4 7h15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M27 7L18 2.6v8.8z" fill="currentColor"/></svg><span class="unseen">Arrow end</span></button>
+    </section>
+    <section class="panel" id="erasePanel" aria-labelledby="eraseTitle" hidden>
+      <div class="tbar"><h2 class="tname" id="eraseTitle">Eraser</h2></div>
+      <canvas class="screen" id="eraseScreen" role="img" aria-label="Preview"></canvas>
+      <div class="keys" id="eraseShape" role="group" aria-label="Shape">
+        <button type="button" class="key" id="eraseRound" data-v="round" aria-pressed="true" aria-label="Round" title="Round"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/></svg></button>
+        <button type="button" class="key" id="eraseSquare" data-v="square" aria-pressed="false" aria-label="Square" title="Square: an upright square, which reaches into corners"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg></button>
       </div>
-      </div>
-      <div class="swatches" id="penDash" role="group" aria-label="Line style">
-        <button type="button" data-dash="" title="Solid"><svg class="shape" viewBox="0 0 30 12" width="30" height="12" aria-hidden="true"><path d="M3 6h24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="butt"/></svg><span class="unseen">Solid</span></button>
-        <button type="button" data-dash="dash" title="Dashed"><svg class="shape" viewBox="0 0 30 12" width="30" height="12" aria-hidden="true"><path d="M3 6h24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="butt" stroke-dasharray="6 4"/></svg><span class="unseen">Dashed</span></button>
-        <button type="button" data-dash="dot" title="Dotted"><svg class="shape" viewBox="0 0 30 12" width="30" height="12" aria-hidden="true"><path d="M3 6h24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="0 5"/></svg><span class="unseen">Dotted</span></button>
-        <button type="button" data-dash="dashdot" title="Dash-dot"><svg class="shape" viewBox="0 0 30 12" width="30" height="12" aria-hidden="true"><path d="M3 6h24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="7 4 0 4"/></svg><span class="unseen">Dash-dot</span></button>
-        <button type="button" data-dash="cloud" title="Cloud: a revision cloud, as CAD marks a change. Draw round what changed; it closes when you end near where you began"><svg class="shape" viewBox="0 0 30 12" width="30" height="12" aria-hidden="true"><path d="M1 10q3.5-8 7 0q3.5-8 7 0q3.5-8 7 0q3.5-8 7 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="unseen">Cloud</span></button>
-      </div>
-      <div class="swatches five" id="penColors" role="group" aria-label="Pen colour"></div>
-      <label class="check" title="While you draw a line with Shift its length shows along it, in the scale and units set under Measure. It goes when you let go.">Show line length<input type="checkbox" role="switch" id="showLen"></label>
-      <label for="lenScale" id="lenScaleWrap" hidden title="The scale the drawing is drawn at, such as 1:100: the length shows in real units at that scale. The same scale as under Measure.">Scale
-        <input id="lenScale" class="entry" type="text" autocomplete="off" spellcheck="false" placeholder="1:100">
-      </label>
-      <label for="penWidth" class="slider"><span class="head">Line width <span class="val" id="penWidthVal"></span></span>
-        <input type="range" id="penWidth" min="0" max="1000" step="1" value="275">
-      </label>
-      <button id="clearDraw" class="danger">Clear drawing</button>
-    </div>
-    <div class="section" id="erasePanel" hidden>
-      <h2>Eraser</h2>
-      <div class="seg" role="group" aria-label="Eraser shape">
-        <button id="eraseRound" aria-pressed="true" title="Round: a round eraser"><svg class="shape" viewBox="0 0 30 14" width="30" height="14" aria-hidden="true"><circle cx="15" cy="7" r="5.6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span class="unseen">Round</span></button>
-        <button id="eraseSquare" aria-pressed="false" title="Square: an upright square eraser, which reaches into its corners"><svg class="shape" viewBox="0 0 30 14" width="30" height="14" aria-hidden="true"><rect x="9.4" y="1.4" width="11.2" height="11.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span class="unseen">Square</span></button>
-      </div>
-      <label for="eraserSize" class="slider" title="The size of the eraser: the Eraser tool, and the wheel button when it erases."><span class="head">Eraser size <span class="val" id="eraserSizeVal"></span></span>
-        <input type="range" id="eraserSize" min="6" max="200" step="2" value="100">
-      </label>
-    </div>
+      <div class="keys" id="eraserSize" role="group" aria-label="Size" title="The size of the eraser: the Eraser tool, and the wheel button when it erases"></div>
+    </section>
     <div class="section" id="measurePanel" hidden>
       <h2>Measure</h2>
       <div class="seg" id="measMode" role="group" aria-label="What to measure">
@@ -999,7 +1130,7 @@ body.has-pages #stripGrip { display: block; }
       <ul class="credits">
         <li><a href="https://mozilla.github.io/pdf.js/" target="_blank" rel="noopener">PDF.js</a>, Apache-2.0, with its fonts, CMaps and decoders under their own licences · <a href="vendor/pdfjs/LICENSE" target="_blank">licences</a></li>
         <li><a href="https://pdf-lib.js.org" target="_blank" rel="noopener">pdf-lib</a>, MIT, with pako (MIT), UPNG (MIT) and tslib (Apache-2.0) · <a href="vendor/pdf-lib/LICENSE.md" target="_blank">licence</a>, <a href="vendor/pdf-lib/LICENSE-pako.txt" target="_blank">pako</a>, <a href="vendor/pdf-lib/LICENSE-upng.txt" target="_blank">UPNG</a></li>
-        <li>Arimo, Open Sans, IBM Plex Sans Condensed, Roboto and IBM Plex Mono, SIL Open Font License 1.1, served with the page · <a href="fonts/README.md" target="_blank">licences</a></li>
+        <li>IBM Plex Sans, Arimo, Open Sans, IBM Plex Sans Condensed, Roboto and IBM Plex Mono, SIL Open Font License 1.1, served with the page · <a href="fonts/README.md" target="_blank">licences</a></li>
       </ul>
       <p class="note">Archicad, AutoCAD, InDesign, Bluebeam and the other names mentioned are trademarks of their owners. Drawing Editor is not connected with them.</p>
     </div>
@@ -1096,8 +1227,6 @@ body.has-pages #stripGrip { display: block; }
     blue:  { name: "Blue",  fill: "#1e63c8", ink: "#ffffff", halo: "rgba(255,255,255,0.45)" },
     magenta: { name: "Magenta", fill: "#d4148c", ink: "#ffffff", halo: "rgba(255,255,255,0.45)" }
   };
-  // The pen draws in the same colours as the notes.
-  var PEN_COLORS = COLORS;
   // Besides those, any colour of your own, kept as #rrggbb: its words are white, or near-black on a light one
   // (it is then treated as yellow is: an outline note is white inside with dark words, a dimension has no halo).
   function isHex(c) { return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c); }
@@ -1116,11 +1245,82 @@ body.has-pages #stripGrip { display: block; }
     return COLORS[fallback] || COLORS.red;
   }
   function validColor(c, fallback) { return COLORS[c] ? c : isHex(c) ? c.toLowerCase() : fallback; }
-  // Line width is a multiple of a unit that scales with the image (0.22% of its width). The slider runs from
-  // PEN_MIN to PEN_MAX on a logarithmic scale, so thin lines keep fine control while wide ones are in reach.
+  // Line width is a multiple of a unit that scales with the image (0.22% of its width), from PEN_MIN to PEN_MAX. The
+  // panel offers four presets of each ink; Ctrl/Cmd+drag on the drawing sets any width between, to the hundredth.
   var PEN_MIN = 0.3, PEN_MAX = 24, HI_ALPHA = 0.4;
-  function penFromSlider(v) { return Math.round(PEN_MIN * Math.pow(PEN_MAX / PEN_MIN, v / 1000) * 100) / 100; }
-  function penToSlider(w) { return Math.round(1000 * Math.log(w / PEN_MIN) / Math.log(PEN_MAX / PEN_MIN)); }
+  // The Pen and the Highlighter. Each is an ink with its own colour (two fixed and two slots of its own), width (a
+  // preset, or any width), form (the Shape tool's shapes are forms of both inks now: three fixed and a slot), line
+  // (three fixed and a slot), brush (tip), arrow end, and whether its More is open. The slots hold the person's own
+  // favourites and are kept with the rest. Old settings (a Shape tool, its shapeKind) are read into these.
+  var INKS = {
+    pen: { name: "Pen", fixed: ["black", "red"], widths: [[0.5, "Thin"], [1, "Medium"], [2, "Thick"], [4, "Heavy"]],
+           def: { color: "red", width: 1, tip: "round", dash: "", end: "", form: "free", formSlot: "arrow", lineSlot: "dot", slots: ["blue", "green"], fold: false } },
+    hi:  { name: "Highlighter", fixed: ["yellow", "green"], widths: [[3, "Narrow"], [6, "Medium"], [12, "Wide"], [20, "Extra wide"]],
+           def: { color: "yellow", width: 6, tip: "round", dash: "", end: "", form: "free", formSlot: "arrow", lineSlot: "dot", slots: ["magenta", "blue"], fold: false } }
+  };
+  var INK_KEYS = ["color", "width", "tip", "dash", "end", "form", "formSlot", "lineSlot", "slots", "fold"];
+  // an ink's settings, copied (its slots too), with hi when it is the live one (state.pen)
+  function inkCopy(o, hi) {
+    var c = {};
+    INK_KEYS.forEach(function (k) { c[k] = k === "slots" ? o.slots.slice() : o[k]; });
+    if (hi !== undefined) c.hi = hi;
+    return c;
+  }
+  // Forms: freehand, two shapes dragged from corner to corner, then the slot's: an arrow and a straight line (dragged
+  // from end to end), a curve and a polyline (clicked out point by point), a rounded rectangle and a pill. A form other
+  // than freehand and the straight line is the stroke's shape (s.shape), as the Shape tool drew it.
+  var FORMS = {
+    free:    { name: "Freehand", title: "Freehand · Shift for a straight line", svg: '<path d="M5 16C8 7 12 6 15 11S22 18 27 8"/>' },
+    rect:    { name: "Rectangle", title: "Rectangle · Shift keeps it square", svg: '<rect x="5" y="5" width="22" height="14"/>', closed: true },
+    ellipse: { name: "Circle", title: "Circle · Shift keeps it round", svg: '<circle cx="16" cy="12" r="8"/>', closed: true },
+    arrow:   { name: "Arrow", title: "Arrow · Shift snaps it level, upright or at 45°", svg: '<path d="M6 18 26 6M20.01 5.58 26 6 23.56 11.48"/>' },
+    line:    { name: "Straight line", title: "Straight line · every drag straight", svg: '<path d="M6 18 26 6"/>' },
+    curve:   { name: "Curve", title: "Curve · click points, double-click or Enter ends", touch: "Curve · tap points, double-tap ends", svg: '<path d="M5 17C9 7 12 9 16 12S23 17 27 7"/><circle cx="5" cy="17" r="1.6" fill="currentColor"/><circle cx="16" cy="12" r="1.6" fill="currentColor"/><circle cx="27" cy="7" r="1.6" fill="currentColor"/>' },
+    poly:    { name: "Polyline", title: "Polyline · click points, double-click or Enter ends", touch: "Polyline · tap points, double-tap ends", svg: '<path d="M5 17 16 6 27 16"/><circle cx="5" cy="17" r="1.6" fill="currentColor"/><circle cx="16" cy="6" r="1.6" fill="currentColor"/><circle cx="27" cy="16" r="1.6" fill="currentColor"/>' },
+    round:   { name: "Rounded rectangle", title: "Rounded rectangle · Shift keeps it square", svg: '<rect x="5" y="5" width="22" height="14" rx="4"/>', closed: true },
+    pill:    { name: "Pill", title: "Pill", svg: '<rect x="5" y="5" width="22" height="14" rx="7"/>', closed: true }
+  };
+  var FORM_FIXED = ["free", "rect", "ellipse"], FORM_SLOT = ["arrow", "line", "curve", "poly", "round", "pill"];
+  // Lines (the stroke's dash): three fixed and a slot. The renderer draws the ones it knows; the rest are kept.
+  var LINES = {
+    "":         { name: "Solid", svg: '<path d="M3 12h26"/>' },
+    dash:       { name: "Dashed", svg: '<path d="M3 12h26" stroke-dasharray="4 6"/>' },
+    cloud:      { name: "Revision cloud", title: "Revision cloud · draw round what changed; it closes when you end near where you began", svg: '<path d="M2 15q3.5-10 7 0q3.5-10 7 0q3.5-10 7 0q3.5-10 7 0"/>' },
+    dot:        { name: "Dotted", svg: '<path d="M3 12h26" stroke-dasharray="0 5"/>' },
+    dashdot:    { name: "Dash-dot", svg: '<path d="M3 12h26" stroke-dasharray="7 6 0 6"/>' },
+    long:       { name: "Long dash", svg: '<path d="M3 12h26" stroke-dasharray="11 5"/>' },
+    dashdotdot: { name: "Dash-dot-dot", svg: '<path d="M3 12h26" stroke-dasharray="7 4 0 4 0 4"/>' },
+    centre:     { name: "Centre line", svg: '<path d="M3 12h26" stroke-dasharray="12 3 2 3"/>' },
+    hidden:     { name: "Hidden", svg: '<path d="M3 12h26" stroke-dasharray="2 4"/>' },
+    "break":    { name: "Break line", svg: '<path d="M3 12h9.5l1.5-4.5 3 9 1.5-4.5h9.5"/>' }
+  };
+  var LINE_FIXED = ["", "dash", "cloud"], LINE_SLOT = ["dot", "dashdot", "long", "dashdotdot", "centre", "hidden", "break"];
+  // Brushes (the stroke's tip): one key under More, its flyout holding all six. Each pictogram is an S stroke as the
+  // brush lays it down.
+  var S_STROKE = "M6 16C11 4 21 20 26 8";
+  var BRUSHES = {
+    round:    { name: "Circle", id: "tipRound", svg: '<path d="' + S_STROKE + '" stroke-width="3.5"/>' },
+    square:   { name: "Square", id: "tipSquare", svg: '<path d="' + S_STROKE + '" stroke-width="3.5" stroke-linecap="butt" stroke-linejoin="miter"/>' },
+    soft:     { name: "Soft circle", svg: '<path d="' + S_STROKE + '" stroke-width="8" stroke-opacity=".14"/><path d="' + S_STROKE + '" stroke-width="5.5" stroke-opacity=".3"/><path d="' + S_STROKE + '" stroke-width="3.5"/>' },
+    pen:      { name: "Pen", svg: '<path d="M6.5 16.23 7.47 15.46 8.05 14.74 8.59 14.17 9.09 13.74 9.57 13.43 10.01 13.22 10.45 13.08 10.89 12.99 11.35 12.96 11.84 12.97 12.38 13.02 12.94 13.11 13.55 13.23 14.18 13.38 14.85 13.56 15.54 13.74 16.25 13.93 16.99 14.1 17.75 14.26 18.53 14.39 19.33 14.46 20.15 14.48 20.98 14.41 21.83 14.24 22.66 13.96 23.47 13.55 24.22 13.01 24.91 12.33 25.53 11.54 26.06 10.61 26.5 9.55 26.5 8.23 25.5 7.77 24.53 8.54 23.95 9.26 23.41 9.83 22.91 10.26 22.43 10.57 21.99 10.78 21.55 10.92 21.11 11.01 20.65 11.04 20.16 11.03 19.62 10.98 19.06 10.89 18.45 10.77 17.82 10.62 17.15 10.44 16.46 10.26 15.75 10.07 15.01 9.9 14.25 9.74 13.47 9.61 12.67 9.54 11.85 9.52 11.02 9.59 10.17 9.76 9.34 10.04 8.53 10.45 7.78 10.99 7.09 11.67 6.47 12.46 5.94 13.39 5.5 14.45 5.5 15.77Z" fill="currentColor" stroke="none"/>' },
+    brushpen: { name: "Brush pen", svg: '<path d="M6.27 16.13 6.99 15.21 7.69 14.51 8.37 14 9.02 13.66 9.6 13.48 10.12 13.42 10.58 13.45 11.01 13.53 11.42 13.65 11.84 13.79 12.3 13.95 12.79 14.12 13.33 14.31 13.92 14.51 14.55 14.71 15.23 14.9 15.96 15.08 16.73 15.23 17.53 15.34 18.38 15.4 19.25 15.4 20.15 15.3 21.05 15.1 21.95 14.78 22.8 14.33 23.57 13.75 24.26 13.06 24.84 12.26 25.31 11.36 25.7 10.38 26.02 9.3 26.27 8.13 25.73 7.87 25.01 8.79 24.31 9.49 23.63 10 22.98 10.34 22.4 10.52 21.88 10.58 21.42 10.55 20.99 10.47 20.58 10.35 20.16 10.21 19.7 10.05 19.21 9.88 18.67 9.69 18.08 9.49 17.45 9.29 16.77 9.1 16.04 8.92 15.27 8.77 14.47 8.66 13.62 8.6 12.75 8.6 11.85 8.7 10.95 8.9 10.05 9.22 9.2 9.67 8.43 10.25 7.74 10.94 7.16 11.74 6.69 12.64 6.3 13.62 5.98 14.7 5.73 15.87Z" fill="currentColor" stroke="none"/>' },
+    pencil:   { name: "Pencil", svg: '<path d="' + S_STROKE + '" stroke-width="2.6" stroke-dasharray="1.5 .8"/><path d="' + S_STROKE + '" transform="translate(.8 1)" stroke-width="1.2" stroke-opacity=".45" stroke-dasharray=".8 1.4"/>' }
+  };
+  var BRUSH_KEYS = ["round", "square", "soft", "pen", "brushpen", "pencil"];
+  // the eraser's sizes: its radius in screen pixels (Ø 30, 100 and 200)
+  var ERASER_SIZES = [[15, "Small"], [50, "Medium"], [100, "Large"]];
+  // The brushes (tips) a pen or highlighter line can be drawn with, and its line styles: all a line, the settings or a
+  // file may hold, in the order a panel offers them, with what each is called. Anything else reads as the round tip,
+  // or a solid line ("").
+  var TIPS = Object.freeze(["round", "square", "soft", "pen", "brushpen", "pencil"]);
+  var DASHES = Object.freeze(["", "dash", "cloud", "dot", "dashdot", "long", "dashdotdot", "centre", "hidden", "break"]);
+  var TIP_NAMES = Object.freeze({ round: "Round", square: "Square", soft: "Soft circle", pen: "Pen", brushpen: "Brush pen", pencil: "Pencil" });
+  var DASH_NAMES = Object.freeze({ "": "Solid", dash: "Dashed", cloud: "Cloud", dot: "Dotted", dashdot: "Dash-dot", long: "Long dash",
+                                   dashdotdot: "Dash-dot-dot", centre: "Centre line", hidden: "Hidden", "break": "Break line" });
+  function tipOk(v) { return TIPS.indexOf(v) >= 0 ? v : "round"; }
+  function dashOk(v) { return DASHES.indexOf(v) >= 0 ? v : ""; }
+  // a pencil line's grain comes from a number of its own, picked when it is drawn (see grainOn)
+  function newSeed() { return Math.floor(Math.random() * 1e9); }
   // Note shapes. Each is a box with rounded corners: a pill rounds them fully, a circle is a square box
   // rounded fully, a rectangle not at all. The icon is the shape drawn in a 22 x 12 chip.
   var SHAPES = {
@@ -1132,13 +1332,13 @@ body.has-pages #stripGrip { display: block; }
   };
   function shapeOf(n) { return SHAPES[n.shape] ? n.shape : "pill"; }
   var state = { img: null, blank: false, w: 0, h: 0, name: "markup", notes: [], strokes: [], pics: [], edits: [], pg: null, sel: -1, picks: [], font: "arimo", bold: false, caps: "", style: null,
-                tool: "draw", pen: { color: "red", width: 1, hi: false, tip: "round" }, eraser: 50, nextId: 1,
+                tool: "draw", pen: inkCopy(INKS.pen.def, false), eraser: 50, nextId: 1,
                 // scale: real millimetres per image pixel, for this image or page (null until it is set)
                 // dpi: how many pixels of an image make an inch on paper, which turns a scale such as 1:100 into lengths
                 // ratio: the scale the drawings are at (100 for 1:100), or null. One for every page and drawing, kept
                 // for next time; with the paper size of a page, or an image's dpi, it gives the length of a pixel.
                 eraserTip: "round",     // the eraser's shape: round, or an upright square
-                ratio: null, pageRatio: null, dpi: 96, dpiRead: false, unit: "mm", dim: { color: "red", size: 1 }, showLen: true, wheelErase: true, shapeKind: "rect",
+                ratio: null, pageRatio: null, dpi: 96, dpiRead: false, unit: "mm", dim: { color: "red", size: 1 }, showLen: true, wheelErase: true,
                 // what every title block says (settings, kept for next time), the initials on a stamp and the office's
                 // name, and the office's own stamps
                 title: { project: "", client: "", status: "", date: "", drawn: "", checked: "" }, office: { initials: "", name: "" }, ownStamps: [],
@@ -1148,8 +1348,8 @@ body.has-pages #stripGrip { display: block; }
                 // the CSV the report is written as, a setting: "en" (a,b · 1.5) or "eu" (a;b · 1,5); "" until one is
                 // chosen, following the browser's language
                 csv: "",
-                // the pen and the highlighter each remember their own colour, width and tip
-                inks: { pen: { color: "red", width: 1, tip: "round" }, hi: { color: "yellow", width: 6, tip: "round" } } };
+                // the pen and the highlighter each remember their own settings (see INKS); state.pen is the one in use
+                inks: { pen: inkCopy(INKS.pen.def), hi: inkCopy(INKS.hi.def) } };
   var WRAP_EM = 14;  // notes wrap at this line length (in ems); Enter in the text box forces a break
   // s is screen px per image px; ox/oy place the image on the stage. zoom is a multiple of the scale that
   // fits the whole image (1 = fitted), and cx/cy is the image point shown at the middle of the stage.
@@ -1158,7 +1358,6 @@ body.has-pages #stripGrip { display: block; }
   var history = [];
   var drag = null;
   var hoverAt = null;          // where the pointer is over the image while the Eraser is on, for its outline
-  var sliderPreview = null;    // "pen" or "eraser" while that size slider is being moved, to show the size on the image
 
   var $ = function (id) { return document.getElementById(id); };
   var canvas = $("view"), ctx = canvas.getContext("2d"), stage = $("stage");
@@ -1935,8 +2134,8 @@ body.has-pages #stripGrip { display: block; }
   }
   // ... and as the dense run of points it is drawn along (back to the first point if it is closed), span by span:
   // each span's points start just after its first point and end on its last
-  function pathSpans(s) {
-    var pts = s.points, gap = Math.max(1, 1.5 / view.s), n = pts.length, out = [];
+  function pathSpans(s, step) {
+    var pts = s.points, gap = step || Math.max(1, 1.5 / view.s), n = pts.length, out = [];
     if (s.shape === "poly") {
       for (var k = 0; k < (s.closed ? n : n - 1); k++) {
         var a = pts[k], b = pts[(k + 1) % n], m = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / gap)), run = [];
@@ -1953,17 +2152,18 @@ body.has-pages #stripGrip { display: block; }
     });
     return out;
   }
-  function pathFlat(s) {
+  function pathFlat(s, step) {
     var out = [[s.points[0][0], s.points[0][1]]];
-    pathSpans(s).forEach(function (run) { for (var i = 0; i < run.length; i++) out.push(run[i]); });
+    pathSpans(s, step).forEach(function (run) { for (var i = 0; i < run.length; i++) out.push(run[i]); });
     return out;
   }
   // the corner radius of a rounded rectangle or a pill w by h
   function shapeRadius(s, w, h) { return s.shape === "pill" ? Math.min(w, h) / 2 : s.shape === "round" ? Math.min(w, h) * 0.2 : 0; }
-  // The outline of a shape drawn between two corners (closed), or an arrow's shaft, in steps of about a screen pixel.
-  function shapeOutline(s) {
+  // The outline of a shape drawn between two corners (closed), or an arrow's shaft, in steps of about a screen pixel
+  // (or of step image px).
+  function shapeOutline(s, step) {
     var a = s.points[0], b = s.points[1], x0 = Math.min(a[0], b[0]), y0 = Math.min(a[1], b[1]), x1 = Math.max(a[0], b[0]), y1 = Math.max(a[1], b[1]);
-    var gap = Math.max(1, 1.5 / view.s), out = [], i, n;
+    var gap = step || Math.max(1, 1.5 / view.s), out = [], i, n;
     if (s.shape === "arrow") {
       n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / gap));
       for (i = 0; i <= n; i++) out.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]);
@@ -1998,12 +2198,13 @@ body.has-pages #stripGrip { display: block; }
     for (i = 0; i <= n; i++) { var t = -Math.PI / 2 + i / n * Math.PI * 2; out.push([cx + Math.cos(t) * rx, cy + Math.sin(t) * ry]); }
     return out;
   }
-  function flatten(s) {
+  // (in steps of about a screen pixel, or of step image px when it is given)
+  function flatten(s, step) {
     var pts = s.points;
-    if (byPoints(s) && pts.length > 1) return pathFlat(s);
-    if (s.shape && !byPoints(s) && pts.length === 2) return shapeOutline(s);
+    if (byPoints(s) && pts.length > 1) return pathFlat(s, step);
+    if (s.shape && !byPoints(s) && pts.length === 2) return shapeOutline(s, step);
     if (s.flat || pts.length < 2) return pts;
-    var out = [[pts[0][0], pts[0][1]]], gap = Math.max(1, 1.5 / view.s);
+    var out = [[pts[0][0], pts[0][1]]], gap = step || Math.max(1, 1.5 / view.s);
     function line(a, b) {
       var n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / gap));
       for (var i = 1; i <= n; i++) out.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]);
@@ -2081,7 +2282,8 @@ body.has-pages #stripGrip { display: block; }
     state.strokes.forEach(function (s) {
       if (s.erase) { out.push(s); return; }
       // (a curve can bulge out past its points, so it is looked for round the run of points it is drawn along)
-      var lw = penPx(s), reach = r + lw / 2, inner = r - lw / 2, i;
+      // (a soft circle's feathered edge and a pencil's grainy one reach past half the width: the eraser takes them too)
+      var half = inkHalf(s), reach = r + half, inner = r - half, i;
       // the box round its points; a line is never changed in place while the eraser rubs, so it is worked out once
       // a pass for each line, not on every move
       var bx = boxes && boxes.get(s);
@@ -2141,16 +2343,394 @@ body.has-pages #stripGrip { display: block; }
     drawLine(c, s);
   }
   // Line styles, in steps of the line's width (never under 2 px of image): the pattern of ink and gap. With a
-  // round tip the ends are round, so a dot is a gap-free zero-length dash and a dash looks a width longer.
-  var DASHES = {
-    dash:    { round: [3, 3],          square: [3, 1.6] },
-    dot:     { round: [0, 2],          square: [1, 1] },
-    dashdot: { round: [3, 2.4, 0, 2.4], square: [3, 1.3, 1, 1.3] }
+  // round tip the ends are round, so a dot is a gap-free zero-length dash and a dash looks a width longer. The CAD
+  // linetypes keep the proportions of their pictures in the panel, against a dash and a dash-dot: a long dash near
+  // twice a dash with a longer gap, dash-dot-dot a dash-dot with a second dot, a centre line a long dash and a short
+  // one, a hidden line short dashes with gaps a little longer than they are. A break line is solid, with a zigzag in
+  // it (breakOf); a cloud is a row of scallops (cloudPath).
+  var DASH_PATTERN = {
+    dash:       { round: [3, 3],                   square: [3, 1.6] },
+    dot:        { round: [0, 2],                   square: [1, 1] },
+    dashdot:    { round: [3, 2.4, 0, 2.4],         square: [3, 1.3, 1, 1.3] },
+    long:       { round: [6, 3.4],                 square: [5.5, 2] },
+    dashdotdot: { round: [3, 2.4, 0, 2.4, 0, 2.4], square: [3, 1.3, 1, 1.3, 1, 1.3] },
+    centre:     { round: [5.9, 2.4, 0.85, 2.4],    square: [5.4, 1.3, 1.5, 1.3] },
+    hidden:     { round: [1, 3.4],                 square: [1.6, 2] }
   };
   function dashOf(s, lw) {
-    var d = DASHES[s.dash]; if (!d) return null;
+    var d = own(DASH_PATTERN, s.dash) ? DASH_PATTERN[s.dash] : null; if (!d) return null;
     var u = Math.max(lw, 2);
     return d[s.tip === "square" ? "square" : "round"].map(function (v) { return v * u; });
+  }
+  // ---------- brushes ----------
+  // The round and the square tip are the line itself, stroked, or swept as a square (drawLine). The others:
+  // Soft circle: a round brush with a feathered edge, as an airbrush sprays. Its line is stroked narrower than its
+  // width (SOFT_CORE of it) and blurred by SOFT_BLUR of it, so it is at half strength about SOFT_CORE / 2 of the width
+  // from its middle and fades to nothing by SOFT_REACH of it (which is how far the eraser reaches into it). The blur is
+  // a shadow (softOn): the line is drawn off the canvas and its blurred shadow cast back to where it belongs, in one
+  // pass, so a see-through highlighter stays even and dashes, clouds, shapes and arrow heads all blur alike.
+  var SOFT_CORE = 0.75, SOFT_BLUR = 0.2, SOFT_REACH = 0.9;
+  // Pencil: graphite on paper, a grain that lets the paper show through, rougher at the edge. The grain is a small
+  // tile of speckle in the line's colour (made once a colour), laid on as a pattern fixed to the page, sized to the
+  // line's width and moved and turned by the line's seed (grainOn): the same line always shows the same grain, however
+  // often and wherever it is drawn, and the pieces of a line the eraser cut keep theirs where it was. The core is
+  // stroked PENCIL_CORE of the width in dense grain, over a pass PENCIL_EDGE wide of sparse speckle for the edge.
+  var PENCIL_CORE = 0.92, PENCIL_EDGE = 1.15, GRAIN = 128;
+  // Pen and brush pen: the line is an outline, filled, whose width follows its length (taperPath): a pen's a little
+  // thinner at its start and its end, a brush pen's thin at both with a full belly between, as a brush pen swells.
+  // thin: the width at an end; a, b: how far it takes to reach the full width from the start and to the end (in
+  // widths), and never more than frac of the line's length.
+  var TAPER = { pen: { thin: 0.42, a: 4, b: 4, frac: 0.3 }, brushpen: { thin: 0.08, a: 6, b: 9, frac: 0.45 } };
+  function taperOf(s) { return !s.erase && own(TAPER, s.tip) ? TAPER[s.tip] : null; }
+  // how far a line's ink reaches from its middle (image px): half its width, or more with a soft or a pencil edge
+  function inkHalf(s) {
+    var lw = penPx(s);
+    if (s.erase || s.dim || s.take) return lw / 2;
+    return s.tip === "soft" ? lw * SOFT_REACH : s.tip === "pencil" ? lw * PENCIL_EDGE / 2 : lw / 2;
+  }
+  // a pencil line's seed: its own, or for one without (made by hand), one from where it starts
+  function seedOf(s) {
+    if (typeof s.seed === "number" && isFinite(s.seed)) return Math.abs(Math.round(s.seed));
+    return (Math.round(s.points[0][0] * 7.3 + s.points[0][1] * 13.7) % 997 + 997) % 997;
+  }
+  // A tile of grain GRAIN px square that repeats without a seam, the same every time: col laid on unevenly, its
+  // strength from noise at three sizes (cells of 32, 4 and 1 px: a little unevenness of pressure, the grain, and the
+  // tooth of the paper, which leaves a light speck where it is deepest). The edge's is a sparse scatter of the
+  // strongest of the same noise.
+  var grainTiles = {}, grainPats = new WeakMap();
+  function grainTile(col, edge) {
+    var key = col + (edge ? " edge" : "");
+    if (grainTiles[key]) return grainTiles[key];
+    var t = document.createElement("canvas"); t.width = t.height = GRAIN;
+    var g = t.getContext("2d"); g.fillStyle = col; g.fillRect(0, 0, GRAIN, GRAIN);
+    var im = g.getImageData(0, 0, GRAIN, GRAIN), d = im.data, a = 0x2f6b9e1d, i;
+    var rnd = function () { a = a + 0x6D2B79F5 | 0; var r = Math.imul(a ^ a >>> 15, 1 | a); r = r + Math.imul(r ^ r >>> 7, 61 | r) ^ r; return ((r ^ r >>> 14) >>> 0) / 4294967296; };
+    var layer = function (cell) {
+      var n = GRAIN / cell, v = [], out = new Float32Array(GRAIN * GRAIN), x, y, k;
+      for (k = 0; k < n * n; k++) v.push(rnd());
+      for (y = 0; y < GRAIN; y++) for (x = 0; x < GRAIN; x++) {
+        var ix = Math.floor(x / cell), iy = Math.floor(y / cell), tx = x / cell - ix, ty = y / cell - iy;
+        tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+        var x0 = ix % n, x1 = (ix + 1) % n, y0 = iy % n, y1 = (iy + 1) % n;
+        out[y * GRAIN + x] = (v[y0 * n + x0] * (1 - tx) + v[y0 * n + x1] * tx) * (1 - ty) + (v[y1 * n + x0] * (1 - tx) + v[y1 * n + x1] * tx) * ty;
+      }
+      return out;
+    };
+    var big = layer(32), mid = layer(4), fine = layer(1);
+    for (i = 0; i < GRAIN * GRAIN; i++) {
+      var v = 0.15 * big[i] + 0.35 * mid[i] + 0.5 * fine[i];
+      var al = edge ? Math.max(0, Math.min(1, (v - 0.6) / 0.2)) * 0.6 : (0.35 + 0.6 * Math.max(0, Math.min(1, (v - 0.2) / 0.5))) * (fine[i] < 0.08 ? 0.35 : 1);
+      d[i * 4 + 3] = Math.round(al * 255);
+    }
+    g.putImageData(im, 0, 0);
+    return (grainTiles[key] = t);
+  }
+  // the grain as a pattern for canvas c (a pattern is made once a canvas and colour)
+  function grainPat(c, col, edge) {
+    var per = grainPats.get(c);
+    if (!per) { per = {}; grainPats.set(c, per); }
+    var key = col + (edge ? " edge" : "");
+    return per[key] || (per[key] = c.createPattern(grainTile(col, edge), "repeat"));
+  }
+  // ...laid on for line s: a tile px to an eighth of its width, turned and moved by its seed, fixed to the page
+  function grainOn(p, s, lw) {
+    if (!p || !p.setTransform || typeof DOMMatrix !== "function") return p;
+    var seed = seedOf(s), cell = Math.max(lw / 8, 0.35), turn = (seed % 360) * Math.PI / 180;
+    var co = Math.cos(turn) * cell, si = Math.sin(turn) * cell, span = GRAIN * cell;
+    p.setTransform(new DOMMatrix([co, si, -si, co, (seed % 1009) / 1009 * span, (Math.floor(seed / 1009) % 1013) / 1013 * span]));
+    return p;
+  }
+  // Make what is drawn next on c come out blurred by SOFT_BLUR of lw: shifted right, off the canvas, with its shadow
+  // blurred and cast back exactly where the drawing belongs. A shadow's blur and offset are in canvas pixels, so they are
+  // worked out through c's transform; the shift is enough to take the whole line off (its points' box, and as far as
+  // its drawing reaches past them: a curve's bulge, a cloud's scallops, an arrow head, a zigzag, its width and blur).
+  function softOn(c, s, lw, col) {
+    var m = c.getTransform(), k = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)), p = s.points, i;
+    if (!(k > 0)) return;
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (i = 0; i < p.length; i++) {
+      if (p[i][0] < x0) x0 = p[i][0]; if (p[i][0] > x1) x1 = p[i][0];
+      if (p[i][1] < y0) y0 = p[i][1]; if (p[i][1] > y1) y1 = p[i][1];
+    }
+    var pad = (x1 - x0 + y1 - y0) / 2 + lw * 10 + refMin() / 20, left = Infinity;
+    [[x0 - pad, y0 - pad], [x1 + pad, y0 - pad], [x0 - pad, y1 + pad], [x1 + pad, y1 + pad]].forEach(function (q) { left = Math.min(left, m.a * q[0] + m.c * q[1] + m.e); });
+    var blur = 2 * SOFT_BLUR * lw * k, D = Math.max(0, c.canvas.width - left) + blur * 3 + 16, det = m.a * m.d - m.b * m.c;
+    c.translate(m.d * D / det, -m.b * D / det);       // D canvas px to the right
+    c.shadowOffsetX = -D; c.shadowOffsetY = 0; c.shadowBlur = blur; c.shadowColor = col;
+  }
+  // Set c up to draw line s (lw wide, in col) with its brush, and say how: the width to stroke a path at (w), and how
+  // to stroke the path made (stroke) and fill a head or a dot (fill).
+  function brushOn(c, s, lw, col) {
+    var tip = s.erase ? "" : s.tip;
+    if (tip === "soft") softOn(c, s, lw, col);
+    if (tip === "pencil") {
+      var core = grainOn(grainPat(c, col, false), s, lw), edge = grainOn(grainPat(c, col, true), s, lw);
+      return { w: lw * PENCIL_CORE,
+               stroke: function () { c.strokeStyle = edge; c.lineWidth = lw * PENCIL_EDGE; c.stroke(); c.strokeStyle = core; c.lineWidth = lw * PENCIL_CORE; c.stroke(); },
+               fill: function () { c.fillStyle = core; c.fill(); } };
+    }
+    return { w: tip === "soft" ? lw * SOFT_CORE : lw, stroke: function () { c.stroke(); }, fill: function () { c.fill(); } };
+  }
+  // ---------- a picture of each soft and pencil line, for the screen ----------
+  // A soft line's blur and a pencil line's grain are slow to draw, and the screen is drawn afresh at every step of a
+  // pan or a zoom. So on screen (inkPicsOn, while paintMarkup draws the ink there) each such line is drawn once into a
+  // picture of its own at the screen's scale, and the picture is put on the screen from then on, until the line or the
+  // scale changes. While a zoom goes on (the scale is not the last screen's), no picture is made: one made at up to twice
+  // or half the scale stands in, scaled, or else the line is drawn as it is; once the zoom has stopped (INK_SETTLE ms
+  // later) the screen is drawn again, with pictures made afresh at the scale it stopped at. A line off the screen is
+  // not drawn at all; one too big for a picture (INK_PIC_MAX px) is drawn as it is, as is the line being drawn. The
+  // pictures kept come to INK_BUDGET px at most: to make room the longest unused go first, but never one the screen
+  // being drawn has used, so a line there is drawn as it is when there is no room left for it; and one not used for 30
+  // screens goes anyway.
+  var INK_PIC_MAX = 1.5e6, INK_BUDGET = 1.6e7, INK_SETTLE = 160;
+  var inkPics = new Map(), inkPicPx = 0, inkPicsOn = false, inkPicking = false, inkStaleOk = true, inkSettle = 0, inkFrame = 0;
+  var inkScale = 0, inkZooming = false;
+  // draw the screen again with pictures made afresh, once nothing has asked for it for INK_SETTLE ms
+  function inkSettleSoon() {
+    clearTimeout(inkSettle);
+    inkSettle = setTimeout(function () { inkStaleOk = false; try { render(); } finally { inkStaleOk = true; } }, INK_SETTLE);
+  }
+  // the box (image px) a line's drawing lies in: its points' (a curve's run of points), and as far as its ink, a cloud's
+  // scallops, an arrow head or a zigzag reach past them
+  function inkBox(s, lw) {
+    var p = s.shape === "curve" && s.points.length > 1 ? flatten(s, inkGap(lw)) : s.points, i;
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (i = 0; i < p.length; i++) {
+      if (p[i][0] < x0) x0 = p[i][0]; if (p[i][0] > x1) x1 = p[i][0];
+      if (p[i][1] < y0) y0 = p[i][1]; if (p[i][1] > y1) y1 = p[i][1];
+    }
+    var pad = inkHalf(s) + 2;
+    if (s.dash === "cloud") pad += 1.1 * Math.max(lw * 7, refMin() / 50);
+    if (s.end === "arrow" || s.shape === "arrow") pad += 0.6 * Math.max(lw * 5, refMin() / 45);
+    if (s.dash === "break") pad += breakAmp(lw);
+    return [x0 - pad, y0 - pad, x1 + pad, y1 + pad];
+  }
+  function inkPicDraw(c, s) {
+    if (!inkPicsOn || inkPicking || s.erase || s.shaft || (s.tip !== "soft" && s.tip !== "pencil") || (drag && drag.stroke === s)) return false;
+    var m = c.getTransform(), k = m.a, W = c.canvas.width, H = c.canvas.height;
+    if (m.b || m.c || !(k > 0) || Math.abs(m.d - k) > 1e-9 * k) return false;
+    var p = s.points, a = p[0], b = p[p.length - 1], lw = penPx(s);
+    var sig = [p.length, a[0], a[1], b[0], b[1], lw, refMin(), s.tip, s.dash || "", s.shape || "", !!s.closed, !!s.flat, !!s.straight,
+               s.end || "", s.color, !!s.hi, s.seed].join(" ");
+    var e = inkPics.get(s), r = e && e.sig === sig && e.pts === p ? k / e.k : 0, part = false;
+    // (moved by part of a pixel, as a finger pans: it stands in, a little soft, until the screen is drawn again)
+    if (r === 1) { var px = k * e.ix + m.e, py = k * e.iy + m.f; part = Math.abs(px - Math.round(px)) > 0.02 || Math.abs(py - Math.round(py)) > 0.02; if (part && !inkStaleOk) r = 0; }
+    if (r && r !== 1 && !(inkStaleOk && r >= 0.5 && r <= 2)) r = 0;
+    if (!r && inkZooming && inkStaleOk) { inkSettleSoon(); return false; }      // zooming: as it is, for now
+    if (!r) {
+      // drawn afresh at this scale, if it is on the screen at all and not too big
+      var box = inkBox(s, lw), X0 = Math.floor(k * box[0] + m.e), Y0 = Math.floor(k * box[1] + m.f), X1 = Math.ceil(k * box[2] + m.e), Y1 = Math.ceil(k * box[3] + m.f);
+      if (X1 <= 0 || Y1 <= 0 || X0 >= W || Y0 >= H) return true;
+      var need = (X1 - X0) * (Y1 - Y0);
+      if (need > INK_PIC_MAX || X1 - X0 > 4096 || Y1 - Y0 > 4096) return false;
+      if (e) { inkPics.delete(s); inkPicPx -= e.canvas.width * e.canvas.height; }
+      // room for it: the longest unused go, but none this screen has used
+      var it = inkPics.keys(), key;
+      while (inkPicPx + need > INK_BUDGET && !(key = it.next()).done) {
+        var o = inkPics.get(key.value);
+        if (o.used === inkFrame) break;
+        inkPics.delete(key.value); inkPicPx -= o.canvas.width * o.canvas.height;
+      }
+      if (inkPicPx + need > INK_BUDGET) return false;
+      var pc = e ? e.canvas : document.createElement("canvas");
+      pc.width = X1 - X0; pc.height = Y1 - Y0;
+      var g = pc.getContext("2d");
+      g.setTransform(k, 0, 0, k, m.e - X0, m.f - Y0);
+      inkPicking = true;
+      try { drawLine(g, s); } finally { inkPicking = false; }
+      e = { sig: sig, pts: p, k: k, ix: (X0 - m.e) / k, iy: (Y0 - m.f) / k, canvas: pc };
+      inkPicPx += pc.width * pc.height;
+      r = 1;
+    } else inkPics.delete(s);
+    e.used = inkFrame;
+    inkPics.set(s, e);
+    var x = k * e.ix + m.e, y = k * e.iy + m.f, w = e.canvas.width * r, h = e.canvas.height * r;
+    if (x + w <= 0 || y + h <= 0 || x >= W || y >= H) return true;
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+    if (r === 1) c.drawImage(e.canvas, x, y); else c.drawImage(e.canvas, x, y, w, h);
+    c.restore();
+    if (r !== 1 || part) inkSettleSoon();     // a picture made at another scale stood in: all made afresh once the zoom stops
+    return true;
+  }
+  // What is slow to work out for a line drawn with a pen or a brush pen or as a break line (its run of points, its
+  // outline), kept with the line until anything it is drawn from changes: the line being drawn changes as it goes,
+  // and anything else that changes a line makes a new one.
+  var inkMemo = new WeakMap();
+  function memoOf(s, lw) {
+    var p = s.points, a = p[0], b = p[p.length - 1];
+    var sig = [p.length, a[0], a[1], b[0], b[1], lw, refMin(), s.tip, s.dash || "", s.shape || "", !!s.closed, !!s.flat, !!s.headed].join(" ");
+    var m = inkMemo.get(s);
+    if (!m || m.pts !== p || m.sig !== sig) { m = { pts: p, sig: sig }; inkMemo.set(s, m); }
+    return m;
+  }
+  // The run of points a line is drawn along, a step of about a third of its width apart whatever the zoom (a shape's
+  // outline, a curve's spans, a freehand line smoothed as it is drawn), leaving out points closer than a third of that.
+  function inkGap(lw) { return Math.max(1, lw * 0.35); }
+  function densePts(s, lw) {
+    var gap = inkGap(lw), all = flatten(s, gap), out = [all[0]], i, j;
+    for (i = 1; i < all.length; i++) {
+      var q = out[out.length - 1], d = Math.hypot(all[i][0] - q[0], all[i][1] - q[1]);
+      // (a line kept as its run of points, as a piece the eraser left is, may step further: it is filled in)
+      if (d >= gap * 1.5) { var m = Math.ceil(d / gap); for (j = 1; j < m; j++) out.push([q[0] + (all[i][0] - q[0]) * j / m, q[1] + (all[i][1] - q[1]) * j / m]); out.push(all[i]); }
+      else if (d >= gap / 3) out.push(all[i]);
+      else if (i === all.length - 1 && out.length > 1) out[out.length - 1] = all[i];
+    }
+    return out;
+  }
+  // A pen's or a brush pen's line round the run of points P, as a filled outline (a Path2D), each point as wide as
+  // the brush is that far along: thinner towards an end that tapers (ends: [the start, the end]). It is one outline,
+  // wound one way all round, as the canvas strokes a line: each bend rounded on its outer side and taken through the
+  // bend's point on its inner one, with a round cap at each end. Filled once, a see-through line stays even where the
+  // outline crosses itself. Too short a line is a dot.
+  function taperPath(tip, P, lw, ends) {
+    var T = TAPER[tip], path = new Path2D(), Q = [P[0]], i, n;
+    for (i = 1; i < P.length; i++) if (Math.hypot(P[i][0] - Q[Q.length - 1][0], P[i][1] - Q[Q.length - 1][1]) > 1e-6) Q.push(P[i]);
+    n = Q.length;
+    var L = [0];
+    for (i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]));
+    var len = L[n - 1];
+    if (n < 2 || len < lw * 0.25) { path.arc(Q[0][0], Q[0][1], lw / 2 * (T.thin + (1 - T.thin) * 0.6), 0, Math.PI * 2); return path; }
+    var ta = ends[0] ? Math.min(len * T.frac, lw * T.a) : 0, tb = ends[1] ? Math.min(len * T.frac, lw * T.b) : 0;
+    var ease = function (x) { return x >= 1 ? 1 : Math.sin(Math.max(0, x) * Math.PI / 2); };
+    var R = L.map(function (d) { var f = Math.min(ta ? ease(d / ta) : 1, tb ? ease((len - d) / tb) : 1); return lw / 2 * (T.thin + (1 - T.thin) * f); });
+    var D = [];
+    for (i = 0; i < n - 1; i++) { var dx = Q[i + 1][0] - Q[i][0], dy = Q[i + 1][1] - Q[i][1], dl = Math.hypot(dx, dy); D.push([dx / dl, dy / dl]); }
+    // a bend at point j, from the way in (d) to the way out (e), on side sg (1 the left as drawn, -1 the right): a turn
+    // towards that side is its inner side; a turn away, its outer, rounded (a slight one is cut straight across)
+    var bend = function (j, d, e, sg) {
+      var z = (d[0] * e[1] - d[1] * e[0]) * sg, c0 = Q[j], r = R[j];
+      var tx = -e[1] * sg * r, ty = e[0] * sg * r;
+      if (z > 0) { path.lineTo(c0[0], c0[1]); path.lineTo(c0[0] + tx, c0[1] + ty); return; }
+      if (Math.atan2(Math.abs(z), d[0] * e[0] + d[1] * e[1]) > 0.25) path.arc(c0[0], c0[1], r, Math.atan2(d[0] * sg, -d[1] * sg), Math.atan2(e[0] * sg, -e[1] * sg), true);
+      else path.lineTo(c0[0] + tx, c0[1] + ty);
+    };
+    // the left side forward, a cap round the end, the right side back, a cap round the start
+    path.moveTo(Q[0][0] - D[0][1] * R[0], Q[0][1] + D[0][0] * R[0]);
+    for (i = 0; i < n - 1; i++) {
+      path.lineTo(Q[i + 1][0] - D[i][1] * R[i + 1], Q[i + 1][1] + D[i][0] * R[i + 1]);
+      if (i < n - 2) bend(i + 1, D[i], D[i + 1], 1);
+    }
+    var de = D[n - 2], ae = Math.atan2(de[0], -de[1]);
+    path.arc(Q[n - 1][0], Q[n - 1][1], R[n - 1], ae, ae - Math.PI, true);
+    for (i = n - 2; i >= 0; i--) {
+      path.lineTo(Q[i][0] + D[i][1] * R[i], Q[i][1] - D[i][0] * R[i]);
+      if (i > 0) bend(i, [-D[i][0], -D[i][1]], [-D[i - 1][0], -D[i - 1][1]], 1);
+    }
+    var a0 = Math.atan2(-D[0][0], D[0][1]);
+    path.arc(Q[0][0], Q[0][1], R[0], a0, a0 - Math.PI, true);
+    path.closePath();
+    return path;
+  }
+  // A break line, as CAD draws one: solid but for one zigzag across it at its middle, a sharp turn up, down across the
+  // line and back (the same either way round, so it does not matter which way the line was drawn), two and a half
+  // widths of the line high either side and never under a hundredth of the image's short side, so it reads on a thin line; smaller on a
+  // short line, and none on one too short for it. A closed shape breaks at the middle of its top, a polyline at the
+  // middle of its longest side, anything else half way along. Returns the run of points it is drawn along.
+  function breakOf(s, lw) {
+    var closed = !!(s.shape && s.shape !== "arrow" && (!byPoints(s) || s.closed));
+    return { pts: zigzag(densePts(s, lw), closed, s.breakAt !== undefined ? s.breakAt : breakAt(s), lw), closed: closed };
+  }
+  // how far along line s its zigzag goes (null: half way)
+  function breakAt(s) {
+    var sp = s.points, at = null, k;
+    if (s.shape === "rect" || s.shape === "round" || s.shape === "pill") {
+      var bw = Math.abs(sp[1][0] - sp[0][0]), bh = Math.abs(sp[1][1] - sp[0][1]);
+      at = Math.max(0, bw - 2 * shapeRadius(s, bw, bh)) / 2;          // the outline starts at the top left, going right
+    } else if (s.shape === "ellipse") at = 0;                          // ...an ellipse's at its top
+    else if (s.shape === "poly") {
+      var walked = 0, best = -1;
+      for (k = 0; k < (s.closed ? sp.length : sp.length - 1); k++) {
+        var a = sp[k], b = sp[(k + 1) % sp.length], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (d > best) { best = d; at = walked + d / 2; }
+        walked += d;
+      }
+    }
+    return at;
+  }
+  // how high a break line's zigzag is, either side of the line
+  function breakAmp(lw) { return Math.max(lw * 2.5, refMin() / 100); }
+  // the zigzag put into the run of points P at `at` along it (null: half way), back to its start if closed
+  function zigzag(P, closed, at, lw) {
+    var L = [0], n = P.length, i;
+    if (n < 2) return P;
+    for (i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    var len = L[n - 1], amp = breakAmp(lw), half = amp * 0.75;
+    if (half > len * 0.2) { half = len * 0.2; amp = half / 0.75; }
+    if (!(len > 0) || half < lw * 0.75) return P;
+    if (at === null) at = len / 2;
+    // the point d along the run (round again past its end, if closed)
+    var pAt = function (d) {
+      if (closed) d = ((d % len) + len) % len; else d = Math.max(0, Math.min(len, d));
+      var lo = 0, hi = n - 1;
+      while (hi - lo > 1) { var mid = (lo + hi) >> 1; if (L[mid] <= d) lo = mid; else hi = mid; }
+      var t = L[hi] > L[lo] ? (d - L[lo]) / (L[hi] - L[lo]) : 0;
+      return [P[lo][0] + (P[hi][0] - P[lo][0]) * t, P[lo][1] + (P[hi][1] - P[lo][1]) * t];
+    };
+    if (!closed) at = Math.max(half, Math.min(len - half, at));
+    var A = pAt(at - half), B = pAt(at + half), ux = B[0] - A[0], uy = B[1] - A[1], ul = Math.hypot(ux, uy);
+    if (ul < 1e-6) return P;
+    ux /= ul; uy /= ul;
+    var mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, w = ul / 2;
+    var Z = [[mx - ux * w / 3 + uy * amp, my - uy * w / 3 - ux * amp], [mx + ux * w / 3 - uy * amp, my + uy * w / 3 + ux * amp]];
+    var out = [];
+    if (closed) {
+      // from the zigzag's far end round to its near end, then across it (closed back to the start)
+      var from = ((at + half) % len + len) % len, span = len - 2 * half, idx = [];
+      for (i = 0; i < n - 1; i++) { var e = ((L[i] - from) % len + len) % len; if (e > 0 && e < span) idx.push([e, i]); }
+      idx.sort(function (p, q) { return p[0] - q[0]; });
+      out.push(B);
+      idx.forEach(function (p) { out.push(P[p[1]]); });
+      out.push(A, Z[0], Z[1]);
+      return out;
+    }
+    for (i = 0; i < n && L[i] < at - half; i++) out.push(P[i]);
+    out.push(A, Z[0], Z[1], B);
+    for (i = 0; i < n; i++) if (L[i] > at + half) out.push(P[i]);
+    return out;
+  }
+  // A run of points (closed: back to its first) drawn in line s's brush br: a pen's or a brush pen's as an outline
+  // tapering as ends says, unless dashed or closed (then at its full width, as any line), a square tip swept as a
+  // square brush (as drawLine sweeps one), anything else stroked. A pen's outline is kept in m under key.
+  function strokePts(c, s, br, P, closed, dash, ends, m, key) {
+    var lw = penPx(s);
+    if (P.length < 2 && !taperOf(s)) {
+      // a run that comes to one point: a dot, as a click makes
+      c.beginPath();
+      if (s.tip === "square") c.rect(P[0][0] - lw / 2, P[0][1] - lw / 2, lw, lw); else c.arc(P[0][0], P[0][1], br.w / 2, 0, Math.PI * 2);
+      br.fill(); return;
+    }
+    if (taperOf(s) && !dash && !closed) { c.fill(m[key] || (m[key] = taperPath(s.tip, P, lw, ends))); return; }
+    // (a square tip's run swept as drawLine sweeps any line with it: in the colour and see-through as set up already)
+    if (s.tip === "square" && !closed && !dash) { drawLine(c, { color: s.color, width: s.width, tip: "square", flat: true, points: P }); return; }
+    c.lineWidth = br.w; c.lineCap = s.tip === "square" ? (dash ? "butt" : "square") : "round"; c.lineJoin = s.tip === "square" ? "miter" : "round";
+    if (dash) c.setLineDash(dash);
+    c.beginPath(); c.moveTo(P[0][0], P[0][1]);
+    for (var i = 1; i < P.length; i++) c.lineTo(P[i][0], P[i][1]);
+    if (closed) c.closePath();
+    br.stroke();
+  }
+  // A line the eraser cut through, drawn as the pieces left of it, each a line of its own as the file keeps them
+  // (bakedStrokes): a pen's or a brush pen's, so each piece tapers again from its new ends, and a break line's, so
+  // each piece has its zigzag. (Any other line is drawn whole, its cuts painted out of it by the eraser's strokes.)
+  function drawnApart(s) { return !!(s.left && !s.erase && !s.shape && s.dash !== "cloud" && (taperOf(s) || s.dash === "break")); }
+  // The pieces of a line the eraser cut through, each a line of its own: an arrow head only on the piece that still
+  // ends where the line did, and a pencil line's seed on every piece, so the grain stays where it was. Kept with the
+  // line, whose cuts do not change (a cut makes a new line).
+  var pieceMemo = new WeakMap();
+  function piecesOf(s) {
+    var m = pieceMemo.get(s);
+    if (m && m.left === s.left && m.pts === s.points) return m.pieces;
+    var last = s.points[s.points.length - 1], seed = s.tip === "pencil" ? seedOf(s) : null;
+    var pieces = s.left.map(function (run) {
+      var piece = {}, e = run[run.length - 1];
+      for (var k in s) if (k !== "left" && k !== "end" && k !== "straight" && k !== "closed") piece[k] = s[k];
+      piece.points = run.map(function (q) { return [q[0], q[1]]; }); piece.flat = true;
+      if (s.end && Math.hypot(e[0] - last[0], e[1] - last[1]) < 0.01) piece.end = s.end;
+      if (seed !== null) piece.seed = seed;
+      return piece;
+    });
+    pieceMemo.set(s, { left: s.left, pts: s.points, pieces: pieces });
+    return pieces;
   }
   // A revision cloud, as CAD marks a change: the line drawn as a row of round scallops bulging outwards, of uneven
   // size and shape as if drawn by hand, each about seven widths of the line across (and never smaller than a
@@ -2196,37 +2776,49 @@ body.has-pages #stripGrip { display: block; }
   }
   // A line with an arrow end: the line drawn a little short of its end, and a solid head there, along the way
   // the line last went, growing with the line's width (as an arrow shape's head does). A polyline ends the same way; a
-  // curve's head lies along the way it leaves its last point (where it is unbent), with the shaft inside the head.
+  // curve's head lies along the way it leaves its last point (where it is unbent), with the shaft inside the head. A pen's
+  // or a brush pen's shaft tapers only at its start, its end being under the head; such a line's (or a break line's)
+  // shaft is worked out once and kept (memoOf).
   function drawArrowLine(c, s) {
-    var lw = penPx(s), path = s.points.length > 2 || byPoints(s) ? flatten(s) : s.points, len = 0, i;
-    for (i = 1; i < path.length; i++) len += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
-    var hl = Math.min(len * 0.6, Math.max(lw * 5, refMin() / 45)), B = path[path.length - 1];
-    // the point a head's length back along the line, and the line cut short to under the head
-    var back = function (dist) {
-      var walked = 0;
-      for (var k = path.length - 1; k > 0; k--) {
-        var a = path[k - 1], b = path[k], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        if (walked + d >= dist) { var t = (dist - walked) / d; return { at: [b[0] + (a[0] - b[0]) * t, b[1] + (a[1] - b[1]) * t], keep: k }; }
-        walked += d;
+    var lw = penPx(s), m = taperOf(s) || s.dash === "break" ? memoOf(s, lw) : null;
+    var g = m && m.arrow;
+    if (!g) {
+      var path = s.points.length > 2 || byPoints(s) ? (m ? flatten(s, inkGap(lw)) : flatten(s)) : s.points, len = 0, i;
+      for (i = 1; i < path.length; i++) len += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+      var hl = Math.min(len * 0.6, Math.max(lw * 5, refMin() / 45)), B = path[path.length - 1];
+      // the point a head's length back along the line, and the line cut short to under the head
+      var back = function (dist) {
+        var walked = 0;
+        for (var k = path.length - 1; k > 0; k--) {
+          var a = path[k - 1], b = path[k], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          if (walked + d >= dist) { var t = (dist - walked) / d; return { at: [b[0] + (a[0] - b[0]) * t, b[1] + (a[1] - b[1]) * t], keep: k }; }
+          walked += d;
+        }
+        return { at: path[0], keep: 1 };
+      };
+      var A = back(hl).at, cut = back(hl * 0.7), dx = B[0] - A[0], dy = B[1] - A[1], dl = Math.hypot(dx, dy);
+      if (s.shape === "curve") {
+        var segs = curveSegs(s.points, false), lb = segs[segs.length - 1], tx = lb[3][0] - lb[2][0], ty = lb[3][1] - lb[2][1];
+        if (Math.hypot(tx, ty) > 1e-9) { dx = tx; dy = ty; dl = Math.hypot(tx, ty); }
       }
-      return { at: path[0], keep: 1 };
-    };
-    var A = back(hl).at, cut = back(hl * 0.7), dx = B[0] - A[0], dy = B[1] - A[1], dl = Math.hypot(dx, dy);
-    if (s.shape === "curve") {
-      var segs = curveSegs(s.points, false), lb = segs[segs.length - 1], tx = lb[3][0] - lb[2][0], ty = lb[3][1] - lb[2][1];
-      if (Math.hypot(tx, ty) > 1e-9) { dx = tx; dy = ty; dl = Math.hypot(tx, ty); }
+      var shaft = {}; for (var key in s) shaft[key] = s[key];
+      shaft.end = ""; shaft.flat = true; shaft.points = path.slice(0, cut.keep).concat([cut.at]);
+      shaft.shaft = true;                // (part of a line, drawn with it: not a line of its own to keep a picture of)
+      // (a pen's tapers at its start only; a break line's breaks where the whole line would, if it is on the shaft)
+      if (m) { shaft.headed = true; shaft.breakAt = breakAt(s); }
+      // a curve's shaft is the run of points along it, drawn with the corners and ends a polyline has
+      if (byPoints(s)) { shaft.shape = "poly"; delete shaft.closed; }
+      g = { shaft: shaft, show: shaft.points.length > 1 && len > hl * 0.75, B: B, dx: dx, dy: dy, dl: dl, hl: hl };
+      if (m) m.arrow = g;
     }
-    var shaft = {}; for (var key in s) shaft[key] = s[key];
-    shaft.end = ""; shaft.flat = true; shaft.points = path.slice(0, cut.keep).concat([cut.at]);
-    // a curve's shaft is the run of points along it, drawn with the corners and ends a polyline has
-    if (byPoints(s)) { shaft.shape = "poly"; delete shaft.closed; }
-    if (shaft.points.length > 1 && len > hl * 0.75) drawLine(c, shaft);
-    if (dl < 0.01) return;
-    var ux = dx / dl, uy = dy / dl, hw = hl * 0.5, bx = B[0] - ux * hl, by = B[1] - uy * hl;
+    if (g.show) drawLine(c, g.shaft);
+    if (g.dl < 0.01) return;
+    var ux = g.dx / g.dl, uy = g.dy / g.dl, hw = g.hl * 0.5, bx = g.B[0] - ux * g.hl, by = g.B[1] - uy * g.hl, col = colorDef(s.color, "red").fill;
     c.save();
     if (s.hi) c.globalAlpha = HI_ALPHA;
-    c.fillStyle = colorDef(s.color, "red").fill;
-    c.beginPath(); c.moveTo(B[0], B[1]); c.lineTo(bx - uy * hw, by + ux * hw); c.lineTo(bx + uy * hw, by - ux * hw); c.closePath(); c.fill();
+    c.fillStyle = col;
+    var br = brushOn(c, s, lw, col);
+    c.beginPath(); c.moveTo(g.B[0], g.B[1]); c.lineTo(bx - uy * hw, by + ux * hw); c.lineTo(bx + uy * hw, by - ux * hw); c.closePath(); br.fill();
     c.restore();
   }
   // The shape a square brush leaves along a line. The line is cut into runs, each as far as it keeps going the same
@@ -2274,39 +2866,58 @@ body.has-pages #stripGrip { display: block; }
     P.closePath();
   }
   function drawLine(c, s) {
+    if (inkPicDraw(c, s)) return;           // a soft or a pencil line on screen: its picture (inkPicDraw)
+    if (drawnApart(s)) { piecesOf(s).forEach(function (p) { drawLine(c, p); }); return; }
     if (s.end === "arrow" && (!s.shape || (byPoints(s) && !s.closed)) && s.points.length > 1 && !s.erase) { drawArrowLine(c, s); return; }
     var col = colorDef(s.color, "red").fill, pts = s.points, lw = penPx(s), dash = dashOf(s, lw);
     c.save();
     if (s.hi) c.globalAlpha = HI_ALPHA;      // a highlighter stroke lets the image show through, evenly along its length
     c.strokeStyle = c.fillStyle = col;
+    // the brush: the width a path is stroked at, how it is stroked and filled (and for a soft one, the blur set up)
+    var br = brushOn(c, s, lw, col), taper = !!taperOf(s) && !dash && s.dash !== "cloud";
     if (s.dash === "cloud" && pts.length > 1 && s.shape !== "arrow") {
-      c.lineWidth = lw; c.lineCap = "round"; c.lineJoin = "round";
-      if (cloudPath(c, s, lw)) { c.stroke(); c.restore(); return; }
+      c.lineWidth = br.w; c.lineCap = "round"; c.lineJoin = "round";
+      if (cloudPath(c, s, lw)) { br.stroke(); c.restore(); return; }
     }
     if (s.shape === "arrow" && pts.length === 2) {
       // an arrow: the shaft in the line's style, a solid head at its point, the head growing with the line
       var A = pts[0], B = pts[1], adx = B[0] - A[0], ady = B[1] - A[1], alen = Math.hypot(adx, ady);
       if (alen > 0.5) {
         var hl = Math.min(alen, Math.max(lw * 5, refMin() / 45)), hw = hl * 0.5, ux = adx / alen, uy = ady / alen, bx = B[0] - ux * hl, by = B[1] - uy * hl;
-        c.lineWidth = lw; c.lineCap = s.tip === "square" ? "butt" : "round"; c.lineJoin = "round";
-        if (dash) c.setLineDash(dash);
-        c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(bx + ux * hl * 0.3, by + uy * hl * 0.3); c.stroke();
+        if (taper || s.dash === "break") {
+          // a pen's shaft tapering at its start (its end is under the head), or a break line's with its zigzag
+          var am = memoOf(s, lw);
+          if (!am.shaft) { am.shaft = flatten({ points: [A, [bx + ux * hl * 0.3, by + uy * hl * 0.3]] }, inkGap(lw)); if (s.dash === "break") am.shaft = zigzag(am.shaft, false, null, lw); }
+          strokePts(c, s, br, am.shaft, false, dash, [true, false], am, "shaftPath");
+        } else {
+          c.lineWidth = br.w; c.lineCap = s.tip === "square" ? "butt" : "round"; c.lineJoin = "round";
+          if (dash) c.setLineDash(dash);
+          c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(bx + ux * hl * 0.3, by + uy * hl * 0.3); br.stroke();
+        }
         c.setLineDash([]);
-        c.beginPath(); c.moveTo(B[0], B[1]); c.lineTo(bx - uy * hw, by + ux * hw); c.lineTo(bx + uy * hw, by - ux * hw); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(B[0], B[1]); c.lineTo(bx - uy * hw, by + ux * hw); c.lineTo(bx + uy * hw, by - ux * hw); c.closePath(); br.fill();
         c.restore(); return;
       }
+    }
+    if ((s.dash === "break" && pts.length > 1) || (taper && (!s.shape || (byPoints(s) && !s.closed)))) {
+      // a break line, with its zigzag; a pen's or a brush pen's open line, tapering at its ends (at full width, a closed
+      // one, a dashed one and a cloud, drawn below as any line)
+      var lm = memoOf(s, lw);
+      if (!lm.run) lm.run = s.dash === "break" ? breakOf(s, lw) : { pts: densePts(s, lw), closed: false };
+      strokePts(c, s, br, lm.run.pts, lm.run.closed, dash, [true, !s.headed], lm, "path");
+      c.restore(); return;
     }
     if (byPoints(s) && pts.length > 1) {
       // a curve or a polyline, in the line's style: sharp corners with the square tip (and square ends, but for a dash
       // or a dot, whose pattern is made for ends cut off at the point), rounded with the round one
-      c.lineWidth = lw; c.lineJoin = s.tip === "square" ? "miter" : "round"; c.lineCap = s.tip === "square" ? (dash ? "butt" : "square") : "round";
+      c.lineWidth = br.w; c.lineJoin = s.tip === "square" ? "miter" : "round"; c.lineCap = s.tip === "square" ? (dash ? "butt" : "square") : "round";
       if (dash) c.setLineDash(dash);
-      c.beginPath(); tracePath(c, s); c.stroke(); c.restore(); return;
+      c.beginPath(); tracePath(c, s); br.stroke(); c.restore(); return;
     }
     if (s.shape && s.shape !== "arrow" && pts.length === 2) {
       // a shape, in the line's style: sharp corners with the square tip, rounded with the round one
       var a0 = pts[0], b0 = pts[1], rx0 = Math.min(a0[0], b0[0]), ry0 = Math.min(a0[1], b0[1]), rw = Math.abs(b0[0] - a0[0]), rh = Math.abs(b0[1] - a0[1]);
-      c.lineWidth = lw; c.lineJoin = s.tip === "square" ? "miter" : "round"; c.lineCap = s.tip === "square" ? "butt" : "round";
+      c.lineWidth = br.w; c.lineJoin = s.tip === "square" ? "miter" : "round"; c.lineCap = s.tip === "square" ? "butt" : "round";
       if (dash) c.setLineDash(dash);
       c.beginPath();
       if (s.shape === "rect") c.rect(rx0, ry0, rw, rh);
@@ -2315,7 +2926,7 @@ body.has-pages #stripGrip { display: block; }
         if (c.roundRect) c.roundRect(rx0, ry0, rw, rh, rr); else c.rect(rx0, ry0, rw, rh);
       }
       else c.ellipse(rx0 + rw / 2, ry0 + rh / 2, rw / 2, rh / 2, 0, -Math.PI / 2, Math.PI * 1.5);
-      c.stroke(); c.restore(); return;
+      br.stroke(); c.restore(); return;
     }
     if (s.tip === "square" && dash && pts.length > 1) {
       // a square tip in a line style: the line stroked with square ends, in dashes and dots of its width
@@ -2331,9 +2942,9 @@ body.has-pages #stripGrip { display: block; }
       // The shape is filled once, so a see-through line stays even where it crosses itself (see squarePath).
       c.fill(squarePath(s, lw)); c.restore(); return;
     }
-    c.lineWidth = lw; c.lineCap = "round"; c.lineJoin = "round";
+    c.lineWidth = br.w; c.lineCap = "round"; c.lineJoin = "round";
     if (dash) c.setLineDash(dash);
-    if (pts.length === 1) { c.beginPath(); c.arc(pts[0][0], pts[0][1], lw / 2, 0, Math.PI * 2); c.fill(); c.restore(); return; }
+    if (pts.length === 1) { c.beginPath(); c.arc(pts[0][0], pts[0][1], br.w / 2, 0, Math.PI * 2); br.fill(); c.restore(); return; }
     c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
     if (pts.length === 2) c.lineTo(pts[1][0], pts[1][1]);
     else {
@@ -2343,7 +2954,7 @@ body.has-pages #stripGrip { display: block; }
       }
       var last = pts[pts.length - 1]; c.lineTo(last[0], last[1]);
     }
-    c.stroke(); c.restore();
+    br.stroke(); c.restore();
   }
 
   function drawNote(c, n, L) {
@@ -2940,6 +3551,8 @@ body.has-pages #stripGrip { display: block; }
   function paintMarkup(c, editsOnly) {
     var m = sortMarkup();
     paintUnder(c, m, editsOnly);
+    inkPicsOn = c === ctx;      // on screen, a soft or a pencil line is put on as a picture of it (inkPicDraw)
+    if (inkPicsOn) { inkFrame++; var sc = c.getTransform().a; inkZooming = sc !== inkScale; inkScale = sc; }
     if (!m.erased) m.ink.forEach(function (s) { drawStroke(c, s); });
     else {
       var L = c === ctx ? (inkLayer = inkLayer || document.createElement("canvas")) : document.createElement("canvas");
@@ -2950,6 +3563,9 @@ body.has-pages #stripGrip { display: block; }
       paintInk(lc, m.ink);
       c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(L, 0, 0); c.restore();
     }
+    inkPicsOn = false;
+    // pictures of lines not on the screen for a while (or no longer lines at all) are let go
+    if (c === ctx && inkFrame % 30 === 0) inkPics.forEach(function (e, k) { if (e.used < inkFrame - 30) { inkPics.delete(k); inkPicPx -= e.canvas.width * e.canvas.height; } });
     paintAbove(c, m);
   }
   // the markup sorted for painting: the ink (with the eraser's passes among it), dimensions and take-offs
@@ -3244,11 +3860,10 @@ body.has-pages #stripGrip { display: block; }
     if (comparing && doc) drawCompare(ctx);
     if (editing && doc && editing.pg === doc.pages[doc.cur]) { drawEditing(ctx); placeTxtEdit(); }
     if (taking || (takeIdle && state.tool === "measure" && !drag)) drawTaking(ctx);
-    // Previews while a size is being changed, by Ctrl + drag or by a slider. Text and eraser sizes get a label
-    // with the number; the pen tip is shown at its real size and needs none.
+    // Previews while a size is being changed by Ctrl + drag. Text and eraser sizes get a label with the number; the
+    // pen tip is shown at its real size and needs none.
     var sizing = drag && drag.part === "size" ? drag.what : null, hud = null;
-    var mid = [view.cx, view.cy];                        // the middle of what is on screen
-    var tipAt = sizing === "pen" ? drag.last : (sliderPreview === "pen" ? mid : null);
+    var tipAt = sizing === "pen" ? drag.last : null;
     if (tipAt) {
       // the pen tip at its real size
       var tip = penPx({ width: state.pen.width }) / 2;
@@ -3278,7 +3893,7 @@ body.has-pages #stripGrip { display: block; }
       hud = { text: "Text size " + textLabel(held) + (many > 1 ? " · " + many + " notes" : ""),
               at: [held.px, held.py], r: (held.vertical ? HL.w : HL.h) / 2 };
     }
-    var ring = drag && (drag.part === "erase" || sizing === "eraser") ? drag.last : sliderPreview === "eraser" ? mid
+    var ring = drag && (drag.part === "erase" || sizing === "eraser") ? drag.last
              : !drag && state.tool === "erase" && hoverAt ? hoverAt : null;
     if (ring) {
       // eraser outline, a ring or a square like the pen's tip: dark over light so it shows on any render
@@ -3287,7 +3902,7 @@ body.has-pages #stripGrip { display: block; }
       if (eraserSquare()) ctx.rect(ring[0] - er, ring[1] - er, er * 2, er * 2); else ctx.arc(ring[0], ring[1], er, 0, Math.PI * 2);
       ctx.lineWidth = 3 / view.s; ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.stroke();
       ctx.lineWidth = 1.25 / view.s; ctx.strokeStyle = "#15171b"; ctx.stroke();
-      if (sizing === "eraser" || sliderPreview === "eraser") hud = { text: "Eraser size " + Math.round(state.eraser * 2) + " px", at: ring, r: er };
+      if (sizing === "eraser") hud = { text: "Eraser size " + Math.round(state.eraser * 2) + " px", at: ring, r: er };
     }
     // Show length: while a line is drawn with Shift its length shows along it, in the scale and units set under
     // Measure. It is only a read-out: it goes when the button is let go and is never part of the image.
@@ -3538,6 +4153,8 @@ body.has-pages #stripGrip { display: block; }
   var COARSE = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
   function setTool(t) {
     takeEnd();                         // an outline being drawn is finished (or dropped, if it is not one yet)
+    kitFlyClose(false);                // and a flyout of the panel closes, and no preview is left on its screen
+    penLook = eraseLook = null;
     takeIdle = null;
     if (t !== "measure") takeCut = false;
     backTool = null;                   // a tool chosen is the left button's tool from now on
@@ -3553,10 +4170,9 @@ body.has-pages #stripGrip { display: block; }
     $("toolText").setAttribute("aria-pressed", String(t === "text"));
     $("toolDraw").setAttribute("aria-pressed", String(t === "draw" && !state.pen.hi));
     $("toolHi").setAttribute("aria-pressed", String(t === "draw" && !!state.pen.hi));
-    $("toolShape").setAttribute("aria-pressed", String(t === "shape"));
     $("toolMeasure").setAttribute("aria-pressed", String(t === "measure"));
     $("toolErase").setAttribute("aria-pressed", String(t === "erase"));
-    $("penPanel").hidden = t !== "draw" && t !== "shape";
+    $("penPanel").hidden = t !== "draw";
     $("erasePanel").hidden = t !== "erase";
     $("notesPanel").hidden = t !== "note";
     $("textPanel").hidden = t !== "text";
@@ -3566,7 +4182,7 @@ body.has-pages #stripGrip { display: block; }
     $("movePanel").hidden = t !== "move";
     $("measurePanel").hidden = t !== "measure";
     var meas = state.measMode === "dim" ? "Left-drag measures" : state.measMode === "count" ? "Left click counts one" : "Left click adds a corner, Enter or a double-click finishes";
-    var shapeDoes = sketchKind() ? "Left click adds a point, Enter or a double-click finishes" : "Left-drag draws the shape";
+    var penDoes = sketchKind() ? "Left click adds a point, Enter or a double-click finishes" : "Left-drag draws";
     // how to draw a take-off, in one line under the mode switch: any polygon, corner by corner
     var mm = state.measMode;
     $("takeHint").hidden = t !== "measure" || mm === "dim";
@@ -3582,10 +4198,10 @@ body.has-pages #stripGrip { display: block; }
          : t === "erase" ? "Drag to erase"
          : "Tap, or drag out, to place a note · drag a pill or its dot to move it")
       : !state.wheelErase
-      ? (t === "erase" ? "Left-drag erases" : t === "measure" ? meas : t === "note" ? "Left-drag from a spot places a note, a click puts one there" : t === "shape" ? shapeDoes : "Left-drag draws")
+      ? (t === "erase" ? "Left-drag erases" : t === "measure" ? meas : t === "note" ? "Left-drag from a spot places a note, a click puts one there" : t === "draw" ? penDoes : "Left-drag draws")
         + " · wheel button: tool wheel · right-click for a menu · Shift " + (t === "erase" ? "erases in a straight line" : "keeps lines straight")
       : t === "erase" ? "Left-drag erases · right-drag adds a note · right-click for a menu · Shift erases in a straight line"
-      : (t === "measure" ? meas : t === "shape" ? shapeDoes : "Left-drag draws") + " · wheel-drag erases · right-drag adds a note · right-click for a menu · Shift keeps lines straight";
+      : (t === "measure" ? meas : t === "draw" ? penDoes : "Left-drag draws") + " · wheel-drag erases · right-drag adds a note · right-click for a menu · Shift keeps lines straight";
     canvas.style.cursor = t === "move" ? "default" : "crosshair";
     if (t !== "erase") hoverAt = null;
     sync();
@@ -3608,6 +4224,425 @@ body.has-pages #stripGrip { display: block; }
     for (var j = 0; j <= i; j++) if (panelOf(state.notes[j]) === kind) k++;
     return (kind === "text" ? "Text " : "Note ") + k;
   }
+
+  // ---------- the panel kit ----------
+  /* The panel kit (concept D, "Device · presets"): what a tool's panel is made of. Its look is "The panel kit" in the
+     style sheet (.panel, .tbar, .screen, .keys, .key, .pal, .pc, .slot, .tri, .fly, .cmd, .wcmd, .disp, .fold...); these
+     helpers make and drive its pieces. A panel's rows are made once and made again only when what they hold changes
+     (their sig); sync() otherwise just lights them, so a key keeps the keyboard while it is used. Every key is a
+     <button> with aria-label and title; a choice has aria-pressed and is lemon when on; data-v is the value it sets.
+     kitSvg(inner, wide)           a pictogram: the 24 grid at 20 px, or (wide) 32 × 24 at 27 × 20; stroke 2, round caps
+     kitKey(label, svg, o)         a <button class="key">: o.v (data-v), o.title, o.cls, o.pressed, o.onClick
+     kitCmd(label, svg, o)         a <button class="cmd">, a command: never lemon (Delete, Check grammar, Place totals...)
+     kitSizeSvg(px)                a size preset's pictogram: an A at px (11, 15, 20, 26 on the 36 grid), Plex 600
+     kitChip(c, o)                 a colour key <button class="pc"> in colour c (a COLORS name or #rrggbb), named for
+                                   it; o.own makes it Own colour (the ring of colours, o.ownNow inside)
+     kitLight(el, v)               lights the key whose data-v is v among el's keys and slots (not its flyout), and no other
+     kitRow(el, cfg)               a row of choices, presets or colours, with slots: cfg = { sig, kind ("key" or "colour"),
+                                   fixed: [v...], slots: [v...], options: [v...] (what a slot can hold), value, item(v) →
+                                   { name, svg, title }, pick(v), fill(k, v) (put v in slot k), preview(v or null),
+                                   other ("Other colour": the triangle's name), flyLabel, own (Own colour in the flyout) }.
+                                   A value is lit only when it equals a key's exactly, so between presets none is.
+                                   A slot: a click uses what it holds; on the one in use (or a long press, or its
+                                   triangle) it opens the flyout, which marks what it holds; a pick goes into the slot.
+     kitFlyOpen(row, opener, cfg)  opens a flyout card under row (one at a time): cfg = { label, kind, options, marked,
+                                   item, pick(v), preview(v or null), own, ids: { v: id } }. Hover or focus previews; a
+                                   pick is used and closes it; Esc, a press elsewhere or another tool closes it unchanged;
+                                   the arrow keys move in it
+     kitFlyClose(back)             closes it (back: the keyboard goes back to the key that opened it)
+     kitMenuKey(btn, cfg)          a .key.opens (Brush): shows cfg.item(cfg.value); a click opens a flyout of cfg.options
+     kitFold(btn, el, open)        More: shows or hides el under the rows, sets aria-expanded and the chevron
+     kitScreen(cv, paint)          paints a .screen canvas at the screen's resolution: paint(ctx, w, h), in CSS pixels
+     kitMark(c, w, h, look)        paints the line a look would make (look: a stroke's color, width, hi, tip, dash, end,
+                                   and its form), as the drawing draws it, fitted to a w × h screen
+     kitLongPress(el, fn)          a finger (or stylus) held still 500 ms on el calls fn, and the click after it is dropped
+     kitColourName(c)              a colour's name for a key ("Red", "Own colour #ff8800")
+     The open/closed of a fold, the slots and the brush are settings of the tool (see INKS), kept with the rest.
+     A panel to copy: the Pen's. Its fixed parts are HTML (<section class="panel" id="penPanel">: .tbar, canvas.screen,
+     an empty .pal/.keys div per row, .fold); penRows() makes the rows with kitRow (each with a sig of what its keys
+     show), syncPen() is called from sync() and lights the rest, paintPen() paints the screen (penLook: what is
+     hovered, from each row's preview). A colour row with two slots, as Notes will have:
+       kitRow($("noteColors"), { sig: slots.join(), kind: "colour", fixed: ["black", "red"], slots: slots,
+         options: Object.keys(COLORS), value: colour, other: "Other colour", flyLabel: "Colour for this slot", own: true,
+         pick: function (c) {...; sync(); }, fill: function (k, c) { slots[k] = c; }, preview: function (c) {...} }); */
+  var SVG_ATTRS = ' fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+  var CHEVRON = { down: '<svg class="pg c" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.67" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>',
+                  up: '<svg class="pg c" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.67" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5"/></svg>' };
+  function kitSvg(inner, wide) {
+    return (wide ? '<svg class="pg w" viewBox="0 0 32 24" width="27" height="20"' : '<svg class="pg" viewBox="0 0 24 24" width="20" height="20"') + SVG_ATTRS + ">" + inner + "</svg>";
+  }
+  function kitButton(cls, label, svg, o) {
+    o = o || {};
+    var b = document.createElement("button");
+    b.type = "button"; b.className = cls + (o.cls ? " " + o.cls : "");
+    b.setAttribute("aria-label", label); b.title = o.title || label;
+    if (o.v !== undefined) b.setAttribute("data-v", String(o.v));
+    if (o.pressed !== undefined) b.setAttribute("aria-pressed", String(!!o.pressed));
+    b.innerHTML = svg || "";
+    if (o.onClick) b.addEventListener("click", o.onClick);
+    return b;
+  }
+  function kitKey(label, svg, o) { return kitButton("key", label, svg, o); }
+  // a size preset's pictogram: an A of the size it sets (px on the 36 grid: 11, 15, 20, 26 for Small to Extra large)
+  function kitSizeSvg(px) { return '<svg class="pg sz" viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><text x="18" y="28" text-anchor="middle" font-size="' + px + '" fill="currentColor">A</text></svg>'; }
+  function kitCmd(label, svg, o) { return kitButton("cmd", label, svg, o); }
+  function kitColourName(c) { return COLORS[c] ? COLORS[c].name : "Own colour " + String(c).toLowerCase(); }
+  function kitChip(c, o) {
+    o = o || {};
+    var b = kitButton("pc", o.own ? "Own colour" : kitColourName(c), "", { v: c, title: o.title, pressed: false, onClick: o.onClick });
+    var chip = document.createElement("span");
+    chip.className = "chip" + (o.own ? " own" : "");
+    if (o.own) { if (o.ownNow) chip.style.setProperty("--own", o.ownNow); } else chip.style.setProperty("--k", colorDef(c, "red").fill);
+    b.appendChild(chip);
+    return b;
+  }
+  function kitLight(el, v) {
+    Array.prototype.forEach.call(el.querySelectorAll("[data-v]"), function (b) {
+      if (!b.closest(".fly")) b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === String(v)));
+    });
+  }
+  function kitItem(cfg, v, onClick) {
+    var it = cfg.item ? cfg.item(v) : null, b = cfg.kind === "colour" ? kitChip(v, { onClick: onClick }) : kitKey(it.name, it.svg, { v: v, title: it.title, pressed: false, onClick: onClick });
+    if (cfg.preview) {
+      b.addEventListener("pointerenter", function (e) { if (e.pointerType !== "touch") cfg.preview(v); });
+      b.addEventListener("pointerleave", function () { cfg.preview(null); });
+    }
+    return b;
+  }
+  // a row is made again when what it holds changes: the key that had the keyboard (or its slot's triangle) gets it back
+  function kitRow(el, cfg) {
+    if (el._sig !== cfg.sig) {
+      var a = document.activeElement, keep = a && el.contains(a) && !a.closest(".fly") ? { v: a.getAttribute("data-v"), slot: a.getAttribute("data-slot"), tri: a.classList.contains("tri") } : null;
+      if (kitFlyNow && el.contains(kitFlyNow.el)) kitFlyClose(false);
+      el.innerHTML = "";
+      el._cfg = cfg;
+      cfg.fixed.forEach(function (v) { el.appendChild(kitItem(cfg, v, function () { el._cfg.pick(v); })); });
+      (cfg.slots || []).forEach(function (v, k) {
+        var span = document.createElement("span"), tri = document.createElement("button"), key;
+        span.className = "slot";
+        var open = function () {
+          var c = el._cfg;
+          kitFlyOpen(el, tri, { label: c.flyLabel, kind: c.kind, options: c.options, marked: v, item: c.item, preview: c.preview, own: c.own,
+            pick: function (w) {
+              var cc = el._cfg;
+              if (cc.fixed.indexOf(w) < 0 && cc.slots.indexOf(w) < 0) cc.fill(k, w);   // what a row shows already is just used
+              cc.pick(w);
+            } });
+        };
+        key = kitItem(cfg, v, function () {
+          if (key._held) { key._held = false; return; }                               // the end of a long press
+          if (kitFlyNow && kitFlyNow.opener === tri) kitFlyClose(true);
+          else if (key.getAttribute("aria-pressed") === "true") open(); else el._cfg.pick(v);
+        });
+        key.setAttribute("data-slot", String(k));
+        tri.type = "button"; tri.className = "tri"; tri.setAttribute("data-slot", String(k));
+        tri.setAttribute("aria-haspopup", "true"); tri.setAttribute("aria-expanded", "false");
+        tri.setAttribute("aria-label", cfg.other); tri.title = cfg.other;
+        tri.addEventListener("click", function () { if (kitFlyNow && kitFlyNow.opener === tri) kitFlyClose(true); else open(); });
+        kitLongPress(key, function () { key._held = true; open(); });
+        span.appendChild(key); span.appendChild(tri); el.appendChild(span);
+      });
+      el._sig = cfg.sig;
+      if (keep) {
+        var back = keep.tri ? el.querySelector('.tri[data-slot="' + keep.slot + '"]') : keep.slot != null ? el.querySelector('[data-slot="' + keep.slot + '"]:not(.tri)')
+                 : Array.prototype.filter.call(el.querySelectorAll("[data-v]"), function (b) { return b.getAttribute("data-v") === keep.v; })[0];
+        if (back) back.focus({ preventScroll: true });
+      }
+    }
+    el._cfg = cfg;
+    kitLight(el, cfg.value);
+  }
+  // the flyout: one open at a time, in kitFlyNow { el, row, opener, cfg }
+  var kitFlyNow = null, kitFlyQuiet = false;
+  function kitFlyOpen(row, opener, cfg) {
+    kitFlyClose(false);
+    var fly = document.createElement("div");
+    fly.className = "fly"; fly.setAttribute("role", "group"); fly.setAttribute("aria-label", cfg.label || "");
+    var add = function (b, v) {
+      b.addEventListener("click", function () { kitFlyClose(true); cfg.pick(v); });
+      if (cfg.preview) {
+        b.addEventListener("pointerenter", function (e) { if (e.pointerType !== "touch") cfg.preview(v); });
+        b.addEventListener("pointerleave", function () { cfg.preview(null); });
+        b.addEventListener("focus", function () { if (!kitFlyQuiet) cfg.preview(v); });
+      }
+      fly.appendChild(b);
+    };
+    cfg.options.forEach(function (v) {
+      var it = cfg.item ? cfg.item(v) : null, b = cfg.kind === "colour" ? kitChip(v) : kitKey(it.name, it.svg, { v: v, title: it.title });
+      b.setAttribute("aria-pressed", String(v === cfg.marked));
+      if (cfg.ids && cfg.ids[v]) b.id = cfg.ids[v];
+      add(b, v);
+    });
+    if (cfg.own) {
+      // Own colour: the browser's colour picker, starting from the colour the slot holds if it is one of its own
+      var mine = isHex(cfg.marked), ob = kitChip(mine ? cfg.marked : state.ownColor || "#ff7a00", { own: true, ownNow: mine ? cfg.marked : state.ownColor, title: "Own colour: pick any colour" });
+      ob.setAttribute("aria-pressed", String(mine));
+      ob.removeAttribute("data-v");
+      ob.addEventListener("click", function () {
+        var at = opener;
+        kitFlyClose(true);
+        pickOwn(at, mine ? cfg.marked : state.ownColor || "#ff7a00", function (c) { cfg.pick(c); });
+      });
+      fly.appendChild(ob);
+    }
+    row.appendChild(fly);
+    opener.setAttribute("aria-expanded", "true");
+    var slot = opener.closest(".slot"); if (slot) slot.classList.add("open");
+    kitFlyNow = { el: fly, row: row, opener: opener, cfg: cfg };
+    var first = fly.querySelector('[aria-pressed="true"]') || fly.querySelector("button");
+    kitFlyQuiet = true;                     // the keyboard goes to what it holds, which is not a preview
+    if (first) first.focus({ preventScroll: true });
+    kitFlyQuiet = false;
+    fly.scrollIntoView({ block: "nearest" });
+  }
+  function kitFlyClose(back) {
+    var f = kitFlyNow; if (!f) return;
+    kitFlyNow = null;
+    var had = f.el.contains(document.activeElement);
+    f.el.remove();
+    f.opener.setAttribute("aria-expanded", "false");
+    var slot = f.opener.closest(".slot"); if (slot) slot.classList.remove("open");
+    if (f.cfg.preview) f.cfg.preview(null);
+    if ((back || had) && f.opener.isConnected) f.opener.focus({ preventScroll: true });
+  }
+  // Esc closes the flyout as it was (and does nothing else); the arrow keys move along it, four to a line
+  document.addEventListener("keydown", function (e) {
+    if (!kitFlyNow) return;
+    var f = kitFlyNow, items = Array.prototype.slice.call(f.el.querySelectorAll("button")), at = items.indexOf(document.activeElement);
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); kitFlyClose(true); return; }
+    var step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 4, ArrowUp: -4 }[e.key];
+    if (step && at >= 0) { e.preventDefault(); e.stopPropagation(); items[clamp(at + step, 0, items.length - 1)].focus(); }
+  }, true);
+  // a press anywhere but on the flyout (or on what opened it, which closes it itself) closes it; so does the keyboard
+  // leaving it
+  document.addEventListener("pointerdown", function (e) {
+    if (!kitFlyNow || kitFlyNow.el.contains(e.target)) return;
+    var o = kitFlyNow.opener, slot = o.closest(".slot");
+    if (o.contains(e.target) || (slot && slot.contains(e.target))) return;
+    kitFlyClose(false);
+  }, true);
+  document.addEventListener("focusin", function (e) {
+    if (!kitFlyNow || kitFlyNow.el.contains(e.target)) return;
+    var o = kitFlyNow.opener, slot = o.closest(".slot");
+    if (o === e.target || (slot && slot.contains(e.target))) return;
+    kitFlyClose(false);
+  });
+  function kitMenuKey(btn, cfg) {
+    var it = cfg.item(cfg.value);
+    if (btn._v !== cfg.value) { btn.innerHTML = it.svg; btn._v = cfg.value; }
+    btn.title = cfg.title; btn._cfg = cfg;
+    if (btn._made) return;
+    btn._made = true;
+    btn.addEventListener("click", function () {
+      if (kitFlyNow && kitFlyNow.opener === btn) { kitFlyClose(true); return; }
+      var c = btn._cfg;
+      kitFlyOpen(btn.parentNode, btn, { label: c.flyLabel, kind: "key", options: c.options, marked: c.value, item: c.item, preview: c.preview, ids: c.ids, pick: c.pick });
+    });
+  }
+  function kitFold(btn, el, open) {
+    open = !!open;
+    if (btn.getAttribute("aria-expanded") !== String(open) || !btn.firstChild) btn.innerHTML = open ? CHEVRON.up : CHEVRON.down;
+    btn.setAttribute("aria-expanded", String(open));
+    el.hidden = !open;
+  }
+  function kitScreen(cv, paint) {
+    var r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, w = Math.round(r.width), h = Math.round(r.height);
+    if (!w || !h) return;          // not on show: it is painted when it is
+    var pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+    if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+    var c = cv.getContext("2d");
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, pw, ph);
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.save(); paint(c, w, h); c.restore();
+  }
+  // The line a look makes, as the drawing draws it (drawLine), fitted to the screen: the width shown grows with the
+  // width set (a little less than in step, so the widest still fit), and the drawing's own unit is scaled to it.
+  function kitMark(c, w, h, look) {
+    var f = look.form || "free", t = clamp(3 * Math.pow(look.width, 0.774), 1, FORMS[f].closed ? h / 3 : h - 10), lw = penPx({ width: look.width }), k = t / lw;
+    var m = 6 + t / 2, s = { color: look.color, width: look.width, hi: !!look.hi, tip: look.tip };
+    var P = function (x, y) { return [x / k, y / k]; };
+    if (look.dash) s.dash = look.dash;
+    if (f === "rect" || f === "round" || f === "pill" || f === "ellipse") {
+      var bh = Math.max(4, h - 8 - t), bw = f === "ellipse" ? bh : Math.min(w - 2 * m, bh * 3.5);
+      s.shape = f; s.points = [P(w / 2 - bw / 2, h / 2 - bh / 2), P(w / 2 + bw / 2, h / 2 + bh / 2)];
+    } else if (f === "arrow" || f === "line") {
+      s.points = [P(14, h - m), P(w - 14, m)];
+      if (f === "arrow") s.shape = "arrow"; else s.straight = true;
+    } else if (f === "curve" || f === "poly") {
+      s.shape = f; s.points = [P(14, h - m), P(w * 0.36, m), P(w * 0.64, h - m), P(w - 14, m)];
+    } else {
+      // freehand: the S the boards draw, as a run of points
+      s.points = [];
+      for (var i = 0; i <= 24; i++) {
+        var u = i / 24, v = 1 - u, x = v * v * v * 14 + 3 * v * v * u * (w * 0.32) + 3 * v * u * u * (w * 0.62) + u * u * u * (w - 14);
+        var y = v * v * v * (h * 0.62) + 3 * v * v * u * (h * 0.22) + 3 * v * u * u * (h * 0.82) + u * u * u * (h * 0.38);
+        s.points.push(P(x, clamp(y, m - 2, h - m + 2)));
+      }
+    }
+    if (look.end === "arrow" && !FORMS[f].closed && f !== "arrow") s.end = "arrow";
+    c.scale(k, k);
+    drawLine(c, s);
+  }
+  function kitLongPress(el, fn) {
+    var timer = null, at = null;
+    var stop = function () { if (timer) { clearTimeout(timer); timer = null; } };
+    el.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse") return;
+      at = [e.clientX, e.clientY]; stop();
+      timer = setTimeout(function () { timer = null; fn(); }, 500);
+    });
+    el.addEventListener("pointermove", function (e) { if (timer && Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 8) stop(); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (t) { el.addEventListener(t, stop); });
+    el.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  }
+
+  // ---------- the Pen and the Highlighter ----------
+  // Their panel (spec 4.1): the title bar (the name, Length, More), the screen, then the colour, width, form and line
+  // rows; under More the Brush and Arrow end, the scale for Length, and Delete all lines and take-offs. The same panel
+  // serves both inks: its rows are made again for the other ink's colours and widths.
+  var penLook = null;     // what the pointer is over in the panel (a key, or a flyout's option), previewed on the screen
+  function penPreview(o) { penLook = o; paintPen(); }
+  function inkKind() { return state.pen.hi ? "hi" : "pen"; }
+  // An ink's settings made to fit its rows: its colour is one of the two fixed or a slot, its form and line the fixed
+  // ones or what the slot holds (one that is neither goes into the slot)
+  function fitInk(ink, kind) {
+    if (INKS[kind].fixed.indexOf(ink.color) < 0 && ink.slots.indexOf(ink.color) < 0) ink.slots[0] = ink.color;
+    if (FORM_FIXED.indexOf(ink.form) < 0) ink.formSlot = ink.form;
+    if (LINE_FIXED.indexOf(ink.dash) < 0) ink.lineSlot = ink.dash;
+    return ink;
+  }
+  function widthSvg(kind, k, tip) {
+    // a stroke 24 px long in the brush in use: the pen's 2, 4, 7 and 11 px thick, the highlighter's 4, 8, 13 and 19
+    // see-through
+    var t = (kind === "hi" ? [4, 8, 13, 19] : [2, 4, 7, 11])[k], hi = kind === "hi", op = hi ? ' fill-opacity=".4"' : "", y = 10 - t / 2, out;
+    if (tip === "square") out = '<rect x="3" y="' + y + '" width="24" height="' + t + '"' + op + "/>";
+    else if (tip === "pen" || tip === "brushpen") {
+      var top = [], bot = [];
+      for (var i = 0; i <= 16; i++) {
+        var u = i / 16, x = (3 + 24 * u).toFixed(2), sn = Math.sin(Math.PI * u), f = tip === "pen" ? 0.5 + 0.5 * Math.min(1, sn * 2.5) : 0.15 + 0.85 * sn;
+        top.push(x + " " + (10 - t / 2 * f).toFixed(2)); bot.unshift(x + " " + (10 + t / 2 * f).toFixed(2));
+      }
+      out = '<path d="M' + top.concat(bot).join(" ") + 'Z"' + op + "/>";
+    } else if (tip === "soft") {
+      var c = Math.min(t, 14);
+      out = '<rect x="3" y="' + (10 - c / 2 - 3) + '" width="24" height="' + (c + 6) + '" rx="' + (c / 2 + 3) + '" fill-opacity="' + (hi ? 0.1 : 0.14) + '"/>' +
+            '<rect x="4.5" y="' + (10 - c / 2 - 1.5) + '" width="21" height="' + (c + 3) + '" rx="' + (c / 2 + 1.5) + '" fill-opacity="' + (hi ? 0.18 : 0.3) + '"/>' +
+            '<rect x="6" y="' + (10 - c / 2) + '" width="18" height="' + c + '" rx="' + c / 2 + '"' + op + "/>";
+    } else if (tip === "pencil") {
+      out = '<rect x="3" y="' + y + '" width="24" height="' + t + '" rx="' + t / 2 + '" fill-opacity="' + (hi ? 0.25 : 0.55) + '"/>' +
+            '<path d="M' + (3 + t / 2) + " 10H" + (27 - t / 2) + '" stroke="currentColor" stroke-width="' + (t * 0.6) + '" stroke-linecap="round" stroke-dasharray="1.5 .8"' + (hi ? ' stroke-opacity=".4"' : "") + "/>";
+    } else out = '<rect x="3" y="' + y + '" width="24" height="' + t + '" rx="' + t / 2 + '"' + op + "/>";
+    return '<svg class="pg w" viewBox="0 0 30 20" width="30" height="20" fill="currentColor" aria-hidden="true">' + out + "</svg>";
+  }
+  function setForm(f) {
+    // a curve being clicked out turns into a polyline, and back, with what it has so far, and the keyboard goes back
+    // to the image for Enter, Backspace and Esc; any other form ends it
+    if (sketching(taking) && own(SKETCH_NAMES, f)) { taking.kind = f; takeBar(); render(); canvas.focus({ preventScroll: true }); } else takeEnd();
+    state.pen.form = f;
+    if (FORM_FIXED.indexOf(f) < 0) state.pen.formSlot = f;
+    sync(); render();
+  }
+  function penRows() {
+    var p = state.pen, kind = inkKind(), ink = INKS[kind];
+    kitRow($("penColors"), { sig: kind + "|" + p.slots.join(), kind: "colour", fixed: ink.fixed, slots: p.slots, options: Object.keys(COLORS), value: p.color,
+      other: "Other colour", flyLabel: "Colour for this slot", own: true,
+      pick: function (c) { state.pen.color = c; sync(); },
+      fill: function (k, c) { state.pen.slots[k] = c; },
+      preview: function (c) { penPreview(c ? { color: c } : null); } });
+    kitRow($("penWidth"), { sig: kind + "|" + p.tip, kind: "key", fixed: ink.widths.map(function (a) { return a[0]; }), value: p.width,
+      item: function (v) { var k = ink.widths.map(function (a) { return a[0]; }).indexOf(v); return { name: ink.widths[k][1], svg: widthSvg(kind, k, state.pen.tip) }; },
+      pick: function (v) { state.pen.width = v; sync(); render(); },
+      preview: function (v) { penPreview(v != null ? { width: +v } : null); } });
+    var formItem = function (f) { return { name: FORMS[f].name, title: COARSE && FORMS[f].touch || FORMS[f].title, svg: kitSvg(FORMS[f].svg, true) }; };
+    kitRow($("penShape"), { sig: kind + "|" + p.formSlot, kind: "key", fixed: FORM_FIXED, slots: [p.formSlot], options: FORM_SLOT, value: p.form,
+      other: "Other form", flyLabel: "Form for this slot", item: formItem,
+      pick: setForm, fill: function (k, f) { state.pen.formSlot = f; },
+      preview: function (f) { penPreview(f ? { form: f } : null); } });
+    var lineItem = function (d) { return { name: LINES[d].name, title: LINES[d].title, svg: kitSvg(LINES[d].svg, true) }; };
+    kitRow($("penDash"), { sig: kind + "|" + p.lineSlot, kind: "key", fixed: LINE_FIXED, slots: [p.lineSlot], options: LINE_SLOT, value: p.dash || "",
+      other: "Other line", flyLabel: "Line for this slot", item: lineItem,
+      pick: function (d) { state.pen.dash = d; sync(); },
+      fill: function (k, d) { state.pen.lineSlot = d; },
+      preview: function (d) { penPreview(d != null ? { dash: d } : null); } });
+    var brushItem = function (b) { return { name: BRUSHES[b].name, svg: kitSvg(BRUSHES[b].svg, true) }; };
+    kitMenuKey($("penBrush"), { value: p.tip, title: "Brush · " + BRUSHES[p.tip].name, options: BRUSH_KEYS, item: brushItem, flyLabel: "Brush",
+      ids: { round: "tipRound", square: "tipSquare" },
+      pick: function (b) { state.pen.tip = b; sync(); render(); },
+      preview: function (b) { penPreview(b ? { tip: b } : null); } });
+  }
+  function paintPen() {
+    kitScreen($("penScreen"), function (c, w, h) {
+      var p = state.pen, o = penLook || {}, look = {};
+      ["color", "width", "tip", "dash", "end", "form"].forEach(function (k) { look[k] = o[k] != null ? o[k] : p[k]; });
+      look.hi = p.hi;
+      kitMark(c, w, h, look);
+    });
+  }
+  function syncPen() {
+    var p = state.pen, kind = inkKind(), presets = INKS[kind].widths.map(function (a) { return a[0]; });
+    $("penTitle").textContent = INKS[kind].name;
+    penRows();
+    $("showLen").setAttribute("aria-pressed", String(!!state.showLen));
+    kitFold($("penMore"), $("penFold"), p.fold);
+    // Arrow end: for freehand and straight lines, and curves and polylines left open; not for the closed shapes, nor
+    // for an arrow, which has its head
+    var noEnd = !!FORMS[p.form].closed || p.form === "arrow";
+    $("lineEndArrow").disabled = noEnd;
+    $("lineEndArrow").setAttribute("aria-pressed", String(p.end === "arrow" && !noEnd));
+    $("lenScaleWrap").hidden = !state.showLen;
+    $("clearDraw").disabled = state.strokes.length === 0;
+    // the screen: what the next line will look like; for a screen reader, the same in words
+    var between = presets.indexOf(p.width) < 0;
+    $("penScreen").title = between ? "A width between the presets · Ctrl+drag on the drawing sets any" : "Any width · Ctrl+drag on the drawing";
+    $("penScreen").setAttribute("aria-label", "Preview · " + [kitColourName(p.color), penLabel(p.width), FORMS[p.form].name, LINES[p.dash || ""].name, BRUSHES[p.tip].name + " brush"].join(" · ")
+      + (p.end === "arrow" && !noEnd ? " · arrow end" : ""));
+    if (!$("penPanel").hidden) paintPen();
+  }
+  $("penMore").addEventListener("click", function () { state.pen.fold = !state.pen.fold; sync(); });
+  $("lineEndArrow").addEventListener("click", function () { state.pen.end = state.pen.end === "arrow" ? "" : "arrow"; sync(); });
+  $("penScreen").addEventListener("pointerdown", function (e) { e.preventDefault(); });
+
+  // ---------- the Eraser ----------
+  // Its panel: the title bar, the screen (a line with the eraser's cut through it, at its size), the shape (Round,
+  // Square) and three sizes, Small, Medium and Large. Ctrl/Cmd+drag sets any size between (then none is lit).
+  var eraseLook = null;
+  function erasePreview(o) { eraseLook = o; paintEraser(); }
+  function eraserSvg(r, square) {
+    return kitSvg(square ? '<rect x="' + (12 - r) + '" y="' + (12 - r) + '" width="' + 2 * r + '" height="' + 2 * r + '"/>' : '<circle cx="12" cy="12" r="' + r + '"/>');
+  }
+  function paintEraser() {
+    kitScreen($("eraseScreen"), function (c, w, h) {
+      var o = eraseLook || {}, r = clamp(1.3 * Math.sqrt(o.size != null ? o.size : state.eraser), 2, h / 2 - 3), sq = (o.tip || state.eraserTip) === "square";
+      c.lineWidth = 3; c.lineCap = "round"; c.strokeStyle = "#8a8a8a";
+      c.beginPath(); c.moveTo(14, h * 0.66); c.bezierCurveTo(w * 0.32, h * 0.12, w * 0.62, h * 0.9, w - 14, h * 0.34); c.stroke();
+      // the cut, and the eraser's outline over it
+      c.save(); c.globalCompositeOperation = "destination-out"; c.beginPath();
+      if (sq) c.rect(w / 2 - r, h / 2 - r, 2 * r, 2 * r); else c.arc(w / 2, h / 2, r, 0, Math.PI * 2);
+      c.fill(); c.restore();
+      c.lineWidth = 1.5; c.strokeStyle = "#000000"; c.beginPath();
+      if (sq) c.rect(w / 2 - r, h / 2 - r, 2 * r, 2 * r); else c.arc(w / 2, h / 2, r, 0, Math.PI * 2);
+      c.stroke();
+    });
+  }
+  function syncEraser() {
+    var sq = eraserSquare();
+    kitRow($("eraserSize"), { sig: sq ? "square" : "round", kind: "key", fixed: ERASER_SIZES.map(function (a) { return a[0]; }), value: state.eraser,
+      item: function (v) { var k = ERASER_SIZES.map(function (a) { return a[0]; }).indexOf(v); return { name: ERASER_SIZES[k][1], svg: eraserSvg([3, 5.5, 8.5][k], eraserSquare()) }; },
+      pick: function (v) { state.eraser = v; sync(); render(); },
+      preview: function (v) { erasePreview(v != null ? { size: +v } : null); } });
+    kitLight($("eraseShape"), state.eraserTip === "square" ? "square" : "round");
+    var between = !ERASER_SIZES.some(function (a) { return a[0] === state.eraser; });
+    $("eraseScreen").title = between ? "A size between the presets · Ctrl+drag on the drawing sets any" : "Any size · Ctrl+drag on the drawing";
+    $("eraseScreen").setAttribute("aria-label", "Preview · " + (sq ? "square" : "round") + " · " + Math.round(state.eraser * 2) + " px across");
+    if (!$("erasePanel").hidden) paintEraser();
+  }
+  ["eraseRound", "eraseSquare"].forEach(function (id) {
+    var b = $(id), tip = b.getAttribute("data-v");
+    b.addEventListener("click", function () { state.eraserTip = tip; sync(); render(); });
+    b.addEventListener("pointerenter", function (e) { if (e.pointerType !== "touch") erasePreview({ tip: tip }); });
+    b.addEventListener("pointerleave", function () { erasePreview(null); });
+  });
+  window.addEventListener("resize", function () { if (!$("penPanel").hidden) paintPen(); if (!$("erasePanel").hidden) paintEraser(); });
 
   // ---------- sidebar ----------
   function swatchRow(el, current, onPick, palette) {
@@ -3789,30 +4824,11 @@ body.has-pages #stripGrip { display: block; }
     $("caseAs").setAttribute("aria-pressed", String(!state.caps));
     $("caseUp").setAttribute("aria-pressed", String(state.caps === "upper"));
     $("caseLow").setAttribute("aria-pressed", String(state.caps === "lower"));
-    swatchRow($("penColors"), state.pen.color, function (k) { state.pen.color = k; sync(); }, PEN_COLORS);
-    $("penTitle").textContent = state.tool === "shape" ? "Shapes" : state.pen.hi ? "Highlighter" : "Pen";
-    $("penShape").hidden = state.tool !== "shape";
-    // how to click out a curve or a polyline, in one line under the shapes, as Measure says how to draw a length
-    $("shapeHint").hidden = state.tool !== "shape" || !sketchKind();
-    $("shapeHint").textContent = COARSE ? "Tap each point · double-tap to end · end on the first point to close" : "Click each point · double-click or Enter to end · end on the first point to close";
     $("toolDraw").setAttribute("aria-pressed", String(state.tool === "draw" && !state.pen.hi));
     $("toolHi").setAttribute("aria-pressed", String(state.tool === "draw" && !!state.pen.hi));
-    $("tipRound").setAttribute("aria-pressed", String(state.pen.tip !== "square"));
-    $("penEnd").hidden = state.tool === "shape" && !sketchKind();      // a curve or a polyline can end in an arrow
-    $("lineEndPlain").setAttribute("aria-pressed", String(state.pen.end !== "arrow"));
-    $("lineEndArrow").setAttribute("aria-pressed", String(state.pen.end === "arrow"));
-    $("tipSquare").setAttribute("aria-pressed", String(state.pen.tip === "square"));
-    Array.prototype.forEach.call($("penDash").children, function (b) { b.setAttribute("aria-pressed", String((state.pen.dash || "") === b.getAttribute("data-dash"))); });
-    Array.prototype.forEach.call($("penShape").children, function (b) { b.setAttribute("aria-pressed", String(state.shapeKind === b.getAttribute("data-shape"))); });
-    $("eraseRound").setAttribute("aria-pressed", String(!eraserSquare()));
-    $("eraseSquare").setAttribute("aria-pressed", String(eraserSquare()));
-    $("penWidthVal").textContent = penLabel(state.pen.width);
-    $("eraserSizeVal").textContent = Math.round(state.eraser * 2) + " px";
-    if (document.activeElement !== $("penWidth")) $("penWidth").value = penToSlider(state.pen.width);
-    if (document.activeElement !== $("eraserSize")) $("eraserSize").value = state.eraser * 2;
-    $("showLen").checked = !!state.showLen;
+    syncPen();
+    syncEraser();
     $("wheelErase").checked = !!state.wheelErase;
-    $("lenScaleWrap").hidden = !state.showLen;
     swatchRow($("dimColors"), state.dim.color, function (k) { state.dim.color = k; sync(); });
     if (document.activeElement !== $("dimSize")) $("dimSize").value = state.dim.size;
     $("dimSizeVal").textContent = textLabel(state.dim);
@@ -3828,7 +4844,6 @@ body.has-pages #stripGrip { display: block; }
     if (document.activeElement !== $("unit")) $("unit").value = state.unit;
     Array.prototype.forEach.call(document.querySelectorAll('input[type="range"]'), fillRange);
     setUndoButtons();
-    $("clearDraw").disabled = state.strokes.length === 0;
     $("grammar").disabled = state.notes.length === 0;
     $("editBtn").disabled = !state.img;
     if (doc) markPage(doc.cur);
@@ -4101,43 +5116,17 @@ body.has-pages #stripGrip { display: block; }
     textAtFocus = e.target.value;   // the typing so far is in the step just taken, so Ctrl+Z undoes the style first, then the typing
 
   });
-  // while either size slider is moved, the pen tip or the eraser ring shows in the middle of the image with its size
-  $("penWidth").addEventListener("input", function (e) { state.pen.width = penFromSlider(parseFloat(e.target.value)); sliderPreview = "pen"; sync(); render(); });
-  // Pen or Highlighter: each keeps the colour and width it was last used with
+  // Pen or Highlighter: each keeps its own colour, width, form, line, brush, slots and fold
   function setInk(hi) {
     if (!!state.pen.hi === hi) return;
-    state.inks[state.pen.hi ? "hi" : "pen"] = { color: state.pen.color, width: state.pen.width, tip: state.pen.tip, dash: state.pen.dash || "", end: state.pen.end || "" };
-    var next = state.inks[hi ? "hi" : "pen"];
-    state.pen = { color: next.color, width: next.width, hi: hi, tip: next.tip || "round", dash: next.dash || "", end: next.end || "" };
+    kitFlyClose(false);
+    penLook = null;
+    state.inks[inkKind()] = inkCopy(state.pen);
+    state.pen = inkCopy(state.inks[hi ? "hi" : "pen"], hi);
     sync();
     status(hi ? "Highlighter: a wide see-through line. Draw (D) goes back to the pen." : "Pen.");
   }
-  $("tipRound").addEventListener("click", function () { state.pen.tip = "round"; sync(); });
-  $("lineEndPlain").addEventListener("click", function () { state.pen.end = ""; sync(); });
-  $("lineEndArrow").addEventListener("click", function () { state.pen.end = "arrow"; sync(); });
-  $("tipSquare").addEventListener("click", function () { state.pen.tip = "square"; sync(); });
-  Array.prototype.forEach.call($("penDash").children, function (b) {
-    b.addEventListener("click", function () { state.pen.dash = b.getAttribute("data-dash"); sync(); });
-  });
-  // A curve being clicked out turns into a polyline, and back, with what it has so far, and the keyboard goes back to
-  // the image for Enter, Backspace and Esc; any other shape ends it
-  Array.prototype.forEach.call($("penShape").children, function (b) {
-    b.addEventListener("click", function () {
-      var k = b.getAttribute("data-shape");
-      if (sketching(taking) && own(SKETCH_NAMES, k)) { taking.kind = k; takeBar(); render(); canvas.focus({ preventScroll: true }); } else takeEnd();
-      state.shapeKind = k; sync();
-    });
-  });
-  $("eraseRound").addEventListener("click", function () { state.eraserTip = "round"; sync(); render(); });
-  $("eraseSquare").addEventListener("click", function () { state.eraserTip = "square"; sync(); render(); });
-  $("eraserSize").addEventListener("input", function (e) { state.eraser = parseFloat(e.target.value) / 2; sliderPreview = "eraser"; sync(); render(); });
-  ["penWidth", "eraserSize"].forEach(function (id) {
-    ["change", "blur", "pointerup", "keyup"].forEach(function (t) {
-      $(id).addEventListener(t, function () { if (sliderPreview) { sliderPreview = null; render(); } });
-    });
-  });
   var switchByPointer = false;
-  $("showLen").closest("label").addEventListener("pointerdown", function () { switchByPointer = true; });
   $("wheelErase").closest("label").addEventListener("pointerdown", function () { switchByPointer = true; });
   $("wheelErase").addEventListener("change", function (e) {
     state.wheelErase = e.target.checked;
@@ -4147,12 +5136,12 @@ body.has-pages #stripGrip { display: block; }
     writeKeys();           // and the shortcuts in Options say what the buttons do now
     status(state.wheelErase ? "Legacy controls on." : "Legacy controls off: the wheel button opens the tool wheel.");
   });
-  $("showLen").addEventListener("change", function (e) {
-    state.showLen = e.target.checked; sync();
-    if (switchByPointer) e.target.blur();      // clicked, not tabbed to: no focus ring left on it
-    switchByPointer = false;
+  // Length, the switch in the pen's title bar: on, with no scale yet, it opens More at the scale and asks for it there
+  $("showLen").addEventListener("click", function () {
+    state.showLen = !state.showLen;
+    if (state.showLen && !pageRatio()) state.pen.fold = true;
+    sync();
     if (state.showLen && !pageRatio()) {
-      // ask for the scale right there, under the switch
       $("lenScale").focus();
       status("Type the scale, such as 1:100, to show lengths in real units; until then they show in pixels.");
     } else status(state.showLen ? "A line drawn with Shift now shows its length while you draw it." : "Lines drawn with Shift no longer show their length.");
@@ -4368,7 +5357,6 @@ body.has-pages #stripGrip { display: block; }
   // Draw and Highlighter are the same tool with a different line: each button picks its line
   $("toolDraw").addEventListener("click", function () { setTool("draw"); setInk(false); });
   $("toolHi").addEventListener("click", function () { setTool("draw"); setInk(true); });
-  $("toolShape").addEventListener("click", function () { setInk(false); setTool("shape"); });
   $("toolText").addEventListener("click", function () { setTool("text"); });
   $("toolMeasure").addEventListener("click", function () { setTool("measure"); });
   $("toolErase").addEventListener("click", function () { setTool("erase"); });
@@ -4507,13 +5495,18 @@ body.has-pages #stripGrip { display: block; }
     if (!h && drawNow) {
       if (!onImage) return false;
       snapshot();
-      var s = { color: state.pen.color, width: state.pen.width, hi: state.pen.hi, tip: state.pen.tip, points: [[p.x, p.y]], straight: o.shift };
-      if (state.pen.dash) s.dash = state.pen.dash;
-      if (state.pen.end === "arrow" && state.tool !== "shape") s.end = "arrow";
-      if (state.tool === "shape") s.shape = state.shapeKind || "rect";
+      // in the ink's form: freehand (Shift: straight), a straight line, or a shape dragged out from here, as the Shape
+      // tool drew them. A curve or a polyline is clicked out instead (see takeDown); a drag that gets here with one
+      // set (the left button with Notes on) draws freehand.
+      var f = own(SKETCH_NAMES, state.pen.form) ? "free" : state.pen.form;
+      var s = { color: state.pen.color, width: state.pen.width, hi: state.pen.hi, tip: tipOk(state.pen.tip), points: [[p.x, p.y]], straight: o.shift || f === "line" };
+      if (dashOk(state.pen.dash)) s.dash = state.pen.dash;
+      if (s.tip === "pencil") s.seed = newSeed();
+      if (f !== "free" && f !== "line") s.shape = f;
+      else if (state.pen.end === "arrow") s.end = "arrow";
       state.strokes.push(s);
       drag = { part: "stroke", stroke: s };
-      if (state.tool !== "shape") showPanel("draw");
+      showPanel("draw");
       render();
       return true;
     }
@@ -4550,8 +5543,8 @@ body.has-pages #stripGrip { display: block; }
   // ---------- the tool wheel ----------
   // A click with the wheel button opens the tools in a ring round the pointer. Click one, or hold the button,
   // move towards one and let go. A click in the middle, far outside, with another button, or Esc closes it.
-  var WHEEL_TOOLS = ["toolMove", "toolDraw", "toolHi", "toolShape", "toolNote", "toolText", "toolMeasure", "toolErase"];
-  var WHEEL_KEYS = ["V", "D", "H", "S", "N", "T", "M", "E"];
+  var WHEEL_TOOLS = ["toolMove", "toolDraw", "toolHi", "toolNote", "toolText", "toolMeasure", "toolErase"];
+  var WHEEL_KEYS = ["V", "D", "H", "N", "T", "M", "E"];
   var WHEEL_STEP = 360 / WHEEL_TOOLS.length;
   var WHEEL_R = 64, WHEEL_REACH = 140, WHEEL_DEAD = 22;
   var wheelEl = $("wheel"), wheelItems = [], wheelOpen = null;
@@ -4567,7 +5560,7 @@ body.has-pages #stripGrip { display: block; }
   });
   function wheelName(k) { return $(WHEEL_TOOLS[k]).getAttribute("aria-label") + " (" + WHEEL_KEYS[k] + ")"; }
   function currentToolIndex() {
-    return state.tool === "move" ? 0 : state.tool === "draw" ? (state.pen.hi ? 2 : 1) : state.tool === "shape" ? 3 : state.tool === "note" ? 4 : state.tool === "text" ? 5 : state.tool === "measure" ? 6 : 7;
+    return state.tool === "move" ? 0 : state.tool === "draw" ? (state.pen.hi ? 2 : 1) : state.tool === "note" ? 3 : state.tool === "text" ? 4 : state.tool === "measure" ? 5 : 6;
   }
   function setWheelHot(k) {
     if (!wheelOpen) return;
@@ -4850,7 +5843,7 @@ body.has-pages #stripGrip { display: block; }
     // a mouse's left button always draws; a finger or a stylus does what the Draw / Notes switch says
     var byTouch = e.pointerType === "touch" || e.pointerType === "pen";
     // With the tool wheel (Wheel button erases off) a mouse works by tool too: with Notes it places notes.
-    var drawNow = state.tool === "text" ? false : state.wheelErase ? (!byTouch || state.tool === "draw" || state.tool === "shape") : state.tool !== "note";
+    var drawNow = state.tool === "text" ? false : state.wheelErase ? (!byTouch || state.tool === "draw") : state.tool !== "note";
     if (drag) endDrag(true);
     var wasTyping = document.activeElement === $("noteText");
     // give the page keyboard focus so shortcuts (undo, delete) reach it, not the surrounding app. A finger while a
@@ -4962,7 +5955,7 @@ body.has-pages #stripGrip { display: block; }
     if (state.tool === "measure") { if (startDim(p)) canvas.setPointerCapture(e.pointerId); return; }
     // a curve or a polyline is clicked out point by point, as a length is; a press on a note before its first point
     // still picks the note up, as it does with the other shapes
-    if (state.tool === "shape" && (taking || (sketchKind() && !hit(p)))) { if (takeDown(p, e)) canvas.setPointerCapture(e.pointerId); return; }
+    if (state.tool === "draw" && (taking || (sketchKind() && !hit(p)))) { if (takeDown(p, e)) canvas.setPointerCapture(e.pointerId); return; }
     if (beginTool(p, drawNow, { shift: e.shiftKey, sx: e.clientX, sy: e.clientY })) canvas.setPointerCapture(e.pointerId);
   });
   // With Measure on, the left button draws a dimension from where it goes down to where it is let go.
@@ -4986,12 +5979,12 @@ body.has-pages #stripGrip { display: block; }
   // takeCut is the Cut out switch: while it is on, the next area outline closed is cut out of the area it lies in,
   // as a hole, instead of being an area of its own. It goes off once the cut-out is made, or the outline cancelled.
   var taking = null, takeIdle = null, takeShut = null, takeCut = false;
-  // A curve or a polyline, clicked out point by point with the Shape tool, is held here as an outline is (its kind
+  // A curve or a polyline, clicked out point by point with the Pen or the Highlighter, is held here as an outline is (its kind
   // "curve" or "poly") and takes the same clicks, keys, fingers and bar; it needs no Pro, scale or group, snaps to
   // nothing, and is drawn as it will be, in the pen's look, before it becomes a line of the drawing.
   var SKETCH_NAMES = { curve: "Curve", poly: "Polyline" };
   function sketching(t) { return !!t && own(SKETCH_NAMES, t.kind); }
-  function sketchKind() { return own(SKETCH_NAMES, state.shapeKind); }
+  function sketchKind() { return own(SKETCH_NAMES, state.pen.form); }
   function takeName(kind) { return own(TAKE_NAMES, kind) ? TAKE_NAMES[kind] : SKETCH_NAMES[kind]; }
   // The group a new take-off of this kind goes to: the one chosen, or the last made; the first time, Area 1 (or
   // Length 1, Count 1) in the next colour.
@@ -5078,9 +6071,9 @@ body.has-pages #stripGrip { display: block; }
       // the second click of a double-click (or double tap) that has just closed an outline on its first corner
       if (takeShut && now - takeShut.t < 400 && Math.hypot(e.clientX - takeShut.sx, e.clientY - takeShut.sy) < (touch ? 12 : 4)) return false;
       if (p.x < 0 || p.y < 0 || p.x > state.w || p.y > state.h) return false;
-      if (state.tool === "shape") {
+      if (state.tool === "draw") {
         // the first point of a curve or a polyline, which goes down when the button is let go, as an outline's does
-        taking = { kind: state.shapeKind, pts: [], last: null, hover: null, near: false, rect: null, cut: false };
+        taking = { kind: state.pen.form, pts: [], last: null, hover: null, near: false, rect: null, cut: false };
         drag = { part: "takePress", a: takePoint(p, false).pt, sx: e.clientX, sy: e.clientY, touch: touch };
         takeBar(); render();
         return true;
@@ -5188,8 +6181,9 @@ body.has-pages #stripGrip { display: block; }
   function sketchFinish(t, pts, o) {
     var what = takeName(t.kind);
     if (pts.length < 2) return takeDrop(o.forced ? what + " dropped: it needs two points or more." : "A " + what.toLowerCase() + " needs two points or more: nothing added.");
-    var s = { color: state.pen.color, width: state.pen.width, hi: state.pen.hi, tip: state.pen.tip, shape: t.kind, points: pts.map(function (q) { return [q[0], q[1]]; }), at: Date.now() };
-    if (state.pen.dash) s.dash = state.pen.dash;
+    var s = { color: state.pen.color, width: state.pen.width, hi: state.pen.hi, tip: tipOk(state.pen.tip), shape: t.kind, points: pts.map(function (q) { return [q[0], q[1]]; }), at: Date.now() };
+    if (dashOk(state.pen.dash)) s.dash = state.pen.dash;
+    if (s.tip === "pencil") s.seed = t.seed != null ? t.seed : newSeed();
     if (o.close && pts.length > 2) s.closed = true;
     else if (state.pen.end === "arrow") s.end = "arrow";
     taking = null; takeBar();
@@ -5297,8 +6291,10 @@ body.has-pages #stripGrip { display: block; }
   function drawSketch(c, t, u) {
     var hov = t.hover ? t.hover.pt : null, pts = t.pts, all = hov && !t.near ? pts.concat([hov]) : pts;
     if (all.length) {
-      var look = { color: state.pen.color, width: state.pen.width, hi: state.pen.hi, tip: state.pen.tip, shape: t.kind, points: all };
-      if (state.pen.dash) look.dash = state.pen.dash;
+      var look = { color: state.pen.color, width: state.pen.width, hi: state.pen.hi, tip: tipOk(state.pen.tip), shape: t.kind, points: all };
+      if (dashOk(state.pen.dash)) look.dash = state.pen.dash;
+      // (a pencil's grain as it will be when finished: the seed it will have, picked now)
+      if (look.tip === "pencil") look.seed = t.seed != null ? t.seed : (t.seed = newSeed());
       if (t.near) look.closed = true; else if (state.pen.end === "arrow") look.end = "arrow";
       drawLine(c, look);
     }
@@ -5574,7 +6570,7 @@ body.has-pages #stripGrip { display: block; }
       var ts = textHandle(p, e.pointerType === "touch");
       if (ts) { canvas.style.cursor = ts.k === 8 ? "grab" : picCursor({ rot: ts.L.ang }, ts.k); return; }
       if (state.tool === "measure" && (taking || state.measMode === "area" || state.measMode === "len")) { takeHover(p, e); return; }
-      if (state.tool === "shape" && taking) { takeHover(p, e); return; }
+      if (state.tool === "draw" && taking) { takeHover(p, e); return; }
       if (state.tool === "erase") {
         // the eraser's outline follows the pointer, so it is clear what it will rub out
         canvas.style.cursor = spaceDown ? "grab" : "crosshair";
@@ -6067,7 +7063,7 @@ body.has-pages #stripGrip { display: block; }
     for (var i = state.strokes.length - 1; i >= 0; i--) {
       var st = state.strokes[i];
       if (st.erase) continue;
-      var runs = st.take ? takeRuns(st) : st.left || [flatten(st)], reach = penPx(st) / 2 + 6 / view.s;
+      var runs = st.take ? takeRuns(st) : st.left || [flatten(st)], reach = inkHalf(st) + 6 / view.s;
       for (var r = 0; r < runs.length; r++) {
         var flat = runs[r];
         if (flat.length === 1) { if (Math.hypot(q[0] - flat[0][0], q[1] - flat[0][1]) <= reach) return i; continue; }
@@ -6371,7 +7367,15 @@ body.has-pages #stripGrip { display: block; }
     if (e.key === "v" || e.key === "V") setTool("move");
     if (e.key === "d" || e.key === "D") { setTool("draw"); setInk(false); }
     if (e.key === "h" || e.key === "H") { setTool("draw"); setInk(true); }
-    if (e.key === "s" || e.key === "S") { setInk(false); setTool("shape"); }
+    // S: the Pen, from any other tool (the Highlighter too); with the Pen on, its next form: freehand, rectangle,
+    // circle, the slot's form, then freehand again
+    if (e.key === "s" || e.key === "S") {
+      if (state.tool !== "draw" || state.pen.hi) { setTool("draw"); setInk(false); }
+      else {
+        var cyc = FORM_FIXED.concat([state.pen.formSlot]), nf = cyc[(cyc.indexOf(state.pen.form) + 1) % cyc.length];
+        setForm(nf); status("Pen · " + FORMS[nf].name + ".");
+      }
+    }
     if (e.key === "n" || e.key === "N") setTool("note");
     if (e.key === "t" || e.key === "T") setTool("text");
     if (e.key === "m" || e.key === "M") { if (state.tool === "measure") stepMeasMode(); else setTool("measure"); }
@@ -9101,7 +10105,7 @@ body.has-pages #stripGrip { display: block; }
         [k("Ctrl/Cmd") + " + wheel, or pinch", "Zoom at the pointer"],
         ["Wheel", "Scroll, when zoomed in; on a PDF, the next or previous page"]
       ]));
-      table("Tools", [[k("V"), "Move"], [k("D"), "Draw"], [k("H"), "Highlighter"], [k("S"), "Shapes"], [k("N"), "Notes"], [k("T"), "Text"], [k("M"), "Measure"], [k("M") + " again", "Next Measure mode: dimension, area, length, count"], [k("E"), "Eraser"]]);
+      table("Tools", [[k("V"), "Move"], [k("D"), "Draw"], [k("H"), "Highlighter"], [k("S"), "The Pen; with it on, its next form: freehand, rectangle, circle, the slot's"], [k("N"), "Notes"], [k("T"), "Text"], [k("M"), "Measure"], [k("M") + " again", "Next Measure mode: dimension, area, length, count"], [k("E"), "Eraser"]]);
     });
     col(function () {
       table("Editing", [
@@ -9840,14 +10844,7 @@ body.has-pages #stripGrip { display: block; }
     strokes.forEach(function (s) {
       if (s.erase) { if (rubsOut(s, out)) out.push(s); return; }
       if (!s.left || s.dim || s.take || s.shape || s.dash === "cloud") { out.push(s); return; }
-      var last = s.points[s.points.length - 1];
-      s.left.forEach(function (run) {
-        var piece = {}, e = run[run.length - 1];
-        for (var k in s) if (k !== "left" && k !== "end" && k !== "straight" && k !== "closed") piece[k] = s[k];
-        piece.points = run.map(function (q) { return [q[0], q[1]]; }); piece.flat = true;
-        if (s.end && Math.hypot(e[0] - last[0], e[1] - last[1]) < 0.01) piece.end = s.end;
-        out.push(piece);
-      });
+      piecesOf(s).forEach(function (piece) { out.push(piece); });
     });
     return out;
   }
@@ -9865,7 +10862,7 @@ body.has-pages #stripGrip { display: block; }
     path.forEach(function (q) { var key = Math.floor(q[0] / size) + "," + Math.floor(q[1] / size); if (!grid.has(key)) grid.set(key, []); grid.get(key).push(q); });
     return before.some(function (s) {
       if (s.erase || s.dim || s.take) return false;
-      var lw = penPx(s), wide = !!(s.shape || s.dash === "cloud" || s.end), reach = r + lw / 2 + gap / 2 + 1;
+      var lw = penPx(s), wide = !!(s.shape || s.dash === "cloud" || s.dash === "break" || s.end), reach = r + inkHalf(s) + gap / 2 + 1;
       var pad = reach + (wide ? Math.max(lw * 8, refMin() / 20) : 0), pts = flatten(s), j, near = false;
       for (j = 0; j < pts.length && !near; j++) near = pts[j][0] >= x0 - pad && pts[j][0] <= x1 + pad && pts[j][1] >= y0 - pad && pts[j][1] <= y1 + pad;
       if (!near || wide) return near;
@@ -10222,7 +11219,8 @@ body.has-pages #stripGrip { display: block; }
       obj(s);
       var o = { points: run(s.points, 1) };
       if (has(s, "erase")) o.erase = bool(s.erase);
-      if (has(s, "tip")) o.tip = oneOf(s.tip, ["round", "square"]);
+      // an eraser's tip is round or square; a line's any brush there is (TIPS)
+      if (has(s, "tip")) o.tip = oneOf(s.tip, o.erase ? ["round", "square"] : TIPS);
       if (o.erase) { o.r = num(s.r, 0, C); return o; }
       if (has(s, "dim")) o.dim = bool(s.dim);
       if (has(s, "take")) { o.take = oneOf(s.take, ["area", "len", "count"]); o.g = str(s.g, 12); if (!/^g\d{1,9}$/.test(o.g)) bad(); }
@@ -10231,7 +11229,9 @@ body.has-pages #stripGrip { display: block; }
       if (has(s, "color")) o.color = color(s.color);
       if (has(s, "width")) o.width = num(s.width, 0, 1000);
       flags(s, o, ["hi", "straight", "flat", "closed"]);
-      if (has(s, "dash")) o.dash = s.dash === "" || s.dash === "cloud" || own(DASHES, s.dash) ? s.dash : bad();
+      if (has(s, "dash")) o.dash = oneOf(s.dash, DASHES);
+      // the number a pencil line's grain comes from (any line may carry it: it is copied to the pieces of a cut)
+      if (has(s, "seed")) o.seed = int(s.seed, 0, 2147483647);
       if (has(s, "end")) o.end = oneOf(s.end, ["", "arrow"]);
       if (has(s, "shape")) o.shape = oneOf(s.shape, SHAPE_KINDS);
       // a curve or a polyline goes through two points or more, and one closed on its first point through three or more
@@ -10828,13 +11828,13 @@ body.has-pages #stripGrip { display: block; }
   var SETTINGS_KEY = "render-markup.settings", savedSettings = null;
   function saveSettings() {
     var inks = { pen: state.inks.pen, hi: state.inks.hi };
-    inks[state.pen.hi ? "hi" : "pen"] = { color: state.pen.color, width: state.pen.width, tip: state.pen.tip, dash: state.pen.dash || "", end: state.pen.end || "" };
+    inks[inkKind()] = inkCopy(state.pen);
     // the take-off groups: those not deleted
     var groups = liveGroups().map(function (g) { var o = { id: g.id, name: g.name, kind: g.kind, color: g.color }; if (g.kind === "count") o.mark = g.mark || "circle"; else if (g.h > 0) o.h = g.h; return o; });
-    var text = JSON.stringify({ v: 5, ink: state.pen.hi ? "hi" : "pen", inks: inks, eraser: state.eraser,
+    var text = JSON.stringify({ v: 6, ink: state.pen.hi ? "hi" : "pen", inks: inks, eraser: state.eraser,
                                 title: state.title, office: { initials: state.office.initials, name: state.office.name }, ownStamps: state.ownStamps,
                                 style: state.style, textStyle: state.textStyle || null, font: state.font, bold: !!state.bold, caps: state.caps, dim: state.dim, unit: state.unit, showLen: !!state.showLen,
-                                ratio: state.ratio, eraserTip: state.eraserTip, wheelErase: !!state.wheelErase, shapeKind: state.shapeKind, own: state.ownColor || "", strip: state.stripW || 0, stripFolded: !!state.stripFolded,
+                                ratio: state.ratio, eraserTip: state.eraserTip, wheelErase: !!state.wheelErase, own: state.ownColor || "", strip: state.stripW || 0, stripFolded: !!state.stripFolded,
                                 measMode: state.measMode, groups: groups, groupSeq: state.groupSeq, takeSel: state.takeSel, takeLab: state.takeLab, csv: state.csv || "" });
     if (text === savedSettings) return;
     try { localStorage.setItem(SETTINGS_KEY, text); savedSettings = text; } catch (err) { /* not kept: fine */ }
@@ -10845,16 +11845,23 @@ body.has-pages #stripGrip { display: block; }
     try { d = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null"); } catch (err) { return; }
     if (!d || typeof d !== "object") return;
     var num = function (v, lo, hi, dflt) { return typeof v === "number" && isFinite(v) ? clamp(v, lo, hi) : dflt; };
-    var ink = function (o, dflt) {
+    var ink = function (o, kind) {
       o = o && typeof o === "object" ? o : {};
-      return { color: validColor(o.color, dflt.color), width: num(o.width, PEN_MIN, PEN_MAX, dflt.width),
-               tip: o.tip === "square" ? "square" : "round", dash: DASHES[o.dash] || o.dash === "cloud" ? o.dash : "", end: o.end === "arrow" ? "arrow" : "" };
+      var dflt = INKS[kind].def, sl = Array.isArray(o.slots) ? o.slots : [];
+      return fitInk({ color: validColor(o.color, dflt.color), width: num(o.width, PEN_MIN, PEN_MAX, dflt.width),
+               tip: tipOk(o.tip), dash: dashOk(o.dash), end: o.end === "arrow" ? "arrow" : "",
+               form: own(FORMS, o.form) ? o.form : dflt.form, formSlot: FORM_SLOT.indexOf(o.formSlot) >= 0 ? o.formSlot : dflt.formSlot,
+               lineSlot: LINE_SLOT.indexOf(o.lineSlot) >= 0 ? o.lineSlot : dflt.lineSlot,
+               slots: [validColor(sl[0], dflt.slots[0]), validColor(sl[1], dflt.slots[1])], fold: o.fold === true }, kind);
     };
     var inks = d.inks && typeof d.inks === "object" ? d.inks : {};
-    state.inks = { pen: ink(inks.pen, state.inks.pen), hi: ink(inks.hi, state.inks.hi) };
-    var hi = d.ink === "hi", now = state.inks[hi ? "hi" : "pen"];
-    state.pen = { color: now.color, width: now.width, hi: hi, tip: now.tip, dash: now.dash, end: now.end };
-    if (SHAPE_KINDS.indexOf(d.shapeKind) > 1) state.shapeKind = d.shapeKind;     // not "arrow": arrows are a line end now
+    state.inks = { pen: ink(inks.pen, "pen"), hi: ink(inks.hi, "hi") };
+    // Before version 6 the shapes were a tool of their own, with the pen's ink: the shape it had last (shapeKind) is
+    // kept in the pen's form slot when the slot can hold it (rectangle and circle have keys of their own). The pen
+    // itself stays freehand, as it was.
+    if (!(d.v >= 6) && FORM_SLOT.indexOf(d.shapeKind) >= 0) state.inks.pen.formSlot = d.shapeKind;
+    var hi = d.ink === "hi";
+    state.pen = inkCopy(state.inks[hi ? "hi" : "pen"], hi);
     state.eraser = num(d.eraser, 3, 100, state.eraser);
     var st = d.style;
     if (st && typeof st === "object" && validColor(st.color, "")) {
