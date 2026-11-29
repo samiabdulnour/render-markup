@@ -156,7 +156,6 @@ aside h2 {
   letter-spacing: normal; color: var(--muted); margin: -12px -12px 2px; padding: 8px 12px;
   border-bottom: 1px solid var(--divider);
 }
-#notesPanel, #textPanel { display: flex; flex-direction: column; gap: 8px; }
 /* ==================== The panel kit (concept D, "Device · presets") ====================
    A tool's settings are one white panel in the side panel: a title bar, a screen, then rows of square keys on one
    grid, the less used settings folded under More. Every tool's panel is built from these pieces, all under .panel,
@@ -191,7 +190,8 @@ aside h2 {
    .pg  .pg.w  .pg.c      pictograms: 24 grid at 20 px, 32 × 24 grid at 27 × 20, the 12 px chevron
    Colours are the page's own tokens (--chosen lemon, --ink) and three greys: --fill (rest), --hover, --press. */
 :root { --key: 36px; --gap: 4px; --grid: calc(4 * var(--key) + 3 * var(--gap)); --panel-w: calc(var(--grid) + 24px);
-  --fill: #efefef; --hover: #e1e1e1; --press: #cdcdcd; --chip-edge: rgba(0, 0, 0, 0.22); --pfs: 14px; --plh: 20px; }
+  --fill: #efefef; --hover: #e1e1e1; --press: #cdcdcd; --chip-edge: rgba(0, 0, 0, 0.22); --pfs: 14px; --plh: 20px;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23000' stroke-width='1.67' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 @media (pointer: coarse), (max-width: 760px) { :root { --key: 44px; --pfs: 16px; --plh: 22px; } }
 /* with a tool's panel showing, the side panel is that white panel (a Compare card over it keeps its margin) */
 aside:has(> .panel:not([hidden])) { background: var(--card); padding: 0; gap: 0; }
@@ -265,7 +265,7 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel .bhead { min-height: var(--plh); }
 .panel .bhead .nm, .panel .lname { font-weight: 600; }
 /* fields, and a typeface menu: 3 cells beside a key, or the row */
-.panel .row { display: flex; align-items: center; gap: var(--gap); height: var(--key); }
+.panel .row { position: relative; display: flex; align-items: center; gap: var(--gap); height: var(--key); }
 .panel .fld { display: flex; flex: 1 1 auto; flex-direction: row; align-items: center; gap: 8px; min-width: 0; height: var(--key); padding: 0 8px;
   border-radius: 6px; background: var(--fill); cursor: text; font: inherit; color: var(--ink); text-transform: none; letter-spacing: normal; }
 .panel .fld input { flex: 1 1 auto; width: 100%; min-width: 0; height: var(--key); padding: 0; border: 0; border-radius: 0; background: transparent; font: inherit; color: inherit; }
@@ -277,6 +277,13 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel .menu-f { display: flex; flex: 1 1 auto; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; height: var(--key); padding: 0 8px;
   border: 0; border-radius: 6px; background: var(--fill); text-align: left; }
 .panel .menu-f:is(:hover, [aria-expanded="true"]) { background: var(--hover); }
+/* a typeface menu is the browser's own list (each face written in itself), dressed as a menu field */
+.panel select.menu-f { -webkit-appearance: none; appearance: none; width: auto; margin: 0; padding: 0 28px 0 8px; border: 0; border-radius: 6px;
+  background: var(--fill) var(--chevron) right 8px center / 12px 12px no-repeat; color: var(--ink); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel select.menu-f:focus { border: 0; box-shadow: none; }
+.panel select.menu-f:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (hover: hover) { .panel select.menu-f:hover { background-color: var(--hover); } }
+.panel select.menu-f:open { background-color: var(--hover); }
 /* lists: a head, rows, a foot */
 .panel .list, .panel .rows { display: flex; flex-direction: column; gap: var(--gap); margin: 0; padding: 0; list-style: none; }
 .panel .lhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: var(--key); }
@@ -295,6 +302,22 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel :is(.cap, .ro) { min-height: var(--plh); }
 .panel .cap { padding-right: 8px; text-align: right; }
 .panel .pg.sz text { font-family: var(--font-body); font-weight: 600; }
+.panel .disp .u { flex: none; }
+/* Notes and Text (spec 4.5): the one editor (title bar, words, a two-row screen, the rows), the form row's on/off keys,
+   the list's empty line, the colour chip for no colour, a badge drawn as its note is, the grammar check's credit */
+#editor { display: flex; flex-direction: column; gap: var(--gap); }
+#editor > *, #editor > #textType > * { flex: none; width: var(--grid); }
+#editor > #textType:not([hidden]) { display: flex; flex-direction: column; gap: var(--gap); }
+#noteOri, #noteFill, #noteEnd, #noteLead { display: contents; }
+.panel .screen.two { height: calc(2 * var(--key) + var(--gap)); }
+.panel .empty { min-height: var(--plh); margin: 0; padding: 0 8px; font: inherit; color: var(--ink); }
+.panel .chip.none { background: linear-gradient(135deg, transparent 44%, var(--ink) 44%, var(--ink) 56%, transparent 56%), #ffffff; }
+.panel .badge.s-rect, .panel .badge.s-text { border-radius: 2px; }
+.panel .badge.s-round { border-radius: 6px; }
+.panel .badge.s-circle { padding: 0 2px; }
+.panel .credit { padding: 0 4px; font: inherit; color: var(--ink); text-underline-offset: 2px; }
+/* what is hidden in a panel is hidden, whatever its kind */
+.panel [hidden] { display: none; }
 /* touch, and the phone: 44 keys, pictograms at 24 */
 @media (pointer: coarse), (max-width: 760px) {
   .panel .pg { width: 24px; height: 24px; }
@@ -407,14 +430,14 @@ input.entry, .scalebox input {
 .unseen { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .chip { width: 22px; height: 12px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent); display: inline-block; }
 .val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--fs); text-transform: none; letter-spacing: normal; color: var(--ink); }
-#list, #picList, #textList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-#list li button, #picList li button, #textList li button {
+#picList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+#picList li button {
   width: 100%; justify-content: flex-start; text-align: left; border-color: transparent; background: transparent;
   padding: 6px 8px; gap: 10px;
 }
-#list li button, #picList li button, #textList li button { text-transform: none; letter-spacing: normal; }
-#list li button:hover, #picList li button:hover, #textList li button:hover { background: var(--chosen-tint); border-color: transparent; }
-#list li button[aria-pressed="true"], #picList li button[aria-pressed="true"], #textList li button[aria-pressed="true"] { background: var(--chosen); border-color: var(--chosen); color: var(--on-chosen); }
+#picList li button { text-transform: none; letter-spacing: normal; }
+#picList li button:hover { background: var(--chosen-tint); border-color: transparent; }
+#picList li button[aria-pressed="true"] { background: var(--chosen); border-color: var(--chosen); color: var(--on-chosen); }
 #picList .thumb { width: 22px; height: 22px; border-radius: 4px; object-fit: cover; flex: none; border: 1px solid rgba(0,0,0,0.2); background: #fff; }
 #picEditor[hidden], #picScope[hidden] { display: none; }
 /* The Library, in the Move panel: two tiles abreast, each a stamp (or the title block) drawn small; a click places it.
@@ -513,7 +536,8 @@ table.keys td:first-child { width: 45%; padding-right: 12px; }
    showing the chosen face in itself. */
 @supports (appearance: base-select) {
   #font, #font::picker(select), #txtFont, #txtFont::picker(select) { appearance: base-select; }
-  #font, #txtFont { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+  #font, #txtFont { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; background-image: none; padding-right: 8px; }
+  #font::picker-icon, #txtFont::picker-icon { content: ""; flex: none; width: 12px; height: 12px; background: var(--chevron) center / 12px 12px no-repeat; }
   #font::picker(select), #txtFont::picker(select) { border: 1px solid var(--divider); border-radius: 12px; background: var(--card); padding: 4px;
     margin-top: 4px; box-shadow: 0 8px 24px rgba(0,0,0,0.14); }
   #font option, #txtFont option { padding: 7px 10px; border-radius: 8px; font-size: var(--fs); }
@@ -521,8 +545,6 @@ table.keys td:first-child { width: 45%; padding-right: 12px; }
   #font option:checked, #txtFont option:checked { background: var(--chosen); color: var(--on-chosen); }
   #font option::checkmark, #txtFont option::checkmark { display: none; }
 }
-/* Bold and the case of every note, under the typeface */
-.textstyle { display: flex; gap: 8px; }
 /* who the grammar check is by, and About in Options */
 .credit { font-size: 12px; color: var(--muted); text-transform: none; letter-spacing: normal; }
 .credit a, .about a { color: inherit; }
@@ -579,24 +601,7 @@ table.keys td:first-child { width: 45%; padding-right: 12px; }
 /* A control that needs Pro, while Pro is locked: a small ink corner, top right. No words and no lemon, which means on. */
 .pro-mark { position: relative; }
 body.pro-lock .pro-mark::after { content: ""; position: absolute; top: 3px; right: 3px; border-top: 6px solid var(--ink); border-left: 6px solid transparent; pointer-events: none; }
-.textstyle .seg { flex: 1; }
-#boldBtn { width: 44px; flex: none; justify-content: center; font-weight: 700; text-transform: none; }
-#boldBtn[aria-pressed="true"] { background: var(--chosen); border-color: var(--chosen); color: var(--on-chosen); }
-.seg.case button { text-transform: none; letter-spacing: normal; }
-/* A text's own type, as in InDesign: face, style, case, alignment, list, colour, background, leading, tracking */
-#textType { display: flex; flex-direction: column; gap: 8px; }
-#textType[hidden], #txtSpacing[hidden], #txtBgWrap[hidden], #colorHead[hidden], #txtPtWrap[hidden],
-#noteShapes[hidden], #noteOri[hidden], #noteFill[hidden], #noteEnd[hidden], #noteLead[hidden], #noteLine[hidden], #noteSizeVal[hidden], #txtAutoW[hidden] { display: none; }
-#textType .seg button { text-transform: none; letter-spacing: normal; padding: 6px 2px; text-overflow: clip; }
-#textType .seg button svg { display: block; }
-#txtB { font-weight: 700; } #txtI { font-style: italic; font-family: Georgia, "Times New Roman", serif; }
-#txtU { text-decoration: underline; } #txtS { text-decoration: line-through; }
 .sub { font-size: var(--fs); text-transform: none; letter-spacing: normal; color: var(--muted); margin-bottom: -4px; }
-#txtSpacing { display: flex; flex-direction: column; gap: 8px; }
-#txtPtWrap { display: inline-flex; align-items: baseline; gap: 4px; }
-#txtPt { width: 5.5em; text-align: right; padding: 2px 6px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-.swatches.colours .chip.none { background: linear-gradient(135deg, transparent 45%, var(--accent, #d9442e) 45%, var(--accent, #d9442e) 55%, transparent 55%), var(--card); box-shadow: inset 0 0 0 1px var(--field-edge); }
-#txtBg.colours button { width: 27px; }
 /* choices shown as pictograms (their names in the tooltip and for a screen reader); a row of such groups */
 .seg button svg.shape { flex: none; display: block; }
 .seg button:has(svg.shape) { padding: 6px 4px; }
@@ -621,11 +626,6 @@ body.pro-lock .pro-mark::after { content: ""; position: absolute; top: 3px; righ
 #picList li.drop-after button { box-shadow: inset 0 -2px 0 var(--ink); }
 #list, #textList { user-select: none; -webkit-user-select: none; }  /* Shift-click picks a range, it should not highlight text */
 label[hidden] { display: none; }
-#list .num, #textList .num {
-  font-family: var(--font-mono); font-size: var(--fs); min-width: 22px; height: 22px; border-radius: 11px;
-  display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(0,0,0,0.2);
-}
-#list .txt, #textList .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .empty, .note { color: var(--muted); font-size: var(--fs); margin: 0; }
 #editor[hidden], #del[hidden] { display: none; }
 kbd { font-family: var(--font-mono); font-size: var(--fs); border: 1px solid var(--face-edge); border-radius: 5px; padding: 0 4px; background: var(--card); }
@@ -955,128 +955,111 @@ body.has-pages #stripGrip { display: block; }
       <p class="note" id="takeSelNote">Drag to move, a corner to reshape. Double-click a side to add a corner, right-click a corner to delete it. Shift-drag the label to move it.</p>
     </div>
     </div>
-    <div id="notesPanel" hidden>
-    <div class="section">
-      <h2>Notes</h2>
-      <button id="grammar" title="Proofread every note with LanguageTool (only the note text is sent); you review each fix before it applies">Check grammar</button>
-      <div class="credit">By <a href="https://languagetool.org" target="_blank" rel="noopener">LanguageTool</a></div>
-    </div>
-    <div class="section" id="editor">
-      <h2 id="editorTitle">Selected note</h2>
-      <label for="noteText" id="noteTextWrap">Text
-        <textarea id="noteText" spellcheck="true"></textarea>
-      </label>
+    <!-- Notes and Text: panels of the panel kit. One editor (#editor: the title bar, the words, the screen and the rows)
+         serves both, moved by setTool into the panel in use; each panel has its own More fold and its own list. The
+         rows of colours, sizes, shapes and presets are made by the script (syncNoteRows); the rest is here. -->
+    <section class="panel" id="notesPanel" aria-labelledby="editorTitle" hidden>
+    <div id="editor">
+      <div class="tbar">
+        <h2 class="tname" id="editorTitle">Next note</h2>
+        <button type="button" class="cmd" id="del" aria-label="Delete" title="Delete"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16M9.5 6.5V4h5v2.5M6 6.5l1 14h10l1-14M10 10.5V17M14 10.5V17"/></svg></button>
+        <button type="button" class="cmd more" id="noteMore" aria-expanded="false" aria-controls="noteFold" aria-label="More" title="More"></button>
+      </div>
+      <div id="noteTextWrap"><textarea class="words" id="noteText" spellcheck="true" aria-label="Words"></textarea></div>
+      <canvas class="screen two" id="noteScreen" role="img" aria-label="Preview"></canvas>
+      <div class="pal" id="noteColors" role="group" aria-label="Colour"></div>
+      <div class="keys" id="noteSize" role="group" aria-label="Size"></div>
+      <div class="keys" id="noteShapes" role="group" aria-label="Shape"></div>
+      <div class="keys" id="noteForm" role="group" aria-label="Form">
+        <span id="noteOri"><button type="button" class="key" id="oriV" aria-pressed="false" aria-label="Vertical" title="Vertical · the words read upwards"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="1" width="14" height="22" rx="7" fill="currentColor" fill-opacity=".12"/><path d="M14 7v10M18 10v7"/></svg></button></span>
+        <span id="noteFill"><button type="button" class="key" id="fillOff" aria-pressed="false" aria-label="Hollow" title="Hollow · an outline in the colour, white inside"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="22" height="14" rx="7" fill="#ffffff"/><path d="M11 10h10M11 14h7"/></svg></button></span>
+        <span id="noteEnd"><button type="button" class="key" id="endArrow" aria-pressed="false" aria-label="Arrow end" title="Arrow end · an arrowhead at the spot, not a dot"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M27 5 6 17.4M11.98 17.86 6 17.4 8.48 11.94"/></svg></button></span>
+        <span id="noteLead"><button type="button" class="key" id="leadAngled" aria-pressed="false" aria-label="Angled leader" title="Angled leader · it leaves the note level, then bends to the spot"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M28 6H18L5 18"/></svg></button></span>
+      </div>
       <div id="textType" hidden>
-        <select id="txtFont" aria-label="Typeface"></select>
-        <div class="segrow">
-          <div class="seg" role="group" aria-label="Style">
-            <button id="txtB" aria-pressed="false" title="Bold (Ctrl+B)">B</button>
-            <button id="txtI" aria-pressed="false" title="Italic (Ctrl+I)">I</button>
-            <button id="txtU" aria-pressed="false" title="Underline (Ctrl+U)">U</button>
-            <button id="txtS" aria-pressed="false" title="Strikethrough">S</button>
-          </div>
-          <div class="seg" role="group" aria-label="Case">
-            <button id="txtAs" aria-pressed="true" title="As typed">Aa</button>
-            <button id="txtUp" aria-pressed="false" title="All capitals">AA</button>
-            <button id="txtLow" aria-pressed="false" title="All lower case">aa</button>
-          </div>
+        <div class="row" id="txtFontRow">
+          <select id="txtFont" class="menu-f" aria-label="Typeface" title="Typeface"></select>
+          <button type="button" class="key opens" id="txtBg" aria-haspopup="true" aria-expanded="false" aria-label="Background" title="Background · None"></button>
         </div>
-        <div class="segrow">
-          <div class="seg" role="group" aria-label="Align">
-            <button id="alignL" aria-pressed="true" title="Align left"><svg viewBox="0 0 18 14" width="18" height="14" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="16" height="1.8"/><rect x="1" y="4.4" width="10" height="1.8"/><rect x="1" y="7.8" width="16" height="1.8"/><rect x="1" y="11.2" width="10" height="1.8"/></svg><span class="unseen">Left</span></button>
-            <button id="alignC" aria-pressed="false" title="Align centre"><svg viewBox="0 0 18 14" width="18" height="14" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="16" height="1.8"/><rect x="4" y="4.4" width="10" height="1.8"/><rect x="1" y="7.8" width="16" height="1.8"/><rect x="4" y="11.2" width="10" height="1.8"/></svg><span class="unseen">Centre</span></button>
-            <button id="alignR" aria-pressed="false" title="Align right"><svg viewBox="0 0 18 14" width="18" height="14" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="16" height="1.8"/><rect x="7" y="4.4" width="10" height="1.8"/><rect x="1" y="7.8" width="16" height="1.8"/><rect x="7" y="11.2" width="10" height="1.8"/></svg><span class="unseen">Right</span></button>
-          </div>
-          <div class="seg" role="group" aria-label="List">
-            <button id="listBul" aria-pressed="false" title="Bullets: a bullet before each line you start with Enter"><svg viewBox="0 0 18 14" width="18" height="14" fill="currentColor" aria-hidden="true"><circle cx="2.4" cy="2.4" r="1.4"/><rect x="6" y="1.5" width="11" height="1.8"/><circle cx="2.4" cy="7" r="1.4"/><rect x="6" y="6.1" width="11" height="1.8"/><circle cx="2.4" cy="11.6" r="1.4"/><rect x="6" y="10.7" width="11" height="1.8"/></svg><span class="unseen">Bullets</span></button>
-            <button id="listNum" aria-pressed="false" title="Numbers: 1, 2, 3 before each line you start with Enter"><svg viewBox="0 0 18 14" width="18" height="14" fill="currentColor" aria-hidden="true"><text x="0.4" y="4.4" font-size="5" font-weight="700" font-family="Arial, sans-serif">1</text><rect x="6" y="1.5" width="11" height="1.8"/><text x="0.4" y="9" font-size="5" font-weight="700" font-family="Arial, sans-serif">2</text><rect x="6" y="6.1" width="11" height="1.8"/><text x="0.4" y="13.6" font-size="5" font-weight="700" font-family="Arial, sans-serif">3</text><rect x="6" y="10.7" width="11" height="1.8"/></svg><span class="unseen">Numbers</span></button>
-          </div>
+        <div class="keys" id="txtStyle" role="group" aria-label="Style">
+          <button type="button" class="key" id="txtB" aria-pressed="false" aria-label="Bold" title="Bold · Ctrl+B"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5h6a3.5 3.5 0 0 1 0 7H7zM7 11.5h7a3.75 3.75 0 0 1 0 7.5H7z" stroke-width="3"/></svg></button>
+          <button type="button" class="key" id="txtI" aria-pressed="false" aria-label="Italic" title="Italic · Ctrl+I"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5h7M7 19.5h7M14.5 4.5l-5 15"/></svg></button>
+          <button type="button" class="key" id="txtU" aria-pressed="false" aria-label="Underline" title="Underline · Ctrl+U"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v7a5 5 0 0 0 10 0V4M5 20.5h14"/></svg></button>
+          <button type="button" class="key" id="txtS" aria-pressed="false" aria-label="Strikethrough" title="Strikethrough"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"/><path d="M17 6.5c-1-1.5-2.8-2-4.8-2-2.6 0-4.7 1.3-4.7 3.5 0 4.6 10 2.6 10 8 0 2.3-2.2 3.6-5 3.6-2.3 0-4.3-.8-5.4-2.4"/></svg></button>
         </div>
-        <div class="seg" role="group" aria-label="Columns">
-          <button id="col1" aria-pressed="true" title="One column"><svg viewBox="0 0 22 14" width="22" height="14" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="20" height="1.8"/><rect x="1" y="4.4" width="20" height="1.8"/><rect x="1" y="7.8" width="20" height="1.8"/><rect x="1" y="11.2" width="20" height="1.8"/></svg><span class="unseen">One column</span></button>
-          <button id="col2" aria-pressed="false" title="Two columns: the lines shared out between them, balanced"><svg viewBox="0 0 22 14" width="22" height="14" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="9" height="1.8"/><rect x="1" y="4.4" width="9" height="1.8"/><rect x="1" y="7.8" width="9" height="1.8"/><rect x="1" y="11.2" width="9" height="1.8"/><rect x="12" y="1" width="9" height="1.8"/><rect x="12" y="4.4" width="9" height="1.8"/><rect x="12" y="7.8" width="9" height="1.8"/><rect x="12" y="11.2" width="9" height="1.8"/></svg><span class="unseen">Two columns</span></button>
-          <button id="col3" aria-pressed="false" title="Three columns: the lines shared out between them, balanced"><svg viewBox="0 0 22 14" width="22" height="14" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="5.6" height="1.8"/><rect x="1" y="4.4" width="5.6" height="1.8"/><rect x="1" y="7.8" width="5.6" height="1.8"/><rect x="1" y="11.2" width="5.6" height="1.8"/><rect x="8.2" y="1" width="5.6" height="1.8"/><rect x="8.2" y="4.4" width="5.6" height="1.8"/><rect x="8.2" y="7.8" width="5.6" height="1.8"/><rect x="8.2" y="11.2" width="5.6" height="1.8"/><rect x="15.4" y="1" width="5.6" height="1.8"/><rect x="15.4" y="4.4" width="5.6" height="1.8"/><rect x="15.4" y="7.8" width="5.6" height="1.8"/><rect x="15.4" y="11.2" width="5.6" height="1.8"/></svg><span class="unseen">Three columns</span></button>
+        <div class="keys" id="txtCase" role="group" aria-label="Case">
+          <button type="button" class="key" id="txtAs" data-v="" aria-pressed="true" aria-label="As typed" title="As typed">Aa</button>
+          <button type="button" class="key" id="txtUp" data-v="upper" aria-pressed="false" aria-label="Capitals" title="Capitals · what you typed is kept">AA</button>
+          <button type="button" class="key" id="txtLow" data-v="lower" aria-pressed="false" aria-label="Lower case" title="Lower case · what you typed is kept">aa</button>
         </div>
-      </div>
-      <span class="sub" id="colorHead" hidden>Colour</span>
-      <div class="swatches five" id="noteColors" role="group" aria-label="Colour"></div>
-      <div id="txtBgWrap" hidden>
-        <span class="sub">Background</span>
-        <div class="swatches" id="txtBg" role="group" aria-label="Background"></div>
-      </div>
-      <div class="swatches" id="noteShapes" role="group" aria-label="Shape"></div>
-      <div class="segrow">
-      <div class="seg" role="group" aria-label="Orientation" id="noteOri">
-        <button id="oriH" aria-pressed="true" title="Horizontal: the words read across"><svg class="shape" viewBox="0 0 30 14" width="30" height="14" aria-hidden="true"><defs><mask id="mkOriH"><rect width="30" height="14" fill="#fff"/><text x="15" y="9.9" font-size="8" font-weight="700" font-family="Arial, Helvetica, sans-serif" text-anchor="middle" fill="#000">Ab</text></mask></defs><rect x="3" y="1.5" width="24" height="11" rx="5.5" fill="currentColor" mask="url(#mkOriH)"/></svg><span class="unseen">Horizontal</span></button>
-        <button id="oriV" aria-pressed="false" title="Vertical: the words read upwards"><svg class="shape" viewBox="0 0 30 14" width="30" height="14" aria-hidden="true"><defs><mask id="mkOriV"><rect width="30" height="14" fill="#fff"/><text transform="translate(17.9 7) rotate(-90)" font-size="8" font-weight="700" font-family="Arial, Helvetica, sans-serif" text-anchor="middle" fill="#000">Ab</text></mask></defs><rect x="9.5" y="0" width="11" height="14" rx="5.5" fill="currentColor" mask="url(#mkOriV)"/></svg><span class="unseen">Vertical</span></button>
-      </div>
-      <div class="seg" role="group" aria-label="Fill" id="noteFill">
-        <button id="fillOn" aria-pressed="true" title="Filled: the shape filled with the colour"><svg class="shape" viewBox="0 0 30 14" width="30" height="14" aria-hidden="true"><rect x="4" y="2" width="22" height="10" rx="5" fill="currentColor"/></svg><span class="unseen">Filled</span></button>
-        <button id="fillOff" aria-pressed="false" title="Outline: an outline in the colour round the words, white inside (a yellow one with dark words; a white one dark inside)"><svg class="shape" viewBox="0 0 30 14" width="30" height="14" aria-hidden="true"><rect x="4.8" y="2.8" width="20.4" height="8.4" rx="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span class="unseen">Outline</span></button>
-      </div>
-      </div>
-      <div class="segrow" id="noteLine">
-      <div class="seg" role="group" aria-label="End of the line" id="noteEnd">
-        <button id="endDot" aria-pressed="true" title="Dot end: the line ends in a dot on the spot"><svg class="shape" viewBox="0 0 30 14" width="30" height="14" aria-hidden="true"><path d="M26 2L8 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="6.6" cy="10.6" r="2.7" fill="currentColor"/></svg><span class="unseen">Dot end</span></button>
-        <button id="endArrow" aria-pressed="false" title="Arrow end: the line ends in an arrowhead pointing at the spot"><svg class="shape" viewBox="0 0 30 14" width="30" height="14" aria-hidden="true"><path d="M26 2L10.4 9.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4 12L11.7 12L9.05 6.2Z" fill="currentColor"/></svg><span class="unseen">Arrow end</span></button>
-      </div>
-      <div class="seg" role="group" aria-label="Leader" id="noteLead">
-        <button id="leadStraight" aria-pressed="true" title="Straight leader"><svg class="shape" viewBox="0 0 30 14" width="30" height="14" aria-hidden="true"><path d="M26 2.5L5 11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="unseen">Straight leader</span></button>
-        <button id="leadAngled" aria-pressed="false" title="Angled leader"><svg class="shape" viewBox="0 0 30 14" width="30" height="14" aria-hidden="true"><path d="M27 2.5H18L7 11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="unseen">Angled leader</span></button>
-      </div>
-      </div>
-      <label for="noteSize" class="slider"><span class="head"><span id="noteSizeHead">Text size</span> <span class="val" id="noteSizeVal"></span><span id="txtPtWrap" hidden><input id="txtPt" class="entry" type="text" inputmode="decimal" autocomplete="off" aria-label="Size in points"><span class="val">pt</span></span></span>
-        <input type="range" id="noteSize" min="0.25" max="4" step="0.05">
-      </label>
-      <div id="txtSpacing" hidden>
-        <label for="txtLead" class="slider"><span class="head">Leading <span class="val" id="txtLeadVal"></span></span>
-          <input type="range" id="txtLead" min="0.8" max="3" step="0.05">
-        </label>
-        <label for="txtTrack" class="slider"><span class="head">Tracking <span class="val" id="txtTrackVal"></span></span>
-          <input type="range" id="txtTrack" min="-100" max="500" step="10">
-        </label>
-        <button id="txtAutoW" type="button" hidden title="The frame just round the words again, wrapping at about ten words">Fit frame to text</button>
-        <label for="txtGap" class="slider" id="txtGapWrap"><span class="head">Gutter <span class="val" id="txtGapVal"></span></span>
-          <input type="range" id="txtGap" min="0.5" max="6" step="0.25">
-        </label>
-      </div>
-      <button id="del" class="danger">Delete note</button>
-    </div>
-    <div class="section" id="allNotes">
-      <h2>All notes</h2>
-      <label for="font">Typeface
-        <select id="font">
-          <option value="arimo">Arimo</option>
-          <option value="arial">Arial</option>
-          <option value="verdana">Verdana</option>
-          <option value="opensans">Open Sans</option>
-          <option value="condensed">IBM Plex Sans Condensed</option>
-          <option value="roboto">Roboto</option>
-          <option value="mono">IBM Plex Mono</option>
-        </select>
-      </label>
-      <div class="textstyle">
-        <button id="boldBtn" aria-pressed="false" aria-label="Bold" title="Bold: every note and length in the bold of the typeface">B</button>
-        <div class="seg case" role="group" aria-label="Case of every note">
-          <button id="caseAs" aria-pressed="true" title="As typed">Aa</button>
-          <button id="caseUp" aria-pressed="false" title="All capitals: every note in upper case. What you typed is kept, so As typed brings it back.">AA</button>
-          <button id="caseLow" aria-pressed="false" title="All lower case: every note in lower case. What you typed is kept, so As typed brings it back.">aa</button>
+        <div class="keys" id="txtAlign" role="group" aria-label="Align">
+          <button type="button" class="key" id="alignL" data-v="left" aria-pressed="true" aria-label="Align left" title="Align left"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg></button>
+          <button type="button" class="key" id="alignC" data-v="center" aria-pressed="false" aria-label="Align centre" title="Align centre"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg></button>
+          <button type="button" class="key" id="alignR" data-v="right" aria-pressed="false" aria-label="Align right" title="Align right"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg></button>
+        </div>
+        <div class="keys" id="txtList" role="group" aria-label="List">
+          <button type="button" class="key" id="listBul" aria-pressed="false" aria-label="Bullets" title="Bullets · a bullet before each line you start with Enter"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="1.75" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.75" fill="currentColor" stroke="none"/><circle cx="5" cy="18" r="1.75" fill="currentColor" stroke="none"/><path d="M10 6h11M10 12h11M10 18h11"/></svg></button>
+          <button type="button" class="key" id="listNum" aria-pressed="false" aria-label="Numbers" title="Numbers · 1, 2, 3 before each line you start with Enter"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11"/><path d="M3.8 4.6 5.4 3.5v5M3.6 10.6c.3-.9 1-1.1 1.6-1.1.9 0 1.6.6 1.6 1.4 0 1.5-3.2 2.2-3.2 3.6h3.3M3.6 16c.3-.4.9-.6 1.5-.6.9 0 1.5.5 1.5 1.2s-.7 1.2-1.6 1.2c.9 0 1.7.5 1.7 1.3s-.7 1.3-1.6 1.3c-.7 0-1.3-.3-1.6-.8" stroke-width="1.5"/></svg></button>
+        </div>
+        <div class="keys" id="txtCols" role="group" aria-label="Columns">
+          <button type="button" class="key" id="col1" data-v="1" aria-pressed="true" aria-label="1 column" title="1 column"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 10h18M3 14h18M3 18h18"/></svg></button>
+          <button type="button" class="key" id="col2" data-v="2" aria-pressed="false" aria-label="2 columns" title="2 columns · the lines shared out between them"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h7M3 10h7M3 14h7M3 18h7M14 6h7M14 10h7M14 14h7M14 18h7"/></svg></button>
+          <button type="button" class="key" id="col3" data-v="3" aria-pressed="false" aria-label="3 columns" title="3 columns · the lines shared out between them"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h3M3 10h3M3 14h3M3 18h3M10.5 6h3M10.5 10h3M10.5 14h3M10.5 18h3M18 6h3M18 10h3M18 14h3M18 18h3"/></svg></button>
         </div>
       </div>
     </div>
-    <div class="section" id="noteListBox">
-      <h2>Note list</h2>
-      <ul id="list" title="Lower in the list is in front: drag a note up or down · Shift-click selects a range · Ctrl/Cmd-click adds or removes one · Ctrl/Cmd+A selects all"></ul>
-      <p class="empty" id="listEmpty">No notes yet. Drag with the right mouse button to add one.</p>
+    <div class="fold" id="noteFold" hidden>
+      <div class="rule"></div>
+      <!-- Lettering: the typeface, bold and case of every note (and the face and bold of the measure labels). A block of
+           its own that looks the same wherever it is put: Measure's More takes it while Measure is on. -->
+      <div class="blk" id="allNotes" role="group" aria-label="Lettering">
+        <p class="bhead"><span class="nm">Lettering</span></p>
+        <div class="row">
+          <select id="font" class="menu-f" aria-label="Typeface" title="Typeface · notes and labels">
+            <option value="arimo">Arimo</option>
+            <option value="arial">Arial</option>
+            <option value="verdana">Verdana</option>
+            <option value="opensans">Open Sans</option>
+            <option value="condensed">IBM Plex Sans Condensed</option>
+            <option value="roboto">Roboto</option>
+            <option value="mono">IBM Plex Mono</option>
+          </select>
+          <button type="button" class="key" id="boldBtn" aria-pressed="false" aria-label="Bold" title="Bold · notes and labels"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5h6a3.5 3.5 0 0 1 0 7H7zM7 11.5h7a3.75 3.75 0 0 1 0 7.5H7z" stroke-width="3"/></svg></button>
+        </div>
+        <div class="keys" id="noteCase" role="group" aria-label="Case of every note">
+          <button type="button" class="key" id="caseAs" data-v="" aria-pressed="true" aria-label="As typed" title="As typed">Aa</button>
+          <button type="button" class="key" id="caseUp" data-v="upper" aria-pressed="false" aria-label="Capitals" title="Capitals · every note; what you typed is kept">AA</button>
+          <button type="button" class="key" id="caseLow" data-v="lower" aria-pressed="false" aria-label="Lower case" title="Lower case · every note; what you typed is kept">aa</button>
+        </div>
+      </div>
     </div>
+    <div class="rule"></div>
+    <div class="list" id="noteListBox">
+      <div class="lhead"><h3 class="lname">Notes</h3></div>
+      <ul class="rows" id="list" title="Lower in the list is in front: drag a note up or down · Shift-click selects a range · Ctrl/Cmd-click adds or removes one · Ctrl/Cmd+A selects all"></ul>
+      <p class="empty" id="listEmpty">No notes · right-drag to add</p>
+      <div class="lfoot"><button type="button" class="cmd" id="grammar" aria-label="Check grammar" title="Check grammar · LanguageTool; only the words are sent, and you see each fix first"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="9" r="3"/><path d="M8 6v6M12 3v9"/><circle cx="15" cy="9" r="3"/><path d="M27.24 7a3 3 0 1 0 0 4"/><path d="M14 18l3.5 3.5L27 14"/></svg></button></div>
+      <p class="cap"><a class="credit" href="https://languagetool.org" target="_blank" rel="noopener">LanguageTool</a></p>
     </div>
-    <div id="textPanel" hidden>
-    <div class="section" id="textListBox">
-      <h2>Text list</h2>
-      <ul id="textList" title="Lower in the list is in front: drag a text up or down · Shift-click selects a range · Ctrl/Cmd-click adds or removes one · Ctrl/Cmd+A selects all"></ul>
-      <p class="empty" id="textEmpty">No text yet. Click the page to add some.</p>
+    </section>
+    <section class="panel" id="textPanel" aria-labelledby="editorTitle" hidden>
+    <div class="fold" id="textFold" hidden>
+      <div class="rule"></div>
+      <div class="blk" id="txtSpacing">
+        <div class="keys" id="txtLead" role="group" aria-label="Leading"></div>
+        <div class="keys" id="txtTrack" role="group" aria-label="Tracking"></div>
+        <div class="keys" id="txtGap" role="group" aria-label="Gutter"></div>
+        <label class="disp" for="txtPt" id="txtPtWrap" title="Size in points, on paper"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="16.5" r="3"/><path d="M8.5 13.5V20M11.5 20 16.5 4l5 16M13.4 14h6.2"/></svg><input id="txtPt" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Size in points"><span class="u">pt</span></label>
+        <button type="button" class="wcmd" id="txtAutoW" hidden title="The frame just round the words again, wrapping at about ten words">Fit frame to text</button>
+      </div>
     </div>
+    <div class="rule"></div>
+    <div class="list" id="textListBox">
+      <div class="lhead"><h3 class="lname">Texts</h3></div>
+      <ul class="rows" id="textList" title="Lower in the list is in front: drag a text up or down · Shift-click selects a range · Ctrl/Cmd-click adds or removes one · Ctrl/Cmd+A selects all"></ul>
+      <p class="empty" id="textEmpty">No texts · click to add</p>
     </div>
+    </section>
   </aside>
 </main>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -1333,6 +1316,8 @@ body.has-pages #stripGrip { display: block; }
   function shapeOf(n) { return SHAPES[n.shape] ? n.shape : "pill"; }
   var state = { img: null, blank: false, w: 0, h: 0, name: "markup", notes: [], strokes: [], pics: [], edits: [], pg: null, sel: -1, picks: [], font: "arimo", bold: false, caps: "", style: null,
                 tool: "draw", pen: inkCopy(INKS.pen.def, false), eraser: 50, nextId: 1,
+                // the Notes and the Text panels' own: what their colour slots hold, and whether their More is open
+                noteUi: { slots: ["blue", "green"], fold: false }, textUi: { slots: ["blue", "green"], fold: false },
                 // scale: real millimetres per image pixel, for this image or page (null until it is set)
                 // dpi: how many pixels of an image make an inch on paper, which turns a scale such as 1:100 into lengths
                 // ratio: the scale the drawings are at (100 for 1:100), or null. One for every page and drawing, kept
@@ -4049,9 +4034,12 @@ body.has-pages #stripGrip { display: block; }
     var n = state.picks.length === 1 ? selected() : null;
     if (n) focusText(!freshNote(n));
   }
-  $("editor").addEventListener("click", function (e) {
-    var b = e.target.closest && e.target.closest("button");
-    if (b && b.id !== "del" && e.detail > 0) backToText();     // a click with the mouse; the keyboard keeps its place
+  // (not Delete or More, and not a click that opened a flyout, where the keyboard goes into the flyout)
+  [$("editor"), $("noteFold"), $("textFold")].forEach(function (el) {
+    el.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("button");
+      if (b && b.id !== "del" && b.id !== "noteMore" && !kitFlyNow && e.detail > 0) backToText();     // a click with the mouse; the keyboard keeps its place
+    });
   });
   // Esc in the text box: done typing; the note is let go and the keyboard goes back to the image
   $("noteText").addEventListener("keydown", function (e) {
@@ -4154,7 +4142,7 @@ body.has-pages #stripGrip { display: block; }
   function setTool(t) {
     takeEnd();                         // an outline being drawn is finished (or dropped, if it is not one yet)
     kitFlyClose(false);                // and a flyout of the panel closes, and no preview is left on its screen
-    penLook = eraseLook = null;
+    penLook = eraseLook = edHover = null;
     takeIdle = null;
     if (t !== "measure") takeCut = false;
     backTool = null;                   // a tool chosen is the left button's tool from now on
@@ -4176,9 +4164,11 @@ body.has-pages #stripGrip { display: block; }
     $("erasePanel").hidden = t !== "erase";
     $("notesPanel").hidden = t !== "note";
     $("textPanel").hidden = t !== "text";
-    // one editor, in the Notes panel or the Text panel
-    var ed = $("editor"), home = t === "text" ? $("textPanel") : $("notesPanel"), before = t === "text" ? $("textListBox") : $("allNotes");
-    if (ed.parentNode !== home) home.insertBefore(ed, before);
+    // one editor, in the Notes panel or the Text panel, at its head; Lettering back in the Notes panel's More (Measure's
+    // More has it while Measure is on)
+    var ed = $("editor"), home = t === "text" ? $("textPanel") : $("notesPanel");
+    if (ed.parentNode !== home) home.insertBefore(ed, home.firstChild);
+    if (t === "note" && $("allNotes").parentNode !== $("noteFold")) $("noteFold").appendChild($("allNotes"));
     $("movePanel").hidden = t !== "move";
     $("measurePanel").hidden = t !== "measure";
     var meas = state.measMode === "dim" ? "Left-drag measures" : state.measMode === "count" ? "Left click counts one" : "Left click adds a corner, Enter or a double-click finishes";
@@ -4236,7 +4226,8 @@ body.has-pages #stripGrip { display: block; }
      kitCmd(label, svg, o)         a <button class="cmd">, a command: never lemon (Delete, Check grammar, Place totals...)
      kitSizeSvg(px)                a size preset's pictogram: an A at px (11, 15, 20, 26 on the 36 grid), Plex 600
      kitChip(c, o)                 a colour key <button class="pc"> in colour c (a COLORS name or #rrggbb), named for
-                                   it; o.own makes it Own colour (the ring of colours, o.ownNow inside)
+                                   it; "" is None (a white chip struck through, for a text's background); o.own makes it
+                                   Own colour (the ring of colours, o.ownNow inside)
      kitLight(el, v)               lights the key whose data-v is v among el's keys and slots (not its flyout), and no other
      kitRow(el, cfg)               a row of choices, presets or colours, with slots: cfg = { sig, kind ("key" or "colour"),
                                    fixed: [v...], slots: [v...], options: [v...] (what a slot can hold), value, item(v) →
@@ -4251,6 +4242,7 @@ body.has-pages #stripGrip { display: block; }
                                    the arrow keys move in it
      kitFlyClose(back)             closes it (back: the keyboard goes back to the key that opened it)
      kitMenuKey(btn, cfg)          a .key.opens (Brush): shows cfg.item(cfg.value); a click opens a flyout of cfg.options
+                                   (cfg.kind "colour" and cfg.own for one of colours, as a text's Background)
      kitFold(btn, el, open)        More: shows or hides el under the rows, sets aria-expanded and the chevron
      kitScreen(cv, paint)          paints a .screen canvas at the screen's resolution: paint(ctx, w, h), in CSS pixels
      kitMark(c, w, h, look)        paints the line a look would make (look: a stroke's color, width, hi, tip, dash, end,
@@ -4258,6 +4250,8 @@ body.has-pages #stripGrip { display: block; }
      kitLongPress(el, fn)          a finger (or stylus) held still 500 ms on el calls fn, and the click after it is dropped
      kitColourName(c)              a colour's name for a key ("Red", "Own colour #ff8800")
      The open/closed of a fold, the slots and the brush are settings of the tool (see INKS), kept with the rest.
+     The Notes and Text panels are made the same way: one editor (#editor) moved between them, its rows made by
+     syncEditor and syncType, its screen painted by paintEd (paintNoteLook, paintTextLook), each panel with its own fold.
      A panel to copy: the Pen's. Its fixed parts are HTML (<section class="panel" id="penPanel">: .tbar, canvas.screen,
      an empty .pal/.keys div per row, .fold); penRows() makes the rows with kitRow (each with a sig of what its keys
      show), syncPen() is called from sync() and lights the rest, paintPen() paints the screen (penLook: what is
@@ -4289,10 +4283,11 @@ body.has-pages #stripGrip { display: block; }
   function kitColourName(c) { return COLORS[c] ? COLORS[c].name : "Own colour " + String(c).toLowerCase(); }
   function kitChip(c, o) {
     o = o || {};
-    var b = kitButton("pc", o.own ? "Own colour" : kitColourName(c), "", { v: c, title: o.title, pressed: false, onClick: o.onClick });
+    var none = c === "" && !o.own;
+    var b = kitButton("pc", o.own ? "Own colour" : none ? "None" : kitColourName(c), "", { v: c, title: o.title, pressed: false, onClick: o.onClick });
     var chip = document.createElement("span");
-    chip.className = "chip" + (o.own ? " own" : "");
-    if (o.own) { if (o.ownNow) chip.style.setProperty("--own", o.ownNow); } else chip.style.setProperty("--k", colorDef(c, "red").fill);
+    chip.className = "chip" + (o.own ? " own" : none ? " none" : "");
+    if (o.own) { if (o.ownNow) chip.style.setProperty("--own", o.ownNow); } else if (!none) chip.style.setProperty("--k", colorDef(c, "red").fill);
     b.appendChild(chip);
     return b;
   }
@@ -4436,7 +4431,7 @@ body.has-pages #stripGrip { display: block; }
     btn.addEventListener("click", function () {
       if (kitFlyNow && kitFlyNow.opener === btn) { kitFlyClose(true); return; }
       var c = btn._cfg;
-      kitFlyOpen(btn.parentNode, btn, { label: c.flyLabel, kind: "key", options: c.options, marked: c.value, item: c.item, preview: c.preview, ids: c.ids, pick: c.pick });
+      kitFlyOpen(btn.parentNode, btn, { label: c.flyLabel, kind: c.kind || "key", own: c.own, options: c.options, marked: c.value, item: c.item, preview: c.preview, ids: c.ids, pick: c.pick });
     });
   }
   function kitFold(btn, el, open) {
@@ -4644,6 +4639,236 @@ body.has-pages #stripGrip { display: block; }
   });
   window.addEventListener("resize", function () { if (!$("penPanel").hidden) paintPen(); if (!$("erasePanel").hidden) paintEraser(); });
 
+  // ---------- Notes and Text ----------
+  // Their panels (spec 4.5): one editor, moved by setTool into the Notes panel or the Text panel. The title bar (Note 2,
+  // Next note or 2 notes; Delete with one or more picked; More), the words, the screen (the note or the text as it will
+  // be; a key previews on it while hovered), then the rows. Notes: colour, size, shape, and the form row's four lone
+  // on/off keys (Vertical, Hollow, Arrow end, Angled leader; off is the default). Text: colour, size, then its type:
+  // the typeface beside the Background key, style, case, align, list, columns. Each panel has its own More (Notes:
+  // Lettering; Text: leading, tracking, gutter, the size in points, Fit frame to text) and its own list. The colour
+  // slots and the open More of each are settings, kept (state.noteUi, state.textUi; style.slots and style.fold, and
+  // textStyle's, in the settings).
+  var NOTE_FIXED = ["black", "red"];
+  // the size presets: a note's and a text's (a share of the page width; Ctrl+drag on the drawing sets any between)
+  var NOTE_SIZES = [[0.7, "Small"], [1, "Medium"], [1.5, "Large"], [2.25, "Extra large"]];
+  var TEXT_SIZES = [[0.7, "Small"], [1, "Medium"], [2, "Large"], [4, "Extra large"]];
+  var SIZE_PX = [11, 15, 20, 26];        // the A each size key draws, Small to Extra large
+  // the shapes, outlines tinted with lines of words (the circle one short line)
+  var NOTE_SHAPES = {
+    rect:   { name: "Rectangle", svg: '<rect x="5" y="5" width="22" height="14" fill="currentColor" fill-opacity=".12"/><path d="M10 10h12M10 14h8"/>' },
+    round:  { name: "Rounded rectangle", svg: '<rect x="5" y="5" width="22" height="14" rx="4" fill="currentColor" fill-opacity=".12"/><path d="M10 10h12M10 14h8"/>' },
+    pill:   { name: "Pill", svg: '<rect x="5" y="5" width="22" height="14" rx="7" fill="currentColor" fill-opacity=".12"/><path d="M11 10h10M11 14h7"/>' },
+    circle: { name: "Circle", svg: '<circle cx="16" cy="12" r="8" fill="currentColor" fill-opacity=".12"/><path d="M13 12h6"/>' }
+  };
+  var NOTE_SHAPE_KEYS = ["rect", "round", "pill", "circle"];
+  // a text's spacing, three presets each: leading (a multiple of the size), tracking (thousandths of an em), the gutter
+  // between columns (ems). Each key draws what it sets: three lines 3, 5 and 7 apart; AV closer or wider; two
+  // columns 2, 4 and 7 apart.
+  var LEADS = [[1, "Tight", 3], [1.2, "Normal", 5], [1.5, "Loose", 7]];
+  var TRACKS = [[-20, "Tight", -1.5], [0, "Normal", 1], [100, "Loose", 4]];
+  var GAPS = [[1, "Narrow", 2], [1.5, "Normal", 4], [3, "Wide", 7]];
+  var TEXT_SAMPLE = "Ground floor\nHall\nKitchen";    // what the Text screen sets in the type
+  var r2 = function (v) { return Math.round(v * 100) / 100; };
+  function leadSvg(g) { return kitSvg('<path d="M4 ' + (12 - g) + "h16M4 12h16M4 " + (12 + g) + 'h16"/>'); }
+  function trackSvg(g) {
+    var a = r2(12 - (14 + g) / 2), b = r2(a + 7 + g);
+    return kitSvg('<path d="M' + a + " 17 " + r2(a + 3.5) + " 7 " + r2(a + 7) + " 17M" + r2(a + 1.6) + " 13.5h3.8M" + b + " 7 " + r2(b + 3.5) + " 17 " + r2(b + 7) + ' 7"/>');
+  }
+  function gapSvg(g) {
+    var w = r2((18 - g) / 2), b = r2(3 + w + g);
+    return kitSvg('<path d="' + [7, 12, 17].map(function (y) { return "M3 " + y + "h" + w + "M" + b + " " + y + "h" + w; }).join("") + '"/>');
+  }
+  // the Background key: a box in the colour behind the words (an outline for none), an A in the words' colour on it
+  function bgItem(c) {
+    var d = c ? colorDef(c, "white") : null;
+    return { name: c ? kitColourName(c) : "None",
+             svg: kitSvg('<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"' + (d ? ' fill="' + d.fill + '"' : "") + '/><path d="M8.2 16.5 12 7.5l3.8 9M9.6 13.5h4.8"' + (d ? ' stroke="' + d.ink + '"' : "") + "/>") };
+  }
+  var edLook = null, edHover = null, edText = false;      // the look the editor shows, what is hovered, and whether a text's
+  function edUi(text) { return text ? state.textUi : state.noteUi; }
+  function edPreview(o) { edHover = o; paintEd(); }
+  function fontName(f) { var o = $("font").querySelector('option[value="' + f + '"]'); return o ? o.textContent : f; }
+  // a look's colour is one of the two fixed or a slot: one that is neither (picked on the image, or a file's) goes
+  // into the first slot, as an ink's does
+  function fitNoteSlots(ui, c) { if (NOTE_FIXED.indexOf(c) < 0 && ui.slots.indexOf(c) < 0) ui.slots[0] = c; }
+  // what a key changes: the picked notes (or texts), or with none picked the look of the next one
+  function setPicked(fn, onLook) {
+    var ps = picked();
+    if (!ps.length) { setLook(onLook || fn); return; }
+    snapshot(); ps.forEach(fn); sync(); render();
+  }
+  function setNoteColour(c) { setPicked(function (m) { m.color = c; delete m.dark; }, function (l) { l.color = c; }); }
+  function setNoteShape(k) { setPicked(function (m) { m.shape = k; }, function (l) { l.shape = k; }); }
+  function setNoteSize(v) { setPicked(function (m) { var at = textCorner(m); m.size = v; holdCorner(m, at); }, function (l) { l.size = v; }); }
+  function syncEditor(look, asText, n, many) {
+    var ui = edUi(asText), kind = asText ? "text" : "note", sizes = asText ? TEXT_SIZES : NOTE_SIZES, presets = sizes.map(function (a) { return a[0]; });
+    edLook = look; edText = asText;
+    var count = state.picks.length, del = many ? "Delete " + count : "Delete";
+    $("editorTitle").textContent = !n ? "Next " + kind : many ? count + " " + kind + "s" : listName(state.sel);
+    $("del").hidden = !n;
+    $("del").setAttribute("aria-label", del); $("del").title = del;
+    fitNoteSlots(ui, look.color);
+    kitRow($("noteColors"), { sig: kind + "|" + ui.slots.join(), kind: "colour", fixed: NOTE_FIXED, slots: ui.slots, options: Object.keys(COLORS), value: look.color,
+      other: "Other colour", flyLabel: "Colour for this slot", own: true,
+      pick: setNoteColour, fill: function (k, c) { edUi(edText).slots[k] = c; },
+      preview: function (c) { edPreview(c ? { color: c } : null); } });
+    kitRow($("noteSize"), { sig: kind, kind: "key", fixed: presets, value: look.size,
+      item: function (v) { var k = presets.indexOf(v); return { name: sizes[k][1], svg: kitSizeSvg(SIZE_PX[k]) }; },
+      pick: setNoteSize, preview: function (v) { edPreview(v != null ? { size: +v } : null); } });
+    $("noteShapes").hidden = $("noteForm").hidden = asText;
+    $("textType").hidden = !asText;
+    if (!asText) {
+      kitRow($("noteShapes"), { sig: "shapes", kind: "key", fixed: NOTE_SHAPE_KEYS, value: look.shape,
+        item: function (k) { return { name: NOTE_SHAPES[k].name, svg: kitSvg(NOTE_SHAPES[k].svg, true) }; },
+        pick: setNoteShape, preview: function (k) { edPreview(k ? { shape: k } : null); } });
+      [["oriV", look.vertical], ["fillOff", look.outline], ["endArrow", look.end === "arrow"], ["leadAngled", look.leader === "angled"]].forEach(function (b) {
+        $(b[0]).setAttribute("aria-pressed", String(!!b[1]));
+      });
+    }
+    // More: Lettering for notes (with the case of every note, which is for notes only), the spacing for a text
+    var fold = asText ? $("textFold") : $("noteFold");
+    kitFold($("noteMore"), fold, ui.fold);
+    $("noteMore").setAttribute("aria-controls", fold.id);
+    $("noteCase").hidden = !$("notesPanel").contains($("allNotes"));
+    // the screen: the note or text as it will be; for a screen reader, the same in words
+    var between = presets.indexOf(look.size) < 0, sz = textLabel(look);
+    $("noteScreen").title = between ? "A size between the presets · Ctrl+drag on the drawing sets any" : "Any size · Ctrl+drag on the drawing";
+    $("noteScreen").setAttribute("aria-label", "Preview · " + (asText
+      ? [kitColourName(look.color), sz, fontName(look.font)].join(" · ")
+      : [kitColourName(look.color), sz, NOTE_SHAPES[look.shape] ? NOTE_SHAPES[look.shape].name : look.shape].concat(look.vertical ? ["vertical"] : [], look.outline ? ["hollow"] : [],
+          look.end === "arrow" ? ["arrow end"] : [], look.leader === "angled" ? ["angled leader"] : []).join(" · ")));
+    paintEd();
+  }
+  function paintEd() {
+    if (!edLook || ($("notesPanel").hidden && $("textPanel").hidden)) return;      // not on show: painted when it is
+    kitScreen($("noteScreen"), function (c, w, h) {
+      var o = edHover || {}, look = {}, k;
+      for (k in edLook) look[k] = edLook[k];
+      for (k in o) look[k] = o[k];
+      if (edText) paintTextLook(c, w, h, look); else paintNoteLook(c, w, h, look);
+    });
+  }
+  // A note on the screen, as drawNote draws one: its shape (filled, or hollow: an outline round white), a line of words
+  // across it, and its leader from the dot (or arrowhead) at the lower left, straight or angled. The size sets how big
+  // it is drawn (a little less than in step, so the largest still fits); on end it stands up.
+  function paintNoteLook(c, w, h, l) {
+    var col = colorDef(l.color, "red"), f0 = Math.pow(l.size, 0.7), f = f0 * (l.vertical ? 0.75 : 1), shape = NOTE_SHAPES[l.shape] ? l.shape : "pill";
+    var bh = 19 * f, bw = shape === "circle" ? (bh = 30.4 * f) : 49.4 * f;
+    var cr = shape === "pill" || shape === "circle" ? bh / 2 : shape === "round" ? bh * 0.25 : 0;
+    var W = l.vertical ? bh : bw, H = l.vertical ? bw : bh;
+    var cx = w - 10 - W / 2, cy = Math.min(Math.max(30, H / 2 + 5), h - H / 2 - 5);
+    var dot = { x: 16, y: h - 14 }, lw = 1.4 + 0.6 * f0, r = 2.5 + 1.5 * f0;
+    var box = { w: W, h: H, cr: cr };
+    // the leader: where it leaves the note, its bend (angled), and the spot
+    var pts;
+    if (l.leader === "angled") {
+      var S = 24 * f0, a, b;
+      if (l.vertical) { a = { x: cx, y: cy + H / 2 }; b = { x: cx, y: Math.min(a.y + S, dot.y - 8) }; }
+      else { a = { x: cx - W / 2, y: cy }; b = { x: Math.max(a.x - S, dot.x + 20), y: cy }; }
+      pts = b.y > a.y || b.x < a.x ? [a, b, dot] : [a, dot];
+    } else {
+      var lo = 0, hi = 1;
+      for (var i = 0; i < 30; i++) { var m = (lo + hi) / 2; if (outside(box, (dot.x - cx) * m, (dot.y - cy) * m) > 0) hi = m; else lo = m; }
+      pts = [{ x: cx + (dot.x - cx) * hi, y: cy + (dot.y - cy) * hi }, dot];
+    }
+    var from = pts[pts.length - 2], dx = dot.x - from.x, dy = dot.y - from.y, dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl;
+    var arrow = l.end === "arrow", hl = Math.min(dl, r * 3.2), hw = hl * 0.45, bx = dot.x - ux * hl, by = dot.y - uy * hl;
+    c.strokeStyle = c.fillStyle = col.fill; c.lineWidth = lw; c.lineCap = "round"; c.lineJoin = "round";
+    c.beginPath(); c.moveTo(pts[0].x, pts[0].y);
+    for (var k = 1; k < pts.length - 1; k++) c.lineTo(pts[k].x, pts[k].y);
+    if (arrow) c.lineTo(bx + ux * hl * 0.3, by + uy * hl * 0.3); else c.lineTo(dot.x, dot.y);
+    c.stroke();
+    c.beginPath();
+    if (arrow) { c.moveTo(dot.x, dot.y); c.lineTo(bx - uy * hw, by + ux * hw); c.lineTo(bx + uy * hw, by - ux * hw); c.closePath(); }
+    else c.arc(dot.x, dot.y, r, 0, Math.PI * 2);
+    c.fill();
+    // the note, in its own axes
+    c.save(); c.translate(cx, cy); if (l.vertical) c.rotate(-Math.PI / 2);
+    var ol = outlineLook({ color: l.color }), ow = l.outline ? 1.5 + 0.5 * f0 : 0, rw = bw - ow, rh = bh - ow;
+    var x = -rw / 2, y = -rh / 2, rr = Math.max(0, Math.min(cr - ow / 2, rw / 2, rh / 2));
+    c.beginPath(); c.moveTo(x + rr, y); c.arcTo(x + rw, y, x + rw, y + rh, rr); c.arcTo(x + rw, y + rh, x, y + rh, rr); c.arcTo(x, y + rh, x, y, rr); c.arcTo(x, y, x + rw, y, rr); c.closePath();
+    c.fillStyle = l.outline ? ol.inside : col.fill; c.fill();
+    if (l.outline) { c.strokeStyle = col.fill; c.lineWidth = ow; c.stroke(); }
+    var inset = shape === "circle" ? bw * 0.3 : shape === "pill" ? bh / 2 : bh * 0.45;
+    c.strokeStyle = l.outline ? ol.words : col.ink; c.lineWidth = Math.max(1.5, 0.14 * bh); c.lineCap = "round";
+    c.beginPath(); c.moveTo(-bw / 2 + inset, 0); c.lineTo(bw / 2 - inset, 0); c.stroke();
+    c.restore();
+  }
+  // A text on the screen: a sample set in its type (as drawText sets it: face, bold, italic, lines, case, alignment,
+  // list, leading, tracking, columns and gutter, background, colour), at a size that follows the size set, made smaller
+  // only where it would not fit.
+  function paintTextLook(c, w, h, t) {
+    var n = { text: TEXT_SAMPLE, shape: "text", color: t.color, size: t.size };
+    TYPE_KEYS.forEach(function (k) { n[k] = t[k]; });
+    var fs = 13 * Math.pow(t.size, 0.45), L = layoutText(n, c, fs), s = Math.min(1, (w - 16) / L.w, (h - 8) / L.h);
+    c.translate(w / 2, h / 2); c.scale(s, s);
+    drawText(c, n, L);
+  }
+  function syncType(t) {
+    if (document.activeElement !== $("txtFont")) $("txtFont").value = t.font;
+    $("txtFont").style.fontFamily = FONTS[t.font].family;
+    [["txtB", t.bold], ["txtI", t.italic], ["txtU", t.under], ["txtS", t.strike], ["listBul", t.list === "bullet"], ["listNum", t.list === "number"]].forEach(function (b) {
+      $(b[0]).setAttribute("aria-pressed", String(!!b[1]));
+    });
+    kitLight($("txtCase"), t.caps || "");
+    kitLight($("txtAlign"), t.align);
+    kitLight($("txtCols"), t.cols);
+    kitMenuKey($("txtBg"), { value: t.bg, title: "Background · " + bgItem(t.bg).name, kind: "colour", own: true, options: [""].concat(Object.keys(COLORS)), item: bgItem,
+      flyLabel: "Background", pick: function (c) { setType(function (m) { m.bg = c; }); },
+      preview: function (c) { edPreview(c != null ? { bg: c } : null); } });
+    var spacing = function (id, list, key, svg, title) {
+      var vs = list.map(function (a) { return a[0]; });
+      kitRow($(id), { sig: id, kind: "key", fixed: vs, value: t[key],
+        item: function (v) { var a = list[vs.indexOf(v)]; return { name: a[1], title: title + " · " + a[1], svg: svg(a[2]) }; },
+        pick: function (v) { setType(function (m) { m[key] = v; }); },
+        preview: function (v) { var o = null; if (v != null) { o = {}; o[key] = +v; } edPreview(o); } });
+    };
+    spacing("txtLead", LEADS, "lead", leadSvg, "Leading");
+    spacing("txtTrack", TRACKS, "track", trackSvg, "Tracking");
+    spacing("txtGap", GAPS, "gap", gapSvg, "Gutter");
+    $("txtGap").hidden = t.cols === 1;                     // the gutter, with more than one column
+    var fn = selected();
+    $("txtAutoW").hidden = !(state.picks.length === 1 && fn && shapeOf(fn) === "text" && (frameW(fn) != null || frameH(fn) != null));
+    if (document.activeElement !== $("txtPt")) { $("txtPt").value = String(Math.round(t.size * ptPerSize() * 10) / 10); $("txtPt").removeAttribute("aria-invalid"); }
+  }
+  // The form row's four lone keys: each switches what it names on or off (key in the look: its value on, and off) for
+  // the picked notes, or the next note; hovered, the screen shows it switched.
+  function noteSwitch(id, key, yes, no, fn) {
+    var b = $(id), flip = function () { var o = {}; o[key] = edLook[key] === yes ? no : yes; return o; };
+    b.addEventListener("click", function () {
+      var v = flip()[key];
+      setPicked(function (m) { fn(m, v === yes); }, function (l) { l[key] = v; if (key === "leader" && !v) delete l.shoulder; });
+    });
+    b.addEventListener("pointerenter", function (e) { if (e.pointerType !== "touch" && edLook) edPreview(flip()); });
+    b.addEventListener("pointerleave", function () { edPreview(null); });
+  }
+  noteSwitch("oriV", "vertical", true, false, function (m, on) { m.vertical = on; });
+  noteSwitch("fillOff", "outline", true, false, function (m, on) { if (on) m.outline = true; else delete m.outline; });
+  noteSwitch("endArrow", "end", "arrow", "", function (m, on) { if (on) m.end = "arrow"; else delete m.end; });
+  noteSwitch("leadAngled", "leader", "angled", "", function (m, on) { if (on) m.leader = "angled"; else { delete m.leader; delete m.shoulder; } });
+  // a text's own keys preview what they would do, too
+  [["txtB", "bold"], ["txtI", "italic"], ["txtU", "under"], ["txtS", "strike"]].forEach(function (a) {
+    $(a[0]).addEventListener("pointerenter", function (e) { if (e.pointerType !== "touch" && edLook) { var o = {}; o[a[1]] = !edLook[a[1]]; edPreview(o); } });
+  });
+  [["listBul", "bullet"], ["listNum", "number"]].forEach(function (a) {
+    $(a[0]).addEventListener("pointerenter", function (e) { if (e.pointerType !== "touch" && edLook) edPreview({ list: edLook.list === a[1] ? "" : a[1] }); });
+  });
+  [["txtCase", "caps"], ["txtAlign", "align"], ["txtCols", "cols"]].forEach(function (a) {
+    Array.prototype.forEach.call($(a[0]).children, function (b) {
+      var v = b.getAttribute("data-v");
+      b.addEventListener("pointerenter", function (e) { if (e.pointerType !== "touch") { var o = {}; o[a[1]] = a[1] === "cols" ? +v : v; edPreview(o); } });
+    });
+  });
+  ["txtStyle", "txtCase", "txtAlign", "txtList", "txtCols"].forEach(function (id) {
+    Array.prototype.forEach.call($(id).children, function (b) { b.addEventListener("pointerleave", function () { edPreview(null); }); });
+  });
+  // a click in the editor shows what it did, not what was hovered before it
+  $("editor").addEventListener("click", function () { edHover = null; }, true);
+  $("noteMore").addEventListener("click", function () { var ui = edUi(edText); ui.fold = !ui.fold; sync(); });
+  $("noteScreen").addEventListener("pointerdown", function (e) { e.preventDefault(); });
+  window.addEventListener("resize", paintEd);
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", paintEd);
+
   // ---------- sidebar ----------
   function swatchRow(el, current, onPick, palette) {
     palette = palette || COLORS;
@@ -4716,13 +4941,14 @@ body.has-pages #stripGrip { display: block; }
       var li = document.createElement("li");
       li.setAttribute("data-i", String(i));
       var b = document.createElement("button");
+      b.type = "button"; b.className = "lrow";
       b.setAttribute("aria-pressed", state.picks.indexOf(i) >= 0 ? "true" : "false");
-      var col = colorOf(n);
-      var num = document.createElement("span"); num.className = "num"; num.textContent = String(++counts[kind]);
-      var ol = outlineLook(n);
-      num.style.background = n.outline ? ol.inside : col.fill; num.style.color = n.outline ? ol.words : col.ink;
-      if (n.outline) num.style.borderColor = col.fill;
-      var t = document.createElement("span"); t.className = "txt"; t.textContent = (n.text || "").split("\n")[0] || "(empty)";
+      // its number in a badge drawn as the note is: its colour, its shape, hollow as it is
+      var col = colorOf(n), num = document.createElement("span");
+      num.className = "badge s-" + shapeOf(n); num.textContent = String(++counts[kind]);
+      if (n.outline && kind === "note") { var ol = outlineLook(n); num.style.setProperty("--k", ol.inside); num.style.setProperty("--k-ink", ol.words); num.style.boxShadow = "inset 0 0 0 2px " + col.fill; }
+      else { num.style.setProperty("--k", col.fill); num.style.setProperty("--k-ink", col.ink); }
+      var t = document.createElement("span"); t.className = "lt"; t.textContent = (n.text || "").split("\n")[0] || "(empty)";
       b.appendChild(num); b.appendChild(t);
       b.addEventListener("click", function (e) { if (Date.now() - noteDragEnd < 50) return; pickFromList(i, e); sync(); render(); });
       b.addEventListener("pointerdown", function (ev) { if (ev.button === 0 && ev.pointerType !== "touch") { noteDrag = { i: i, ul: ul, y0: ev.clientY, moved: false }; b.setPointerCapture(ev.pointerId); } });
@@ -4733,7 +4959,8 @@ body.has-pages #stripGrip { display: block; }
     });
     $("listEmpty").hidden = counts.note > 0;
     $("textEmpty").hidden = counts.text > 0;
-    $("listEmpty").textContent = COARSE ? "No notes yet. Tap the image to add one." : state.wheelErase ? "No notes yet. Drag with the right mouse button to add one." : "No notes yet. Drag from a spot with the left button to add one.";
+    $("listEmpty").textContent = COARSE ? "No notes · tap to add" : state.wheelErase ? "No notes · right-drag to add" : "No notes · drag to add";
+    $("textEmpty").textContent = COARSE ? "No texts · tap to add" : "No texts · click to add";
     // the pictures on this page, the one in front at the top, as in a layers list
     var pl = $("picList"), spic = selectedPic();
     pl.innerHTML = "";
@@ -4790,40 +5017,14 @@ body.has-pages #stripGrip { display: block; }
     var asText = ps.length ? ps.every(function (m) { return shapeOf(m) === "text"; }) : state.tool === "text";
     if (n) { if (shapeOf(n) === "text") state.textStyle = textLookOf(n); else state.style = lookOf(n); }
     var look = asText ? (n ? textLookOf(n) : nextTextLook()) : n ? lookOf(n) : nextLook();
-    var kind = asText ? "text" : "note";
-    $("editorTitle").textContent = !n ? (state.tool === "text" ? "New text" : "New note") : many ? state.picks.length + " " + kind + "s selected" : shapeOf(n) === "text" ? "Selected text" : "Selected note";
     $("noteTextWrap").hidden = !n || many;   // text is per note; everything else below applies to all selected
-    $("del").hidden = !n;
-    $("del").textContent = many ? "Delete " + state.picks.length + " " + kind + "s" : "Delete " + kind;
-    ["textType", "txtSpacing", "txtBgWrap", "colorHead", "txtPtWrap"].forEach(function (id) { $(id).hidden = !asText; });
-    ["noteShapes", "noteOri", "noteFill", "noteEnd", "noteLead", "noteLine", "noteSizeVal", "allNotes"].forEach(function (id) { $(id).hidden = asText; });
-    $("noteSizeHead").textContent = asText ? "Size" : "Text size";
-    $("noteSize").min = asText ? String(TEXT_SIZE[0]) : "0.25"; $("noteSize").max = asText ? String(TEXT_SIZE[1]) : "4";
-    if (asText) syncType(look);
     if (n && !many && document.activeElement !== $("noteText")) $("noteText").value = n.text;
-    swatchRow($("noteColors"), look.color, function (k) {
-      var ps = picked(); if (!ps.length) { setLook(function (l) { l.color = k; }); return; }
-      snapshot(); ps.forEach(function (m) { m.color = k; delete m.dark; }); sync(); render();
-    });
-    shapeRow($("noteShapes"), look.shape, function (k) {
-      var ps = picked(); if (!ps.length) { setLook(function (l) { l.shape = k; }); return; }
-      snapshot(); ps.forEach(function (m) { m.shape = k; }); sync(); render();
-    }, true);
-    if (!asText) $("fillOff").setAttribute("aria-pressed", String(!!look.outline));
-    $("endArrow").setAttribute("aria-pressed", String(look.end === "arrow"));
-    $("endDot").setAttribute("aria-pressed", String(look.end !== "arrow"));
-    $("leadAngled").setAttribute("aria-pressed", String(look.leader === "angled"));
-    $("leadStraight").setAttribute("aria-pressed", String(look.leader !== "angled"));
-    $("fillOn").setAttribute("aria-pressed", String(!look.outline));
-    $("oriV").setAttribute("aria-pressed", String(look.vertical));
-    $("oriH").setAttribute("aria-pressed", String(!look.vertical));
-    if (document.activeElement !== $("noteSize")) $("noteSize").value = look.size;
-    $("noteSizeVal").textContent = textLabel(look);
+    syncEditor(look, asText, n, many);
+    if (asText) syncType(look);
+    // Lettering: the typeface, bold and case of every note
     $("boldBtn").setAttribute("aria-pressed", String(!!state.bold));
     $("font").style.fontFamily = FONTS[state.font].family;   // the chosen face, shown in itself
-    $("caseAs").setAttribute("aria-pressed", String(!state.caps));
-    $("caseUp").setAttribute("aria-pressed", String(state.caps === "upper"));
-    $("caseLow").setAttribute("aria-pressed", String(state.caps === "lower"));
+    kitLight($("noteCase"), state.caps || "");
     $("toolDraw").setAttribute("aria-pressed", String(state.tool === "draw" && !state.pen.hi));
     $("toolHi").setAttribute("aria-pressed", String(state.tool === "draw" && !!state.pen.hi));
     syncPen();
@@ -4844,7 +5045,7 @@ body.has-pages #stripGrip { display: block; }
     if (document.activeElement !== $("unit")) $("unit").value = state.unit;
     Array.prototype.forEach.call(document.querySelectorAll('input[type="range"]'), fillRange);
     setUndoButtons();
-    $("grammar").disabled = state.notes.length === 0;
+    $("grammar").disabled = state.notes.length === 0 || grammarBusy;
     $("editBtn").disabled = !state.img;
     if (doc) markPage(doc.cur);
     $("export").disabled = !state.img;
@@ -4948,37 +5149,6 @@ body.has-pages #stripGrip { display: block; }
     clearTimeout(textTimer); textTimer = setTimeout(sync, 150);
     render();
   });
-  // a button that changes the selected notes, or with none selected the look of the next one
-  function setter(id, fn, onLook) {
-    $(id).addEventListener("click", function () {
-      var ps = picked();
-      if (!ps.length) { setLook(onLook); return; }
-      snapshot(); ps.forEach(fn); sync(); render();
-    });
-  }
-  setter("oriV", function (n) { n.vertical = true; }, function (l) { l.vertical = true; });
-  setter("oriH", function (n) { n.vertical = false; }, function (l) { l.vertical = false; });
-  setter("fillOff", function (n) { n.outline = true; }, function (l) { l.outline = true; });
-  setter("fillOn", function (n) { delete n.outline; }, function (l) { l.outline = false; });
-  setter("endArrow", function (n) { n.end = "arrow"; }, function (l) { l.end = "arrow"; });
-  setter("endDot", function (n) { delete n.end; }, function (l) { l.end = ""; });
-  setter("leadAngled", function (n) { n.leader = "angled"; }, function (l) { l.leader = "angled"; });
-  setter("leadStraight", function (n) { delete n.leader; delete n.shoulder; }, function (l) { l.leader = ""; delete l.shoulder; });
-  var sizeByMouse = false;
-  $("noteSize").addEventListener("pointerdown", function (e) { sizeByMouse = e.pointerType === "mouse"; if (state.picks.length) snapshot(); });
-  $("noteSize").addEventListener("keydown", function () { sizeByMouse = false; if (state.picks.length) snapshot(); });
-  // one note resized with the mouse: straight into its text box when the slider is let go
-  $("noteSize").addEventListener("change", function () {
-    var n = sizeByMouse && state.picks.length === 1 ? selected() : null;
-    sizeByMouse = false;
-    if (n) focusText(!freshNote(n));
-  });
-  $("noteSize").addEventListener("input", function (e) {
-    var v = parseFloat(e.target.value);
-    if (!state.picks.length) { setLook(function (l) { l.size = v; }); return; }
-    picked().forEach(function (n) { var at = textCorner(n); n.size = v; holdCorner(n, at); });
-    sync(); render();
-  });
 
   $("del").addEventListener("click", deleteSel);
   function deleteSel() {
@@ -5035,32 +5205,6 @@ body.has-pages #stripGrip { display: block; }
   function toggleType(key) { var v = !typeNow()[key]; setType(function (m) { m[key] = v; }); }
   // a size as a share of the page width, in points on paper
   function ptPerSize() { return refW() / 100 * paperMmPerPx() * 72 / 25.4; }
-  function syncType(t) {
-    if (document.activeElement !== $("txtFont")) $("txtFont").value = t.font;
-    $("txtFont").style.fontFamily = FONTS[t.font].family;
-    [["txtB", t.bold], ["txtI", t.italic], ["txtU", t.under], ["txtS", t.strike],
-     ["txtAs", !t.caps], ["txtUp", t.caps === "upper"], ["txtLow", t.caps === "lower"],
-     ["alignL", t.align === "left"], ["alignC", t.align === "center"], ["alignR", t.align === "right"],
-     ["listBul", t.list === "bullet"], ["listNum", t.list === "number"],
-     ["col1", t.cols === 1], ["col2", t.cols === 2], ["col3", t.cols === 3]].forEach(function (b) { $(b[0]).setAttribute("aria-pressed", String(!!b[1])); });
-    if (document.activeElement !== $("txtLead")) $("txtLead").value = t.lead;
-    $("txtLeadVal").textContent = Math.round(t.lead * 100) + " %";
-    if (document.activeElement !== $("txtTrack")) $("txtTrack").value = t.track;
-    $("txtTrackVal").textContent = String(Math.round(t.track));
-    var fn = selected();
-    $("txtAutoW").hidden = !(state.picks.length === 1 && fn && shapeOf(fn) === "text" && (frameW(fn) != null || frameH(fn) != null));
-    $("txtGapWrap").hidden = t.cols === 1;                     // the gutter, with more than one column
-    if (document.activeElement !== $("txtGap")) $("txtGap").value = t.gap;
-    $("txtGapVal").textContent = (Math.round(t.gap * 100) / 100) + " em";
-    if (document.activeElement !== $("txtPt")) { $("txtPt").value = String(Math.round(t.size * ptPerSize() * 10) / 10); $("txtPt").removeAttribute("aria-invalid"); }
-    // the background: none, or a colour
-    swatchRow($("txtBg"), t.bg, function (k) { setType(function (m) { m.bg = k; }); });
-    var none = document.createElement("button");
-    none.type = "button"; none.title = "No background"; none.setAttribute("aria-pressed", String(!t.bg));
-    none.innerHTML = '<span class="chip none"></span><span class="unseen">None</span>';
-    none.addEventListener("click", function () { setType(function (m) { m.bg = ""; }); });
-    $("txtBg").insertBefore(none, $("txtBg").firstChild);
-  }
   [["txtB", "bold"], ["txtI", "italic"], ["txtU", "under"], ["txtS", "strike"]].forEach(function (b) {
     $(b[0]).addEventListener("click", function () { toggleType(b[1]); });
   });
@@ -5083,12 +5227,6 @@ body.has-pages #stripGrip { display: block; }
   $("txtAutoW").addEventListener("click", function () { setType(function (m) { delete m.boxW; delete m.boxH; }); });
   [["col1", 1], ["col2", 2], ["col3", 3]].forEach(function (b) {
     $(b[0]).addEventListener("click", function () { setType(function (m) { m.cols = b[1]; }); });
-  });
-  ["txtLead", "txtTrack", "txtGap"].forEach(function (id) {
-    var key = id === "txtLead" ? "lead" : id === "txtGap" ? "gap" : "track", snap = function () { if (state.picks.length) snapshot(); };
-    $(id).addEventListener("pointerdown", snap);
-    $(id).addEventListener("keydown", snap);
-    $(id).addEventListener("input", function (e) { var v = parseFloat(e.target.value); setType(function (m) { m[key] = v; }, true); });
   });
   // the size typed in points
   $("txtPt").addEventListener("change", function (e) {
@@ -11451,13 +11589,15 @@ body.has-pages #stripGrip { display: block; }
   }
 
   // ---------- grammar check (LanguageTool, note text only) ----------
-  var pendingFixes = [];
+  // Check grammar is a key in the foot of the Note list: while it runs it is disabled and reads Checking…
+  var pendingFixes = [], grammarBusy = false;
+  function grammarSays(w) { $("grammar").setAttribute("aria-label", w); $("grammar").title = w === "Check grammar" ? "Check grammar · LanguageTool; only the words are sent, and you see each fix first" : w; }
   $("grammar").addEventListener("click", function () {
-    if (!state.notes.length) return;
+    if (!state.notes.length || grammarBusy) return;
     var SEP = "\n\n", combined = "", ranges = [];
     state.notes.forEach(function (n) { ranges.push([combined.length, combined.length + n.text.length]); combined += n.text + SEP; });
     var btn = $("grammar");
-    btn.disabled = true; btn.textContent = "Checking…";
+    grammarBusy = btn.disabled = true; grammarSays("Checking…");
     status("Checking " + state.notes.length + " note" + (state.notes.length === 1 ? "" : "s") + " with LanguageTool…");
     var body = new URLSearchParams({ text: combined, language: "en-AU" });
     fetch("https://api.languagetool.org/v2/check", { method: "POST", body: body })
@@ -11492,7 +11632,7 @@ body.has-pages #stripGrip { display: block; }
         status(e && e.message === "rate" ? "LanguageTool is busy. Try again in a minute."
                                          : "Couldn't reach LanguageTool. Check your connection and try again.");
       })
-      .then(function () { btn.disabled = state.notes.length === 0; btn.textContent = "Check grammar"; });
+      .then(function () { grammarBusy = false; btn.disabled = state.notes.length === 0; grammarSays("Check grammar"); });
   });
   function showFixes() {
     var ul = $("fixList"); ul.innerHTML = "";
@@ -11826,6 +11966,13 @@ body.has-pages #stripGrip { display: block; }
   }
 
   var SETTINGS_KEY = "render-markup.settings", savedSettings = null;
+  // the look of the next note (or text), with its panel's colour slots and whether its More is open
+  function withUi(look, ui) {
+    var o = {};
+    if (look) for (var k in look) o[k] = look[k];
+    o.slots = ui.slots.slice(); o.fold = !!ui.fold;
+    return o;
+  }
   function saveSettings() {
     var inks = { pen: state.inks.pen, hi: state.inks.hi };
     inks[inkKind()] = inkCopy(state.pen);
@@ -11833,7 +11980,7 @@ body.has-pages #stripGrip { display: block; }
     var groups = liveGroups().map(function (g) { var o = { id: g.id, name: g.name, kind: g.kind, color: g.color }; if (g.kind === "count") o.mark = g.mark || "circle"; else if (g.h > 0) o.h = g.h; return o; });
     var text = JSON.stringify({ v: 6, ink: state.pen.hi ? "hi" : "pen", inks: inks, eraser: state.eraser,
                                 title: state.title, office: { initials: state.office.initials, name: state.office.name }, ownStamps: state.ownStamps,
-                                style: state.style, textStyle: state.textStyle || null, font: state.font, bold: !!state.bold, caps: state.caps, dim: state.dim, unit: state.unit, showLen: !!state.showLen,
+                                style: withUi(state.style, state.noteUi), textStyle: withUi(state.textStyle, state.textUi), font: state.font, bold: !!state.bold, caps: state.caps, dim: state.dim, unit: state.unit, showLen: !!state.showLen,
                                 ratio: state.ratio, eraserTip: state.eraserTip, wheelErase: !!state.wheelErase, own: state.ownColor || "", strip: state.stripW || 0, stripFolded: !!state.stripFolded,
                                 measMode: state.measMode, groups: groups, groupSeq: state.groupSeq, takeSel: state.takeSel, takeLab: state.takeLab, csv: state.csv || "" });
     if (text === savedSettings) return;
@@ -11864,6 +12011,9 @@ body.has-pages #stripGrip { display: block; }
     state.pen = inkCopy(state.inks[hi ? "hi" : "pen"], hi);
     state.eraser = num(d.eraser, 3, 100, state.eraser);
     var st = d.style;
+    // each panel's colour slots and its More, kept with the look (since the panels were made of the kit)
+    var ui = function (o) { o = o && typeof o === "object" ? o : {}; var sl = Array.isArray(o.slots) ? o.slots : []; return { slots: [validColor(sl[0], "blue"), validColor(sl[1], "green")], fold: o.fold === true }; };
+    state.noteUi = ui(st); state.textUi = ui(d.textStyle);
     if (st && typeof st === "object" && validColor(st.color, "")) {
       // not "text": a text's look was kept here once, and the next note would have come out as a text
       state.style = { vertical: st.vertical === true, color: validColor(st.color, "red"), shape: SHAPES[st.shape] && st.shape !== "text" ? st.shape : "pill", size: num(st.size, 0.25, 4, 1), outline: st.outline === true, end: st.end === "arrow" ? "arrow" : "",
@@ -12012,7 +12162,6 @@ body.has-pages #stripGrip { display: block; }
   new ResizeObserver(render).observe(stage);
   loadSettings();
   setTool("draw");
-  if (COARSE) $("listEmpty").textContent = "No notes yet. Tap the image to add one.";
   $("font").value = state.font;
   Promise.all([document.fonts.load(fontStr(40)), document.fonts.load('400 40px "IBM Plex Mono"')]).then(loadBlank, loadBlank);
   sync();
