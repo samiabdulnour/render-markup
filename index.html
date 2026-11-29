@@ -4,8 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light only">
-<title>Render Markup</title>
-<meta name="description" content="Mark up architectural renders with clean pill callouts, leader lines and sketches. Runs in your browser; images never leave your computer.">
+<title>Drawing Editor</title>
+<meta name="description" content="Mark up, measure and edit PDF drawings. By Site Analyst.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Drawing Editor">
+<meta property="og:description" content="Mark up, measure and edit PDF drawings. By Site Analyst.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect x=%274%27 y=%2720%27 width=%2740%27 height=%2720%27 rx=%2710%27 fill=%27%23111214%27/%3E%3Cline x1=%2742%27 y1=%2736%27 x2=%2756%27 y2=%2750%27 stroke=%27%23111214%27 stroke-width=%273%27/%3E%3Ccircle cx=%2756%27 cy=%2750%27 r=%274%27 fill=%27%23d6301f%27/%3E%3C/svg%3E">
 <!-- The manifest makes the page an app Chrome and Edge can install, which then opens PDFs and pictures from the
      computer (Open with) and, on Android, takes them shared from other apps. One theme colour: there is no dark version. -->
@@ -985,17 +988,18 @@ body.has-pages #stripGrip { display: block; }
     </details>
     <details class="optsub" id="aboutBox"><summary>About</summary>
     <div class="about">
-      <p>Render Markup runs in your browser: images and PDFs never leave your computer. Check grammar sends only the words of the notes, to <a href="https://languagetool.org" target="_blank" rel="noopener">LanguageTool</a>.</p>
+      <p>Mark up, measure and edit PDF drawings. By <a href="https://site-analyst.com" target="_blank" rel="noopener">Site Analyst</a>.</p>
+      <p>Drawing Editor runs in your browser: images and PDFs never leave your computer. Check grammar sends only the words of the notes, to <a href="https://languagetool.org" target="_blank" rel="noopener">LanguageTool</a>.</p>
       <p class="sub">Made with</p>
       <ul class="credits">
         <li><a href="https://mozilla.github.io/pdf.js/" target="_blank" rel="noopener">PDF.js</a>, Apache-2.0, with its fonts, CMaps and decoders under their own licences · <a href="vendor/pdfjs/LICENSE" target="_blank">licences</a></li>
         <li><a href="https://pdf-lib.js.org" target="_blank" rel="noopener">pdf-lib</a>, MIT, with pako (MIT), UPNG (MIT) and tslib (Apache-2.0) · <a href="vendor/pdf-lib/LICENSE.md" target="_blank">licence</a>, <a href="vendor/pdf-lib/LICENSE-pako.txt" target="_blank">pako</a>, <a href="vendor/pdf-lib/LICENSE-upng.txt" target="_blank">UPNG</a></li>
         <li>Arimo, Open Sans, IBM Plex Sans Condensed, Roboto and IBM Plex Mono, SIL Open Font License 1.1, served with the page · <a href="fonts/README.md" target="_blank">licences</a></li>
       </ul>
-      <p class="note">Archicad, AutoCAD, InDesign, Bluebeam and the other names mentioned are trademarks of their owners. Render Markup is not connected with them.</p>
+      <p class="note">Archicad, AutoCAD, InDesign, Bluebeam and the other names mentioned are trademarks of their owners. Drawing Editor is not connected with them.</p>
     </div>
     </details>
-    <div class="actions"><button id="installBtn" hidden title="Install Render Markup as an app: it then opens PDFs and pictures from your computer, and works without a connection">Install app</button><button id="setClose">Close</button></div>
+    <div class="actions"><button id="installBtn" hidden title="Install Drawing Editor as an app: it then opens PDFs and pictures from your computer, and works without a connection">Install app</button><button id="setClose">Close</button></div>
   </div>
 </div>
 <div class="modal" id="pdfModal" role="dialog" aria-modal="true" aria-labelledby="pdfTitle">
@@ -9189,7 +9193,7 @@ body.has-pages #stripGrip { display: block; }
   function showTitle() {
     if (!CAN_SAVE) return;
     var name = saveTo ? saveTo.name : doc ? doc.label : state.img && !state.blank ? (state.file && state.file.name) || state.name : "";
-    var t = (unsaved ? "• " : "") + (name ? name + " – " : "") + "Render Markup";
+    var t = (unsaved ? "• " : "") + (name ? name + " – " : "") + "Drawing Editor";
     if (document.title !== t) document.title = t;
   }
   savedSig = docSig();          // the blank canvas the page starts on
@@ -9664,7 +9668,7 @@ body.has-pages #stripGrip { display: block; }
     var m = markupJson(pages, made, all);
     if (!m.bytes) return Promise.resolve(m.fixed);
     var now = new Date();
-    return out.attach(m.bytes, MARKUP_FILE, { mimeType: "application/json", description: "Render Markup: the markup on these pages, to edit again", creationDate: now, modificationDate: now }).then(function () { return m.fixed; });
+    return out.attach(m.bytes, MARKUP_FILE, { mimeType: "application/json", description: "Drawing Editor: the markup on these pages, to edit again", creationDate: now, modificationDate: now }).then(function () { return m.fixed; });
   }
   // Take render-markup.json out of a PDF (pdf-lib): from its list of attached files, and the objects themselves
   function dropMarkupFile(L, pd) {
@@ -10223,7 +10227,7 @@ body.has-pages #stripGrip { display: block; }
     var ua = navigator.userAgent || "", d = new Date(), two = function (n) { return (n < 10 ? "0" : "") + n; };
     var b = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "a browser";
     var os = /Windows/.test(ua) ? "Windows" : /iPhone|iPad/.test(ua) ? "iOS" : /Mac OS X/.test(ua) ? "macOS" : /Android/.test(ua) ? "Android" : /CrOS/.test(ua) ? "ChromeOS" : /Linux/.test(ua) ? "Linux" : "another system";
-    return "Render Markup · " + b + " on " + os + " · " + d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate());
+    return "Drawing Editor · " + b + " on " + os + " · " + d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate());
   }
   // Activate the key in this browser: { id } (an empty id for a product that counts no browsers), or "limit" (on its
   // limit of browsers), "no" (Polar does not know it) or "offline"
