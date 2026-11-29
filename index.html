@@ -3515,7 +3515,8 @@ body.has-pages #stripGrip { display: block; }
   var COARSE = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
   function setTool(t) {
     takeEnd();                         // an outline being drawn is finished (or dropped, if it is not one yet)
-    kitFlyClose(false);                // and a flyout of the panel closes
+    kitFlyClose(false);                // and a flyout of the panel closes, and no preview is left on its screen
+    penLook = eraseLook = null;
     takeIdle = null;
     if (t !== "measure") takeCut = false;
     backTool = null;                   // a tool chosen is the left button's tool from now on
@@ -3816,7 +3817,7 @@ body.has-pages #stripGrip { display: block; }
     var P = function (x, y) { return [x / k, y / k]; };
     if (look.dash) s.dash = look.dash;
     if (f === "rect" || f === "round" || f === "pill" || f === "ellipse") {
-      var bh = Math.max(4, h - 2 * m), bw = f === "ellipse" ? bh : Math.min(w - 2 * m, bh * 3.2);
+      var bh = Math.max(4, h - 8 - t), bw = f === "ellipse" ? bh : Math.min(w - 2 * m, bh * 3.5);
       s.shape = f; s.points = [P(w / 2 - bw / 2, h / 2 - bh / 2), P(w / 2 + bw / 2, h / 2 + bh / 2)];
     } else if (f === "arrow" || f === "line") {
       s.points = [P(14, h - m), P(w - 14, m)];
@@ -4473,6 +4474,7 @@ body.has-pages #stripGrip { display: block; }
   function setInk(hi) {
     if (!!state.pen.hi === hi) return;
     kitFlyClose(false);
+    penLook = null;
     state.inks[inkKind()] = inkCopy(state.pen);
     state.pen = inkCopy(state.inks[hi ? "hi" : "pen"], hi);
     sync();
