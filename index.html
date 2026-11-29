@@ -2276,7 +2276,8 @@ body.has-pages #stripGrip { display: block; }
   // later) the screen is drawn again, with pictures made afresh at the scale it stopped at. A line off the screen is
   // not drawn at all; one too big for a picture (INK_PIC_MAX px) is drawn as it is, as is the line being drawn. The
   // pictures kept come to INK_BUDGET px at most: to make room the longest unused go first, but never one the screen
-  // being drawn has used, so a line there is drawn as it is when there is no room left for it.
+  // being drawn has used, so a line there is drawn as it is when there is no room left for it; and one not used for 30
+  // screens goes anyway.
   var INK_PIC_MAX = 1.5e6, INK_BUDGET = 1.6e7, INK_SETTLE = 160;
   var inkPics = new Map(), inkPicPx = 0, inkPicsOn = false, inkPicking = false, inkStaleOk = true, inkSettle = 0, inkFrame = 0;
   var inkScale = 0, inkZooming = false;
@@ -2301,13 +2302,15 @@ body.has-pages #stripGrip { display: block; }
     return [x0 - pad, y0 - pad, x1 + pad, y1 + pad];
   }
   function inkPicDraw(c, s) {
-    if (!inkPicsOn || inkPicking || s.erase || (s.tip !== "soft" && s.tip !== "pencil") || (drag && drag.stroke === s)) return false;
+    if (!inkPicsOn || inkPicking || s.erase || s.shaft || (s.tip !== "soft" && s.tip !== "pencil") || (drag && drag.stroke === s)) return false;
     var m = c.getTransform(), k = m.a, W = c.canvas.width, H = c.canvas.height;
     if (m.b || m.c || !(k > 0) || Math.abs(m.d - k) > 1e-9 * k) return false;
     var p = s.points, a = p[0], b = p[p.length - 1], lw = penPx(s);
     var sig = [p.length, a[0], a[1], b[0], b[1], lw, refMin(), s.tip, s.dash || "", s.shape || "", !!s.closed, !!s.flat, !!s.straight,
                s.end || "", s.color, !!s.hi, s.seed].join(" ");
-    var e = inkPics.get(s), r = e && e.sig === sig && e.pts === p ? k / e.k : 0;
+    var e = inkPics.get(s), r = e && e.sig === sig && e.pts === p ? k / e.k : 0, part = false;
+    // (moved by part of a pixel, as a finger pans: it stands in, a little soft, until the screen is drawn again)
+    if (r === 1) { var px = k * e.ix + m.e, py = k * e.iy + m.f; part = Math.abs(px - Math.round(px)) > 0.02 || Math.abs(py - Math.round(py)) > 0.02; if (part && !inkStaleOk) r = 0; }
     if (r && r !== 1 && !(inkStaleOk && r >= 0.5 && r <= 2)) r = 0;
     if (!r && inkZooming && inkStaleOk) { inkSettleSoon(); return false; }      // zooming: as it is, for now
     if (!r) {
@@ -2342,7 +2345,7 @@ body.has-pages #stripGrip { display: block; }
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
     if (r === 1) c.drawImage(e.canvas, x, y); else c.drawImage(e.canvas, x, y, w, h);
     c.restore();
-    if (r !== 1) inkSettleSoon();        // a picture made at another scale stood in: all made afresh once the zoom stops
+    if (r !== 1 || part) inkSettleSoon();     // a picture made at another scale stood in: all made afresh once the zoom stops
     return true;
   }
   // What is slow to work out for a line drawn with a pen or a brush pen or as a break line (its run of points, its
@@ -2486,6 +2489,12 @@ body.has-pages #stripGrip { display: block; }
   // square brush (as drawLine sweeps one), anything else stroked. A pen's outline is kept in m under key.
   function strokePts(c, s, br, P, closed, dash, ends, m, key) {
     var lw = penPx(s);
+    if (P.length < 2 && !taperOf(s)) {
+      // a run that comes to one point: a dot, as a click makes
+      c.beginPath();
+      if (s.tip === "square") c.rect(P[0][0] - lw / 2, P[0][1] - lw / 2, lw, lw); else c.arc(P[0][0], P[0][1], br.w / 2, 0, Math.PI * 2);
+      br.fill(); return;
+    }
     if (taperOf(s) && !dash && !closed) { c.fill(m[key] || (m[key] = taperPath(s.tip, P, lw, ends))); return; }
     // (a square tip's run swept as drawLine sweeps any line with it: in the colour and see-through as set up already)
     if (s.tip === "square" && !closed && !dash) { drawLine(c, { color: s.color, width: s.width, tip: "square", flat: true, points: P }); return; }
@@ -2590,6 +2599,7 @@ body.has-pages #stripGrip { display: block; }
       }
       var shaft = {}; for (var key in s) shaft[key] = s[key];
       shaft.end = ""; shaft.flat = true; shaft.points = path.slice(0, cut.keep).concat([cut.at]);
+      shaft.shaft = true;                // (part of a line, drawn with it: not a line of its own to keep a picture of)
       // (a pen's tapers at its start only; a break line's breaks where the whole line would, if it is on the shaft)
       if (m) { shaft.headed = true; shaft.breakAt = breakAt(s); }
       // a curve's shaft is the run of points along it, drawn with the corners and ends a polyline has
@@ -3322,6 +3332,8 @@ body.has-pages #stripGrip { display: block; }
       c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(L, 0, 0); c.restore();
     }
     inkPicsOn = false;
+    // pictures of lines not on the screen for a while (or no longer lines at all) are let go
+    if (c === ctx && inkFrame % 30 === 0) inkPics.forEach(function (e, k) { if (e.used < inkFrame - 30) { inkPics.delete(k); inkPicPx -= e.canvas.width * e.canvas.height; } });
     dims.forEach(function (s) { drawStroke(c, s); });
     var nums = takeNumbers(takes);
     takes.forEach(function (s, i) { drawTake(c, s, "line", nums[i]); });
