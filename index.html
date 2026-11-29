@@ -1309,6 +1309,18 @@ body.has-pages #stripGrip { display: block; }
   var BRUSH_KEYS = ["round", "square", "soft", "pen", "brushpen", "pencil"];
   // the eraser's sizes: its radius in screen pixels (Ø 30, 100 and 200)
   var ERASER_SIZES = [[15, "Small"], [50, "Medium"], [100, "Large"]];
+  // The brushes (tips) a pen or highlighter line can be drawn with, and its line styles: all a line, the settings or a
+  // file may hold, in the order a panel offers them, with what each is called. Anything else reads as the round tip,
+  // or a solid line ("").
+  var TIPS = Object.freeze(["round", "square", "soft", "pen", "brushpen", "pencil"]);
+  var DASHES = Object.freeze(["", "dash", "cloud", "dot", "dashdot", "long", "dashdotdot", "centre", "hidden", "break"]);
+  var TIP_NAMES = Object.freeze({ round: "Round", square: "Square", soft: "Soft circle", pen: "Pen", brushpen: "Brush pen", pencil: "Pencil" });
+  var DASH_NAMES = Object.freeze({ "": "Solid", dash: "Dashed", cloud: "Cloud", dot: "Dotted", dashdot: "Dash-dot", long: "Long dash",
+                                   dashdotdot: "Dash-dot-dot", centre: "Centre line", hidden: "Hidden", "break": "Break line" });
+  function tipOk(v) { return TIPS.indexOf(v) >= 0 ? v : "round"; }
+  function dashOk(v) { return DASHES.indexOf(v) >= 0 ? v : ""; }
+  // a pencil line's grain comes from a number of its own, picked when it is drawn (see grainOn)
+  function newSeed() { return Math.floor(Math.random() * 1e9); }
   // Note shapes. Each is a box with rounded corners: a pill rounds them fully, a circle is a square box
   // rounded fully, a rectangle not at all. The icon is the shape drawn in a 22 x 12 chip.
   var SHAPES = {
@@ -2122,8 +2134,8 @@ body.has-pages #stripGrip { display: block; }
   }
   // ... and as the dense run of points it is drawn along (back to the first point if it is closed), span by span:
   // each span's points start just after its first point and end on its last
-  function pathSpans(s) {
-    var pts = s.points, gap = Math.max(1, 1.5 / view.s), n = pts.length, out = [];
+  function pathSpans(s, step) {
+    var pts = s.points, gap = step || Math.max(1, 1.5 / view.s), n = pts.length, out = [];
     if (s.shape === "poly") {
       for (var k = 0; k < (s.closed ? n : n - 1); k++) {
         var a = pts[k], b = pts[(k + 1) % n], m = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / gap)), run = [];
@@ -2140,17 +2152,18 @@ body.has-pages #stripGrip { display: block; }
     });
     return out;
   }
-  function pathFlat(s) {
+  function pathFlat(s, step) {
     var out = [[s.points[0][0], s.points[0][1]]];
-    pathSpans(s).forEach(function (run) { for (var i = 0; i < run.length; i++) out.push(run[i]); });
+    pathSpans(s, step).forEach(function (run) { for (var i = 0; i < run.length; i++) out.push(run[i]); });
     return out;
   }
   // the corner radius of a rounded rectangle or a pill w by h
   function shapeRadius(s, w, h) { return s.shape === "pill" ? Math.min(w, h) / 2 : s.shape === "round" ? Math.min(w, h) * 0.2 : 0; }
-  // The outline of a shape drawn between two corners (closed), or an arrow's shaft, in steps of about a screen pixel.
-  function shapeOutline(s) {
+  // The outline of a shape drawn between two corners (closed), or an arrow's shaft, in steps of about a screen pixel
+  // (or of step image px).
+  function shapeOutline(s, step) {
     var a = s.points[0], b = s.points[1], x0 = Math.min(a[0], b[0]), y0 = Math.min(a[1], b[1]), x1 = Math.max(a[0], b[0]), y1 = Math.max(a[1], b[1]);
-    var gap = Math.max(1, 1.5 / view.s), out = [], i, n;
+    var gap = step || Math.max(1, 1.5 / view.s), out = [], i, n;
     if (s.shape === "arrow") {
       n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / gap));
       for (i = 0; i <= n; i++) out.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]);
@@ -2185,12 +2198,13 @@ body.has-pages #stripGrip { display: block; }
     for (i = 0; i <= n; i++) { var t = -Math.PI / 2 + i / n * Math.PI * 2; out.push([cx + Math.cos(t) * rx, cy + Math.sin(t) * ry]); }
     return out;
   }
-  function flatten(s) {
+  // (in steps of about a screen pixel, or of step image px when it is given)
+  function flatten(s, step) {
     var pts = s.points;
-    if (byPoints(s) && pts.length > 1) return pathFlat(s);
-    if (s.shape && !byPoints(s) && pts.length === 2) return shapeOutline(s);
+    if (byPoints(s) && pts.length > 1) return pathFlat(s, step);
+    if (s.shape && !byPoints(s) && pts.length === 2) return shapeOutline(s, step);
     if (s.flat || pts.length < 2) return pts;
-    var out = [[pts[0][0], pts[0][1]]], gap = Math.max(1, 1.5 / view.s);
+    var out = [[pts[0][0], pts[0][1]]], gap = step || Math.max(1, 1.5 / view.s);
     function line(a, b) {
       var n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / gap));
       for (var i = 1; i <= n; i++) out.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]);
@@ -2268,7 +2282,8 @@ body.has-pages #stripGrip { display: block; }
     state.strokes.forEach(function (s) {
       if (s.erase) { out.push(s); return; }
       // (a curve can bulge out past its points, so it is looked for round the run of points it is drawn along)
-      var lw = penPx(s), reach = r + lw / 2, inner = r - lw / 2, i;
+      // (a soft circle's feathered edge and a pencil's grainy one reach past half the width: the eraser takes them too)
+      var half = inkHalf(s), reach = r + half, inner = r - half, i;
       // the box round its points; a line is never changed in place while the eraser rubs, so it is worked out once
       // a pass for each line, not on every move
       var bx = boxes && boxes.get(s);
@@ -2328,16 +2343,394 @@ body.has-pages #stripGrip { display: block; }
     drawLine(c, s);
   }
   // Line styles, in steps of the line's width (never under 2 px of image): the pattern of ink and gap. With a
-  // round tip the ends are round, so a dot is a gap-free zero-length dash and a dash looks a width longer.
-  var DASHES = {
-    dash:    { round: [3, 3],          square: [3, 1.6] },
-    dot:     { round: [0, 2],          square: [1, 1] },
-    dashdot: { round: [3, 2.4, 0, 2.4], square: [3, 1.3, 1, 1.3] }
+  // round tip the ends are round, so a dot is a gap-free zero-length dash and a dash looks a width longer. The CAD
+  // linetypes keep the proportions of their pictures in the panel, against a dash and a dash-dot: a long dash near
+  // twice a dash with a longer gap, dash-dot-dot a dash-dot with a second dot, a centre line a long dash and a short
+  // one, a hidden line short dashes with gaps a little longer than they are. A break line is solid, with a zigzag in
+  // it (breakOf); a cloud is a row of scallops (cloudPath).
+  var DASH_PATTERN = {
+    dash:       { round: [3, 3],                   square: [3, 1.6] },
+    dot:        { round: [0, 2],                   square: [1, 1] },
+    dashdot:    { round: [3, 2.4, 0, 2.4],         square: [3, 1.3, 1, 1.3] },
+    long:       { round: [6, 3.4],                 square: [5.5, 2] },
+    dashdotdot: { round: [3, 2.4, 0, 2.4, 0, 2.4], square: [3, 1.3, 1, 1.3, 1, 1.3] },
+    centre:     { round: [5.9, 2.4, 0.85, 2.4],    square: [5.4, 1.3, 1.5, 1.3] },
+    hidden:     { round: [1, 3.4],                 square: [1.6, 2] }
   };
   function dashOf(s, lw) {
-    var d = DASHES[s.dash]; if (!d) return null;
+    var d = own(DASH_PATTERN, s.dash) ? DASH_PATTERN[s.dash] : null; if (!d) return null;
     var u = Math.max(lw, 2);
     return d[s.tip === "square" ? "square" : "round"].map(function (v) { return v * u; });
+  }
+  // ---------- brushes ----------
+  // The round and the square tip are the line itself, stroked, or swept as a square (drawLine). The others:
+  // Soft circle: a round brush with a feathered edge, as an airbrush sprays. Its line is stroked narrower than its
+  // width (SOFT_CORE of it) and blurred by SOFT_BLUR of it, so it is at half strength about SOFT_CORE / 2 of the width
+  // from its middle and fades to nothing by SOFT_REACH of it (which is how far the eraser reaches into it). The blur is
+  // a shadow (softOn): the line is drawn off the canvas and its blurred shadow cast back to where it belongs, in one
+  // pass, so a see-through highlighter stays even and dashes, clouds, shapes and arrow heads all blur alike.
+  var SOFT_CORE = 0.75, SOFT_BLUR = 0.2, SOFT_REACH = 0.9;
+  // Pencil: graphite on paper, a grain that lets the paper show through, rougher at the edge. The grain is a small
+  // tile of speckle in the line's colour (made once a colour), laid on as a pattern fixed to the page, sized to the
+  // line's width and moved and turned by the line's seed (grainOn): the same line always shows the same grain, however
+  // often and wherever it is drawn, and the pieces of a line the eraser cut keep theirs where it was. The core is
+  // stroked PENCIL_CORE of the width in dense grain, over a pass PENCIL_EDGE wide of sparse speckle for the edge.
+  var PENCIL_CORE = 0.92, PENCIL_EDGE = 1.15, GRAIN = 128;
+  // Pen and brush pen: the line is an outline, filled, whose width follows its length (taperPath): a pen's a little
+  // thinner at its start and its end, a brush pen's thin at both with a full belly between, as a brush pen swells.
+  // thin: the width at an end; a, b: how far it takes to reach the full width from the start and to the end (in
+  // widths), and never more than frac of the line's length.
+  var TAPER = { pen: { thin: 0.42, a: 4, b: 4, frac: 0.3 }, brushpen: { thin: 0.08, a: 6, b: 9, frac: 0.45 } };
+  function taperOf(s) { return !s.erase && own(TAPER, s.tip) ? TAPER[s.tip] : null; }
+  // how far a line's ink reaches from its middle (image px): half its width, or more with a soft or a pencil edge
+  function inkHalf(s) {
+    var lw = penPx(s);
+    if (s.erase || s.dim || s.take) return lw / 2;
+    return s.tip === "soft" ? lw * SOFT_REACH : s.tip === "pencil" ? lw * PENCIL_EDGE / 2 : lw / 2;
+  }
+  // a pencil line's seed: its own, or for one without (made by hand), one from where it starts
+  function seedOf(s) {
+    if (typeof s.seed === "number" && isFinite(s.seed)) return Math.abs(Math.round(s.seed));
+    return (Math.round(s.points[0][0] * 7.3 + s.points[0][1] * 13.7) % 997 + 997) % 997;
+  }
+  // A tile of grain GRAIN px square that repeats without a seam, the same every time: col laid on unevenly, its
+  // strength from noise at three sizes (cells of 32, 4 and 1 px: a little unevenness of pressure, the grain, and the
+  // tooth of the paper, which leaves a light speck where it is deepest). The edge's is a sparse scatter of the
+  // strongest of the same noise.
+  var grainTiles = {}, grainPats = new WeakMap();
+  function grainTile(col, edge) {
+    var key = col + (edge ? " edge" : "");
+    if (grainTiles[key]) return grainTiles[key];
+    var t = document.createElement("canvas"); t.width = t.height = GRAIN;
+    var g = t.getContext("2d"); g.fillStyle = col; g.fillRect(0, 0, GRAIN, GRAIN);
+    var im = g.getImageData(0, 0, GRAIN, GRAIN), d = im.data, a = 0x2f6b9e1d, i;
+    var rnd = function () { a = a + 0x6D2B79F5 | 0; var r = Math.imul(a ^ a >>> 15, 1 | a); r = r + Math.imul(r ^ r >>> 7, 61 | r) ^ r; return ((r ^ r >>> 14) >>> 0) / 4294967296; };
+    var layer = function (cell) {
+      var n = GRAIN / cell, v = [], out = new Float32Array(GRAIN * GRAIN), x, y, k;
+      for (k = 0; k < n * n; k++) v.push(rnd());
+      for (y = 0; y < GRAIN; y++) for (x = 0; x < GRAIN; x++) {
+        var ix = Math.floor(x / cell), iy = Math.floor(y / cell), tx = x / cell - ix, ty = y / cell - iy;
+        tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+        var x0 = ix % n, x1 = (ix + 1) % n, y0 = iy % n, y1 = (iy + 1) % n;
+        out[y * GRAIN + x] = (v[y0 * n + x0] * (1 - tx) + v[y0 * n + x1] * tx) * (1 - ty) + (v[y1 * n + x0] * (1 - tx) + v[y1 * n + x1] * tx) * ty;
+      }
+      return out;
+    };
+    var big = layer(32), mid = layer(4), fine = layer(1);
+    for (i = 0; i < GRAIN * GRAIN; i++) {
+      var v = 0.15 * big[i] + 0.35 * mid[i] + 0.5 * fine[i];
+      var al = edge ? Math.max(0, Math.min(1, (v - 0.6) / 0.2)) * 0.6 : (0.35 + 0.6 * Math.max(0, Math.min(1, (v - 0.2) / 0.5))) * (fine[i] < 0.08 ? 0.35 : 1);
+      d[i * 4 + 3] = Math.round(al * 255);
+    }
+    g.putImageData(im, 0, 0);
+    return (grainTiles[key] = t);
+  }
+  // the grain as a pattern for canvas c (a pattern is made once a canvas and colour)
+  function grainPat(c, col, edge) {
+    var per = grainPats.get(c);
+    if (!per) { per = {}; grainPats.set(c, per); }
+    var key = col + (edge ? " edge" : "");
+    return per[key] || (per[key] = c.createPattern(grainTile(col, edge), "repeat"));
+  }
+  // ...laid on for line s: a tile px to an eighth of its width, turned and moved by its seed, fixed to the page
+  function grainOn(p, s, lw) {
+    if (!p || !p.setTransform || typeof DOMMatrix !== "function") return p;
+    var seed = seedOf(s), cell = Math.max(lw / 8, 0.35), turn = (seed % 360) * Math.PI / 180;
+    var co = Math.cos(turn) * cell, si = Math.sin(turn) * cell, span = GRAIN * cell;
+    p.setTransform(new DOMMatrix([co, si, -si, co, (seed % 1009) / 1009 * span, (Math.floor(seed / 1009) % 1013) / 1013 * span]));
+    return p;
+  }
+  // Make what is drawn next on c come out blurred by SOFT_BLUR of lw: shifted right, off the canvas, with its shadow
+  // blurred and cast back exactly where the drawing belongs. A shadow's blur and offset are in canvas pixels, so they are
+  // worked out through c's transform; the shift is enough to take the whole line off (its points' box, and as far as
+  // its drawing reaches past them: a curve's bulge, a cloud's scallops, an arrow head, a zigzag, its width and blur).
+  function softOn(c, s, lw, col) {
+    var m = c.getTransform(), k = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)), p = s.points, i;
+    if (!(k > 0)) return;
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (i = 0; i < p.length; i++) {
+      if (p[i][0] < x0) x0 = p[i][0]; if (p[i][0] > x1) x1 = p[i][0];
+      if (p[i][1] < y0) y0 = p[i][1]; if (p[i][1] > y1) y1 = p[i][1];
+    }
+    var pad = (x1 - x0 + y1 - y0) / 2 + lw * 10 + refMin() / 20, left = Infinity;
+    [[x0 - pad, y0 - pad], [x1 + pad, y0 - pad], [x0 - pad, y1 + pad], [x1 + pad, y1 + pad]].forEach(function (q) { left = Math.min(left, m.a * q[0] + m.c * q[1] + m.e); });
+    var blur = 2 * SOFT_BLUR * lw * k, D = Math.max(0, c.canvas.width - left) + blur * 3 + 16, det = m.a * m.d - m.b * m.c;
+    c.translate(m.d * D / det, -m.b * D / det);       // D canvas px to the right
+    c.shadowOffsetX = -D; c.shadowOffsetY = 0; c.shadowBlur = blur; c.shadowColor = col;
+  }
+  // Set c up to draw line s (lw wide, in col) with its brush, and say how: the width to stroke a path at (w), and how
+  // to stroke the path made (stroke) and fill a head or a dot (fill).
+  function brushOn(c, s, lw, col) {
+    var tip = s.erase ? "" : s.tip;
+    if (tip === "soft") softOn(c, s, lw, col);
+    if (tip === "pencil") {
+      var core = grainOn(grainPat(c, col, false), s, lw), edge = grainOn(grainPat(c, col, true), s, lw);
+      return { w: lw * PENCIL_CORE,
+               stroke: function () { c.strokeStyle = edge; c.lineWidth = lw * PENCIL_EDGE; c.stroke(); c.strokeStyle = core; c.lineWidth = lw * PENCIL_CORE; c.stroke(); },
+               fill: function () { c.fillStyle = core; c.fill(); } };
+    }
+    return { w: tip === "soft" ? lw * SOFT_CORE : lw, stroke: function () { c.stroke(); }, fill: function () { c.fill(); } };
+  }
+  // ---------- a picture of each soft and pencil line, for the screen ----------
+  // A soft line's blur and a pencil line's grain are slow to draw, and the screen is drawn afresh at every step of a
+  // pan or a zoom. So on screen (inkPicsOn, while paintMarkup draws the ink there) each such line is drawn once into a
+  // picture of its own at the screen's scale, and the picture is put on the screen from then on, until the line or the
+  // scale changes. While a zoom goes on (the scale is not the last screen's), no picture is made: one made at up to twice
+  // or half the scale stands in, scaled, or else the line is drawn as it is; once the zoom has stopped (INK_SETTLE ms
+  // later) the screen is drawn again, with pictures made afresh at the scale it stopped at. A line off the screen is
+  // not drawn at all; one too big for a picture (INK_PIC_MAX px) is drawn as it is, as is the line being drawn. The
+  // pictures kept come to INK_BUDGET px at most: to make room the longest unused go first, but never one the screen
+  // being drawn has used, so a line there is drawn as it is when there is no room left for it; and one not used for 30
+  // screens goes anyway.
+  var INK_PIC_MAX = 1.5e6, INK_BUDGET = 1.6e7, INK_SETTLE = 160;
+  var inkPics = new Map(), inkPicPx = 0, inkPicsOn = false, inkPicking = false, inkStaleOk = true, inkSettle = 0, inkFrame = 0;
+  var inkScale = 0, inkZooming = false;
+  // draw the screen again with pictures made afresh, once nothing has asked for it for INK_SETTLE ms
+  function inkSettleSoon() {
+    clearTimeout(inkSettle);
+    inkSettle = setTimeout(function () { inkStaleOk = false; try { render(); } finally { inkStaleOk = true; } }, INK_SETTLE);
+  }
+  // the box (image px) a line's drawing lies in: its points' (a curve's run of points), and as far as its ink, a cloud's
+  // scallops, an arrow head or a zigzag reach past them
+  function inkBox(s, lw) {
+    var p = s.shape === "curve" && s.points.length > 1 ? flatten(s, inkGap(lw)) : s.points, i;
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (i = 0; i < p.length; i++) {
+      if (p[i][0] < x0) x0 = p[i][0]; if (p[i][0] > x1) x1 = p[i][0];
+      if (p[i][1] < y0) y0 = p[i][1]; if (p[i][1] > y1) y1 = p[i][1];
+    }
+    var pad = inkHalf(s) + 2;
+    if (s.dash === "cloud") pad += 1.1 * Math.max(lw * 7, refMin() / 50);
+    if (s.end === "arrow" || s.shape === "arrow") pad += 0.6 * Math.max(lw * 5, refMin() / 45);
+    if (s.dash === "break") pad += breakAmp(lw);
+    return [x0 - pad, y0 - pad, x1 + pad, y1 + pad];
+  }
+  function inkPicDraw(c, s) {
+    if (!inkPicsOn || inkPicking || s.erase || s.shaft || (s.tip !== "soft" && s.tip !== "pencil") || (drag && drag.stroke === s)) return false;
+    var m = c.getTransform(), k = m.a, W = c.canvas.width, H = c.canvas.height;
+    if (m.b || m.c || !(k > 0) || Math.abs(m.d - k) > 1e-9 * k) return false;
+    var p = s.points, a = p[0], b = p[p.length - 1], lw = penPx(s);
+    var sig = [p.length, a[0], a[1], b[0], b[1], lw, refMin(), s.tip, s.dash || "", s.shape || "", !!s.closed, !!s.flat, !!s.straight,
+               s.end || "", s.color, !!s.hi, s.seed].join(" ");
+    var e = inkPics.get(s), r = e && e.sig === sig && e.pts === p ? k / e.k : 0, part = false;
+    // (moved by part of a pixel, as a finger pans: it stands in, a little soft, until the screen is drawn again)
+    if (r === 1) { var px = k * e.ix + m.e, py = k * e.iy + m.f; part = Math.abs(px - Math.round(px)) > 0.02 || Math.abs(py - Math.round(py)) > 0.02; if (part && !inkStaleOk) r = 0; }
+    if (r && r !== 1 && !(inkStaleOk && r >= 0.5 && r <= 2)) r = 0;
+    if (!r && inkZooming && inkStaleOk) { inkSettleSoon(); return false; }      // zooming: as it is, for now
+    if (!r) {
+      // drawn afresh at this scale, if it is on the screen at all and not too big
+      var box = inkBox(s, lw), X0 = Math.floor(k * box[0] + m.e), Y0 = Math.floor(k * box[1] + m.f), X1 = Math.ceil(k * box[2] + m.e), Y1 = Math.ceil(k * box[3] + m.f);
+      if (X1 <= 0 || Y1 <= 0 || X0 >= W || Y0 >= H) return true;
+      var need = (X1 - X0) * (Y1 - Y0);
+      if (need > INK_PIC_MAX || X1 - X0 > 4096 || Y1 - Y0 > 4096) return false;
+      if (e) { inkPics.delete(s); inkPicPx -= e.canvas.width * e.canvas.height; }
+      // room for it: the longest unused go, but none this screen has used
+      var it = inkPics.keys(), key;
+      while (inkPicPx + need > INK_BUDGET && !(key = it.next()).done) {
+        var o = inkPics.get(key.value);
+        if (o.used === inkFrame) break;
+        inkPics.delete(key.value); inkPicPx -= o.canvas.width * o.canvas.height;
+      }
+      if (inkPicPx + need > INK_BUDGET) return false;
+      var pc = e ? e.canvas : document.createElement("canvas");
+      pc.width = X1 - X0; pc.height = Y1 - Y0;
+      var g = pc.getContext("2d");
+      g.setTransform(k, 0, 0, k, m.e - X0, m.f - Y0);
+      inkPicking = true;
+      try { drawLine(g, s); } finally { inkPicking = false; }
+      e = { sig: sig, pts: p, k: k, ix: (X0 - m.e) / k, iy: (Y0 - m.f) / k, canvas: pc };
+      inkPicPx += pc.width * pc.height;
+      r = 1;
+    } else inkPics.delete(s);
+    e.used = inkFrame;
+    inkPics.set(s, e);
+    var x = k * e.ix + m.e, y = k * e.iy + m.f, w = e.canvas.width * r, h = e.canvas.height * r;
+    if (x + w <= 0 || y + h <= 0 || x >= W || y >= H) return true;
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+    if (r === 1) c.drawImage(e.canvas, x, y); else c.drawImage(e.canvas, x, y, w, h);
+    c.restore();
+    if (r !== 1 || part) inkSettleSoon();     // a picture made at another scale stood in: all made afresh once the zoom stops
+    return true;
+  }
+  // What is slow to work out for a line drawn with a pen or a brush pen or as a break line (its run of points, its
+  // outline), kept with the line until anything it is drawn from changes: the line being drawn changes as it goes,
+  // and anything else that changes a line makes a new one.
+  var inkMemo = new WeakMap();
+  function memoOf(s, lw) {
+    var p = s.points, a = p[0], b = p[p.length - 1];
+    var sig = [p.length, a[0], a[1], b[0], b[1], lw, refMin(), s.tip, s.dash || "", s.shape || "", !!s.closed, !!s.flat, !!s.headed].join(" ");
+    var m = inkMemo.get(s);
+    if (!m || m.pts !== p || m.sig !== sig) { m = { pts: p, sig: sig }; inkMemo.set(s, m); }
+    return m;
+  }
+  // The run of points a line is drawn along, a step of about a third of its width apart whatever the zoom (a shape's
+  // outline, a curve's spans, a freehand line smoothed as it is drawn), leaving out points closer than a third of that.
+  function inkGap(lw) { return Math.max(1, lw * 0.35); }
+  function densePts(s, lw) {
+    var gap = inkGap(lw), all = flatten(s, gap), out = [all[0]], i, j;
+    for (i = 1; i < all.length; i++) {
+      var q = out[out.length - 1], d = Math.hypot(all[i][0] - q[0], all[i][1] - q[1]);
+      // (a line kept as its run of points, as a piece the eraser left is, may step further: it is filled in)
+      if (d >= gap * 1.5) { var m = Math.ceil(d / gap); for (j = 1; j < m; j++) out.push([q[0] + (all[i][0] - q[0]) * j / m, q[1] + (all[i][1] - q[1]) * j / m]); out.push(all[i]); }
+      else if (d >= gap / 3) out.push(all[i]);
+      else if (i === all.length - 1 && out.length > 1) out[out.length - 1] = all[i];
+    }
+    return out;
+  }
+  // A pen's or a brush pen's line round the run of points P, as a filled outline (a Path2D), each point as wide as
+  // the brush is that far along: thinner towards an end that tapers (ends: [the start, the end]). It is one outline,
+  // wound one way all round, as the canvas strokes a line: each bend rounded on its outer side and taken through the
+  // bend's point on its inner one, with a round cap at each end. Filled once, a see-through line stays even where the
+  // outline crosses itself. Too short a line is a dot.
+  function taperPath(tip, P, lw, ends) {
+    var T = TAPER[tip], path = new Path2D(), Q = [P[0]], i, n;
+    for (i = 1; i < P.length; i++) if (Math.hypot(P[i][0] - Q[Q.length - 1][0], P[i][1] - Q[Q.length - 1][1]) > 1e-6) Q.push(P[i]);
+    n = Q.length;
+    var L = [0];
+    for (i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]));
+    var len = L[n - 1];
+    if (n < 2 || len < lw * 0.25) { path.arc(Q[0][0], Q[0][1], lw / 2 * (T.thin + (1 - T.thin) * 0.6), 0, Math.PI * 2); return path; }
+    var ta = ends[0] ? Math.min(len * T.frac, lw * T.a) : 0, tb = ends[1] ? Math.min(len * T.frac, lw * T.b) : 0;
+    var ease = function (x) { return x >= 1 ? 1 : Math.sin(Math.max(0, x) * Math.PI / 2); };
+    var R = L.map(function (d) { var f = Math.min(ta ? ease(d / ta) : 1, tb ? ease((len - d) / tb) : 1); return lw / 2 * (T.thin + (1 - T.thin) * f); });
+    var D = [];
+    for (i = 0; i < n - 1; i++) { var dx = Q[i + 1][0] - Q[i][0], dy = Q[i + 1][1] - Q[i][1], dl = Math.hypot(dx, dy); D.push([dx / dl, dy / dl]); }
+    // a bend at point j, from the way in (d) to the way out (e), on side sg (1 the left as drawn, -1 the right): a turn
+    // towards that side is its inner side; a turn away, its outer, rounded (a slight one is cut straight across)
+    var bend = function (j, d, e, sg) {
+      var z = (d[0] * e[1] - d[1] * e[0]) * sg, c0 = Q[j], r = R[j];
+      var tx = -e[1] * sg * r, ty = e[0] * sg * r;
+      if (z > 0) { path.lineTo(c0[0], c0[1]); path.lineTo(c0[0] + tx, c0[1] + ty); return; }
+      if (Math.atan2(Math.abs(z), d[0] * e[0] + d[1] * e[1]) > 0.25) path.arc(c0[0], c0[1], r, Math.atan2(d[0] * sg, -d[1] * sg), Math.atan2(e[0] * sg, -e[1] * sg), true);
+      else path.lineTo(c0[0] + tx, c0[1] + ty);
+    };
+    // the left side forward, a cap round the end, the right side back, a cap round the start
+    path.moveTo(Q[0][0] - D[0][1] * R[0], Q[0][1] + D[0][0] * R[0]);
+    for (i = 0; i < n - 1; i++) {
+      path.lineTo(Q[i + 1][0] - D[i][1] * R[i + 1], Q[i + 1][1] + D[i][0] * R[i + 1]);
+      if (i < n - 2) bend(i + 1, D[i], D[i + 1], 1);
+    }
+    var de = D[n - 2], ae = Math.atan2(de[0], -de[1]);
+    path.arc(Q[n - 1][0], Q[n - 1][1], R[n - 1], ae, ae - Math.PI, true);
+    for (i = n - 2; i >= 0; i--) {
+      path.lineTo(Q[i][0] + D[i][1] * R[i], Q[i][1] - D[i][0] * R[i]);
+      if (i > 0) bend(i, [-D[i][0], -D[i][1]], [-D[i - 1][0], -D[i - 1][1]], 1);
+    }
+    var a0 = Math.atan2(-D[0][0], D[0][1]);
+    path.arc(Q[0][0], Q[0][1], R[0], a0, a0 - Math.PI, true);
+    path.closePath();
+    return path;
+  }
+  // A break line, as CAD draws one: solid but for one zigzag across it at its middle, a sharp turn up, down across the
+  // line and back (the same either way round, so it does not matter which way the line was drawn), two and a half
+  // widths of the line high either side and never under a hundredth of the image's short side, so it reads on a thin line; smaller on a
+  // short line, and none on one too short for it. A closed shape breaks at the middle of its top, a polyline at the
+  // middle of its longest side, anything else half way along. Returns the run of points it is drawn along.
+  function breakOf(s, lw) {
+    var closed = !!(s.shape && s.shape !== "arrow" && (!byPoints(s) || s.closed));
+    return { pts: zigzag(densePts(s, lw), closed, s.breakAt !== undefined ? s.breakAt : breakAt(s), lw), closed: closed };
+  }
+  // how far along line s its zigzag goes (null: half way)
+  function breakAt(s) {
+    var sp = s.points, at = null, k;
+    if (s.shape === "rect" || s.shape === "round" || s.shape === "pill") {
+      var bw = Math.abs(sp[1][0] - sp[0][0]), bh = Math.abs(sp[1][1] - sp[0][1]);
+      at = Math.max(0, bw - 2 * shapeRadius(s, bw, bh)) / 2;          // the outline starts at the top left, going right
+    } else if (s.shape === "ellipse") at = 0;                          // ...an ellipse's at its top
+    else if (s.shape === "poly") {
+      var walked = 0, best = -1;
+      for (k = 0; k < (s.closed ? sp.length : sp.length - 1); k++) {
+        var a = sp[k], b = sp[(k + 1) % sp.length], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (d > best) { best = d; at = walked + d / 2; }
+        walked += d;
+      }
+    }
+    return at;
+  }
+  // how high a break line's zigzag is, either side of the line
+  function breakAmp(lw) { return Math.max(lw * 2.5, refMin() / 100); }
+  // the zigzag put into the run of points P at `at` along it (null: half way), back to its start if closed
+  function zigzag(P, closed, at, lw) {
+    var L = [0], n = P.length, i;
+    if (n < 2) return P;
+    for (i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    var len = L[n - 1], amp = breakAmp(lw), half = amp * 0.75;
+    if (half > len * 0.2) { half = len * 0.2; amp = half / 0.75; }
+    if (!(len > 0) || half < lw * 0.75) return P;
+    if (at === null) at = len / 2;
+    // the point d along the run (round again past its end, if closed)
+    var pAt = function (d) {
+      if (closed) d = ((d % len) + len) % len; else d = Math.max(0, Math.min(len, d));
+      var lo = 0, hi = n - 1;
+      while (hi - lo > 1) { var mid = (lo + hi) >> 1; if (L[mid] <= d) lo = mid; else hi = mid; }
+      var t = L[hi] > L[lo] ? (d - L[lo]) / (L[hi] - L[lo]) : 0;
+      return [P[lo][0] + (P[hi][0] - P[lo][0]) * t, P[lo][1] + (P[hi][1] - P[lo][1]) * t];
+    };
+    if (!closed) at = Math.max(half, Math.min(len - half, at));
+    var A = pAt(at - half), B = pAt(at + half), ux = B[0] - A[0], uy = B[1] - A[1], ul = Math.hypot(ux, uy);
+    if (ul < 1e-6) return P;
+    ux /= ul; uy /= ul;
+    var mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, w = ul / 2;
+    var Z = [[mx - ux * w / 3 + uy * amp, my - uy * w / 3 - ux * amp], [mx + ux * w / 3 - uy * amp, my + uy * w / 3 + ux * amp]];
+    var out = [];
+    if (closed) {
+      // from the zigzag's far end round to its near end, then across it (closed back to the start)
+      var from = ((at + half) % len + len) % len, span = len - 2 * half, idx = [];
+      for (i = 0; i < n - 1; i++) { var e = ((L[i] - from) % len + len) % len; if (e > 0 && e < span) idx.push([e, i]); }
+      idx.sort(function (p, q) { return p[0] - q[0]; });
+      out.push(B);
+      idx.forEach(function (p) { out.push(P[p[1]]); });
+      out.push(A, Z[0], Z[1]);
+      return out;
+    }
+    for (i = 0; i < n && L[i] < at - half; i++) out.push(P[i]);
+    out.push(A, Z[0], Z[1], B);
+    for (i = 0; i < n; i++) if (L[i] > at + half) out.push(P[i]);
+    return out;
+  }
+  // A run of points (closed: back to its first) drawn in line s's brush br: a pen's or a brush pen's as an outline
+  // tapering as ends says, unless dashed or closed (then at its full width, as any line), a square tip swept as a
+  // square brush (as drawLine sweeps one), anything else stroked. A pen's outline is kept in m under key.
+  function strokePts(c, s, br, P, closed, dash, ends, m, key) {
+    var lw = penPx(s);
+    if (P.length < 2 && !taperOf(s)) {
+      // a run that comes to one point: a dot, as a click makes
+      c.beginPath();
+      if (s.tip === "square") c.rect(P[0][0] - lw / 2, P[0][1] - lw / 2, lw, lw); else c.arc(P[0][0], P[0][1], br.w / 2, 0, Math.PI * 2);
+      br.fill(); return;
+    }
+    if (taperOf(s) && !dash && !closed) { c.fill(m[key] || (m[key] = taperPath(s.tip, P, lw, ends))); return; }
+    // (a square tip's run swept as drawLine sweeps any line with it: in the colour and see-through as set up already)
+    if (s.tip === "square" && !closed && !dash) { drawLine(c, { color: s.color, width: s.width, tip: "square", flat: true, points: P }); return; }
+    c.lineWidth = br.w; c.lineCap = s.tip === "square" ? (dash ? "butt" : "square") : "round"; c.lineJoin = s.tip === "square" ? "miter" : "round";
+    if (dash) c.setLineDash(dash);
+    c.beginPath(); c.moveTo(P[0][0], P[0][1]);
+    for (var i = 1; i < P.length; i++) c.lineTo(P[i][0], P[i][1]);
+    if (closed) c.closePath();
+    br.stroke();
+  }
+  // A line the eraser cut through, drawn as the pieces left of it, each a line of its own as the file keeps them
+  // (bakedStrokes): a pen's or a brush pen's, so each piece tapers again from its new ends, and a break line's, so
+  // each piece has its zigzag. (Any other line is drawn whole, its cuts painted out of it by the eraser's strokes.)
+  function drawnApart(s) { return !!(s.left && !s.erase && !s.shape && s.dash !== "cloud" && (taperOf(s) || s.dash === "break")); }
+  // The pieces of a line the eraser cut through, each a line of its own: an arrow head only on the piece that still
+  // ends where the line did, and a pencil line's seed on every piece, so the grain stays where it was. Kept with the
+  // line, whose cuts do not change (a cut makes a new line).
+  var pieceMemo = new WeakMap();
+  function piecesOf(s) {
+    var m = pieceMemo.get(s);
+    if (m && m.left === s.left && m.pts === s.points) return m.pieces;
+    var last = s.points[s.points.length - 1], seed = s.tip === "pencil" ? seedOf(s) : null;
+    var pieces = s.left.map(function (run) {
+      var piece = {}, e = run[run.length - 1];
+      for (var k in s) if (k !== "left" && k !== "end" && k !== "straight" && k !== "closed") piece[k] = s[k];
+      piece.points = run.map(function (q) { return [q[0], q[1]]; }); piece.flat = true;
+      if (s.end && Math.hypot(e[0] - last[0], e[1] - last[1]) < 0.01) piece.end = s.end;
+      if (seed !== null) piece.seed = seed;
+      return piece;
+    });
+    pieceMemo.set(s, { left: s.left, pts: s.points, pieces: pieces });
+    return pieces;
   }
   // A revision cloud, as CAD marks a change: the line drawn as a row of round scallops bulging outwards, of uneven
   // size and shape as if drawn by hand, each about seven widths of the line across (and never smaller than a
@@ -2383,37 +2776,49 @@ body.has-pages #stripGrip { display: block; }
   }
   // A line with an arrow end: the line drawn a little short of its end, and a solid head there, along the way
   // the line last went, growing with the line's width (as an arrow shape's head does). A polyline ends the same way; a
-  // curve's head lies along the way it leaves its last point (where it is unbent), with the shaft inside the head.
+  // curve's head lies along the way it leaves its last point (where it is unbent), with the shaft inside the head. A pen's
+  // or a brush pen's shaft tapers only at its start, its end being under the head; such a line's (or a break line's)
+  // shaft is worked out once and kept (memoOf).
   function drawArrowLine(c, s) {
-    var lw = penPx(s), path = s.points.length > 2 || byPoints(s) ? flatten(s) : s.points, len = 0, i;
-    for (i = 1; i < path.length; i++) len += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
-    var hl = Math.min(len * 0.6, Math.max(lw * 5, refMin() / 45)), B = path[path.length - 1];
-    // the point a head's length back along the line, and the line cut short to under the head
-    var back = function (dist) {
-      var walked = 0;
-      for (var k = path.length - 1; k > 0; k--) {
-        var a = path[k - 1], b = path[k], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        if (walked + d >= dist) { var t = (dist - walked) / d; return { at: [b[0] + (a[0] - b[0]) * t, b[1] + (a[1] - b[1]) * t], keep: k }; }
-        walked += d;
+    var lw = penPx(s), m = taperOf(s) || s.dash === "break" ? memoOf(s, lw) : null;
+    var g = m && m.arrow;
+    if (!g) {
+      var path = s.points.length > 2 || byPoints(s) ? (m ? flatten(s, inkGap(lw)) : flatten(s)) : s.points, len = 0, i;
+      for (i = 1; i < path.length; i++) len += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+      var hl = Math.min(len * 0.6, Math.max(lw * 5, refMin() / 45)), B = path[path.length - 1];
+      // the point a head's length back along the line, and the line cut short to under the head
+      var back = function (dist) {
+        var walked = 0;
+        for (var k = path.length - 1; k > 0; k--) {
+          var a = path[k - 1], b = path[k], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          if (walked + d >= dist) { var t = (dist - walked) / d; return { at: [b[0] + (a[0] - b[0]) * t, b[1] + (a[1] - b[1]) * t], keep: k }; }
+          walked += d;
+        }
+        return { at: path[0], keep: 1 };
+      };
+      var A = back(hl).at, cut = back(hl * 0.7), dx = B[0] - A[0], dy = B[1] - A[1], dl = Math.hypot(dx, dy);
+      if (s.shape === "curve") {
+        var segs = curveSegs(s.points, false), lb = segs[segs.length - 1], tx = lb[3][0] - lb[2][0], ty = lb[3][1] - lb[2][1];
+        if (Math.hypot(tx, ty) > 1e-9) { dx = tx; dy = ty; dl = Math.hypot(tx, ty); }
       }
-      return { at: path[0], keep: 1 };
-    };
-    var A = back(hl).at, cut = back(hl * 0.7), dx = B[0] - A[0], dy = B[1] - A[1], dl = Math.hypot(dx, dy);
-    if (s.shape === "curve") {
-      var segs = curveSegs(s.points, false), lb = segs[segs.length - 1], tx = lb[3][0] - lb[2][0], ty = lb[3][1] - lb[2][1];
-      if (Math.hypot(tx, ty) > 1e-9) { dx = tx; dy = ty; dl = Math.hypot(tx, ty); }
+      var shaft = {}; for (var key in s) shaft[key] = s[key];
+      shaft.end = ""; shaft.flat = true; shaft.points = path.slice(0, cut.keep).concat([cut.at]);
+      shaft.shaft = true;                // (part of a line, drawn with it: not a line of its own to keep a picture of)
+      // (a pen's tapers at its start only; a break line's breaks where the whole line would, if it is on the shaft)
+      if (m) { shaft.headed = true; shaft.breakAt = breakAt(s); }
+      // a curve's shaft is the run of points along it, drawn with the corners and ends a polyline has
+      if (byPoints(s)) { shaft.shape = "poly"; delete shaft.closed; }
+      g = { shaft: shaft, show: shaft.points.length > 1 && len > hl * 0.75, B: B, dx: dx, dy: dy, dl: dl, hl: hl };
+      if (m) m.arrow = g;
     }
-    var shaft = {}; for (var key in s) shaft[key] = s[key];
-    shaft.end = ""; shaft.flat = true; shaft.points = path.slice(0, cut.keep).concat([cut.at]);
-    // a curve's shaft is the run of points along it, drawn with the corners and ends a polyline has
-    if (byPoints(s)) { shaft.shape = "poly"; delete shaft.closed; }
-    if (shaft.points.length > 1 && len > hl * 0.75) drawLine(c, shaft);
-    if (dl < 0.01) return;
-    var ux = dx / dl, uy = dy / dl, hw = hl * 0.5, bx = B[0] - ux * hl, by = B[1] - uy * hl;
+    if (g.show) drawLine(c, g.shaft);
+    if (g.dl < 0.01) return;
+    var ux = g.dx / g.dl, uy = g.dy / g.dl, hw = g.hl * 0.5, bx = g.B[0] - ux * g.hl, by = g.B[1] - uy * g.hl, col = colorDef(s.color, "red").fill;
     c.save();
     if (s.hi) c.globalAlpha = HI_ALPHA;
-    c.fillStyle = colorDef(s.color, "red").fill;
-    c.beginPath(); c.moveTo(B[0], B[1]); c.lineTo(bx - uy * hw, by + ux * hw); c.lineTo(bx + uy * hw, by - ux * hw); c.closePath(); c.fill();
+    c.fillStyle = col;
+    var br = brushOn(c, s, lw, col);
+    c.beginPath(); c.moveTo(g.B[0], g.B[1]); c.lineTo(bx - uy * hw, by + ux * hw); c.lineTo(bx + uy * hw, by - ux * hw); c.closePath(); br.fill();
     c.restore();
   }
   // The shape a square brush leaves along a line. The line is cut into runs, each as far as it keeps going the same
@@ -2461,39 +2866,58 @@ body.has-pages #stripGrip { display: block; }
     P.closePath();
   }
   function drawLine(c, s) {
+    if (inkPicDraw(c, s)) return;           // a soft or a pencil line on screen: its picture (inkPicDraw)
+    if (drawnApart(s)) { piecesOf(s).forEach(function (p) { drawLine(c, p); }); return; }
     if (s.end === "arrow" && (!s.shape || (byPoints(s) && !s.closed)) && s.points.length > 1 && !s.erase) { drawArrowLine(c, s); return; }
     var col = colorDef(s.color, "red").fill, pts = s.points, lw = penPx(s), dash = dashOf(s, lw);
     c.save();
     if (s.hi) c.globalAlpha = HI_ALPHA;      // a highlighter stroke lets the image show through, evenly along its length
     c.strokeStyle = c.fillStyle = col;
+    // the brush: the width a path is stroked at, how it is stroked and filled (and for a soft one, the blur set up)
+    var br = brushOn(c, s, lw, col), taper = !!taperOf(s) && !dash && s.dash !== "cloud";
     if (s.dash === "cloud" && pts.length > 1 && s.shape !== "arrow") {
-      c.lineWidth = lw; c.lineCap = "round"; c.lineJoin = "round";
-      if (cloudPath(c, s, lw)) { c.stroke(); c.restore(); return; }
+      c.lineWidth = br.w; c.lineCap = "round"; c.lineJoin = "round";
+      if (cloudPath(c, s, lw)) { br.stroke(); c.restore(); return; }
     }
     if (s.shape === "arrow" && pts.length === 2) {
       // an arrow: the shaft in the line's style, a solid head at its point, the head growing with the line
       var A = pts[0], B = pts[1], adx = B[0] - A[0], ady = B[1] - A[1], alen = Math.hypot(adx, ady);
       if (alen > 0.5) {
         var hl = Math.min(alen, Math.max(lw * 5, refMin() / 45)), hw = hl * 0.5, ux = adx / alen, uy = ady / alen, bx = B[0] - ux * hl, by = B[1] - uy * hl;
-        c.lineWidth = lw; c.lineCap = s.tip === "square" ? "butt" : "round"; c.lineJoin = "round";
-        if (dash) c.setLineDash(dash);
-        c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(bx + ux * hl * 0.3, by + uy * hl * 0.3); c.stroke();
+        if (taper || s.dash === "break") {
+          // a pen's shaft tapering at its start (its end is under the head), or a break line's with its zigzag
+          var am = memoOf(s, lw);
+          if (!am.shaft) { am.shaft = flatten({ points: [A, [bx + ux * hl * 0.3, by + uy * hl * 0.3]] }, inkGap(lw)); if (s.dash === "break") am.shaft = zigzag(am.shaft, false, null, lw); }
+          strokePts(c, s, br, am.shaft, false, dash, [true, false], am, "shaftPath");
+        } else {
+          c.lineWidth = br.w; c.lineCap = s.tip === "square" ? "butt" : "round"; c.lineJoin = "round";
+          if (dash) c.setLineDash(dash);
+          c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(bx + ux * hl * 0.3, by + uy * hl * 0.3); br.stroke();
+        }
         c.setLineDash([]);
-        c.beginPath(); c.moveTo(B[0], B[1]); c.lineTo(bx - uy * hw, by + ux * hw); c.lineTo(bx + uy * hw, by - ux * hw); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(B[0], B[1]); c.lineTo(bx - uy * hw, by + ux * hw); c.lineTo(bx + uy * hw, by - ux * hw); c.closePath(); br.fill();
         c.restore(); return;
       }
+    }
+    if ((s.dash === "break" && pts.length > 1) || (taper && (!s.shape || (byPoints(s) && !s.closed)))) {
+      // a break line, with its zigzag; a pen's or a brush pen's open line, tapering at its ends (at full width, a closed
+      // one, a dashed one and a cloud, drawn below as any line)
+      var lm = memoOf(s, lw);
+      if (!lm.run) lm.run = s.dash === "break" ? breakOf(s, lw) : { pts: densePts(s, lw), closed: false };
+      strokePts(c, s, br, lm.run.pts, lm.run.closed, dash, [true, !s.headed], lm, "path");
+      c.restore(); return;
     }
     if (byPoints(s) && pts.length > 1) {
       // a curve or a polyline, in the line's style: sharp corners with the square tip (and square ends, but for a dash
       // or a dot, whose pattern is made for ends cut off at the point), rounded with the round one
-      c.lineWidth = lw; c.lineJoin = s.tip === "square" ? "miter" : "round"; c.lineCap = s.tip === "square" ? (dash ? "butt" : "square") : "round";
+      c.lineWidth = br.w; c.lineJoin = s.tip === "square" ? "miter" : "round"; c.lineCap = s.tip === "square" ? (dash ? "butt" : "square") : "round";
       if (dash) c.setLineDash(dash);
-      c.beginPath(); tracePath(c, s); c.stroke(); c.restore(); return;
+      c.beginPath(); tracePath(c, s); br.stroke(); c.restore(); return;
     }
     if (s.shape && s.shape !== "arrow" && pts.length === 2) {
       // a shape, in the line's style: sharp corners with the square tip, rounded with the round one
       var a0 = pts[0], b0 = pts[1], rx0 = Math.min(a0[0], b0[0]), ry0 = Math.min(a0[1], b0[1]), rw = Math.abs(b0[0] - a0[0]), rh = Math.abs(b0[1] - a0[1]);
-      c.lineWidth = lw; c.lineJoin = s.tip === "square" ? "miter" : "round"; c.lineCap = s.tip === "square" ? "butt" : "round";
+      c.lineWidth = br.w; c.lineJoin = s.tip === "square" ? "miter" : "round"; c.lineCap = s.tip === "square" ? "butt" : "round";
       if (dash) c.setLineDash(dash);
       c.beginPath();
       if (s.shape === "rect") c.rect(rx0, ry0, rw, rh);
@@ -2502,7 +2926,7 @@ body.has-pages #stripGrip { display: block; }
         if (c.roundRect) c.roundRect(rx0, ry0, rw, rh, rr); else c.rect(rx0, ry0, rw, rh);
       }
       else c.ellipse(rx0 + rw / 2, ry0 + rh / 2, rw / 2, rh / 2, 0, -Math.PI / 2, Math.PI * 1.5);
-      c.stroke(); c.restore(); return;
+      br.stroke(); c.restore(); return;
     }
     if (s.tip === "square" && dash && pts.length > 1) {
       // a square tip in a line style: the line stroked with square ends, in dashes and dots of its width
@@ -2518,9 +2942,9 @@ body.has-pages #stripGrip { display: block; }
       // The shape is filled once, so a see-through line stays even where it crosses itself (see squarePath).
       c.fill(squarePath(s, lw)); c.restore(); return;
     }
-    c.lineWidth = lw; c.lineCap = "round"; c.lineJoin = "round";
+    c.lineWidth = br.w; c.lineCap = "round"; c.lineJoin = "round";
     if (dash) c.setLineDash(dash);
-    if (pts.length === 1) { c.beginPath(); c.arc(pts[0][0], pts[0][1], lw / 2, 0, Math.PI * 2); c.fill(); c.restore(); return; }
+    if (pts.length === 1) { c.beginPath(); c.arc(pts[0][0], pts[0][1], br.w / 2, 0, Math.PI * 2); br.fill(); c.restore(); return; }
     c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
     if (pts.length === 2) c.lineTo(pts[1][0], pts[1][1]);
     else {
@@ -2530,7 +2954,7 @@ body.has-pages #stripGrip { display: block; }
       }
       var last = pts[pts.length - 1]; c.lineTo(last[0], last[1]);
     }
-    c.stroke(); c.restore();
+    br.stroke(); c.restore();
   }
 
   function drawNote(c, n, L) {
@@ -3127,6 +3551,8 @@ body.has-pages #stripGrip { display: block; }
   function paintMarkup(c, editsOnly) {
     var m = sortMarkup();
     paintUnder(c, m, editsOnly);
+    inkPicsOn = c === ctx;      // on screen, a soft or a pencil line is put on as a picture of it (inkPicDraw)
+    if (inkPicsOn) { inkFrame++; var sc = c.getTransform().a; inkZooming = sc !== inkScale; inkScale = sc; }
     if (!m.erased) m.ink.forEach(function (s) { drawStroke(c, s); });
     else {
       var L = c === ctx ? (inkLayer = inkLayer || document.createElement("canvas")) : document.createElement("canvas");
@@ -3137,6 +3563,9 @@ body.has-pages #stripGrip { display: block; }
       paintInk(lc, m.ink);
       c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(L, 0, 0); c.restore();
     }
+    inkPicsOn = false;
+    // pictures of lines not on the screen for a while (or no longer lines at all) are let go
+    if (c === ctx && inkFrame % 30 === 0) inkPics.forEach(function (e, k) { if (e.used < inkFrame - 30) { inkPics.delete(k); inkPicPx -= e.canvas.width * e.canvas.height; } });
     paintAbove(c, m);
   }
   // the markup sorted for painting: the ink (with the eraser's passes among it), dimensions and take-offs
@@ -5070,8 +5499,9 @@ body.has-pages #stripGrip { display: block; }
       // tool drew them. A curve or a polyline is clicked out instead (see takeDown); a drag that gets here with one
       // set (the left button with Notes on) draws freehand.
       var f = own(SKETCH_NAMES, state.pen.form) ? "free" : state.pen.form;
-      var s = { color: state.pen.color, width: state.pen.width, hi: state.pen.hi, tip: state.pen.tip, points: [[p.x, p.y]], straight: o.shift || f === "line" };
-      if (state.pen.dash) s.dash = state.pen.dash;
+      var s = { color: state.pen.color, width: state.pen.width, hi: state.pen.hi, tip: tipOk(state.pen.tip), points: [[p.x, p.y]], straight: o.shift || f === "line" };
+      if (dashOk(state.pen.dash)) s.dash = state.pen.dash;
+      if (s.tip === "pencil") s.seed = newSeed();
       if (f !== "free" && f !== "line") s.shape = f;
       else if (state.pen.end === "arrow") s.end = "arrow";
       state.strokes.push(s);
@@ -5751,8 +6181,9 @@ body.has-pages #stripGrip { display: block; }
   function sketchFinish(t, pts, o) {
     var what = takeName(t.kind);
     if (pts.length < 2) return takeDrop(o.forced ? what + " dropped: it needs two points or more." : "A " + what.toLowerCase() + " needs two points or more: nothing added.");
-    var s = { color: state.pen.color, width: state.pen.width, hi: state.pen.hi, tip: state.pen.tip, shape: t.kind, points: pts.map(function (q) { return [q[0], q[1]]; }), at: Date.now() };
-    if (state.pen.dash) s.dash = state.pen.dash;
+    var s = { color: state.pen.color, width: state.pen.width, hi: state.pen.hi, tip: tipOk(state.pen.tip), shape: t.kind, points: pts.map(function (q) { return [q[0], q[1]]; }), at: Date.now() };
+    if (dashOk(state.pen.dash)) s.dash = state.pen.dash;
+    if (s.tip === "pencil") s.seed = t.seed != null ? t.seed : newSeed();
     if (o.close && pts.length > 2) s.closed = true;
     else if (state.pen.end === "arrow") s.end = "arrow";
     taking = null; takeBar();
@@ -5860,8 +6291,10 @@ body.has-pages #stripGrip { display: block; }
   function drawSketch(c, t, u) {
     var hov = t.hover ? t.hover.pt : null, pts = t.pts, all = hov && !t.near ? pts.concat([hov]) : pts;
     if (all.length) {
-      var look = { color: state.pen.color, width: state.pen.width, hi: state.pen.hi, tip: state.pen.tip, shape: t.kind, points: all };
-      if (state.pen.dash) look.dash = state.pen.dash;
+      var look = { color: state.pen.color, width: state.pen.width, hi: state.pen.hi, tip: tipOk(state.pen.tip), shape: t.kind, points: all };
+      if (dashOk(state.pen.dash)) look.dash = state.pen.dash;
+      // (a pencil's grain as it will be when finished: the seed it will have, picked now)
+      if (look.tip === "pencil") look.seed = t.seed != null ? t.seed : (t.seed = newSeed());
       if (t.near) look.closed = true; else if (state.pen.end === "arrow") look.end = "arrow";
       drawLine(c, look);
     }
@@ -6630,7 +7063,7 @@ body.has-pages #stripGrip { display: block; }
     for (var i = state.strokes.length - 1; i >= 0; i--) {
       var st = state.strokes[i];
       if (st.erase) continue;
-      var runs = st.take ? takeRuns(st) : st.left || [flatten(st)], reach = penPx(st) / 2 + 6 / view.s;
+      var runs = st.take ? takeRuns(st) : st.left || [flatten(st)], reach = inkHalf(st) + 6 / view.s;
       for (var r = 0; r < runs.length; r++) {
         var flat = runs[r];
         if (flat.length === 1) { if (Math.hypot(q[0] - flat[0][0], q[1] - flat[0][1]) <= reach) return i; continue; }
@@ -10411,14 +10844,7 @@ body.has-pages #stripGrip { display: block; }
     strokes.forEach(function (s) {
       if (s.erase) { if (rubsOut(s, out)) out.push(s); return; }
       if (!s.left || s.dim || s.take || s.shape || s.dash === "cloud") { out.push(s); return; }
-      var last = s.points[s.points.length - 1];
-      s.left.forEach(function (run) {
-        var piece = {}, e = run[run.length - 1];
-        for (var k in s) if (k !== "left" && k !== "end" && k !== "straight" && k !== "closed") piece[k] = s[k];
-        piece.points = run.map(function (q) { return [q[0], q[1]]; }); piece.flat = true;
-        if (s.end && Math.hypot(e[0] - last[0], e[1] - last[1]) < 0.01) piece.end = s.end;
-        out.push(piece);
-      });
+      piecesOf(s).forEach(function (piece) { out.push(piece); });
     });
     return out;
   }
@@ -10436,7 +10862,7 @@ body.has-pages #stripGrip { display: block; }
     path.forEach(function (q) { var key = Math.floor(q[0] / size) + "," + Math.floor(q[1] / size); if (!grid.has(key)) grid.set(key, []); grid.get(key).push(q); });
     return before.some(function (s) {
       if (s.erase || s.dim || s.take) return false;
-      var lw = penPx(s), wide = !!(s.shape || s.dash === "cloud" || s.end), reach = r + lw / 2 + gap / 2 + 1;
+      var lw = penPx(s), wide = !!(s.shape || s.dash === "cloud" || s.dash === "break" || s.end), reach = r + inkHalf(s) + gap / 2 + 1;
       var pad = reach + (wide ? Math.max(lw * 8, refMin() / 20) : 0), pts = flatten(s), j, near = false;
       for (j = 0; j < pts.length && !near; j++) near = pts[j][0] >= x0 - pad && pts[j][0] <= x1 + pad && pts[j][1] >= y0 - pad && pts[j][1] <= y1 + pad;
       if (!near || wide) return near;
@@ -10793,7 +11219,8 @@ body.has-pages #stripGrip { display: block; }
       obj(s);
       var o = { points: run(s.points, 1) };
       if (has(s, "erase")) o.erase = bool(s.erase);
-      if (has(s, "tip")) o.tip = oneOf(s.tip, ["round", "square"]);
+      // an eraser's tip is round or square; a line's any brush there is (TIPS)
+      if (has(s, "tip")) o.tip = oneOf(s.tip, o.erase ? ["round", "square"] : TIPS);
       if (o.erase) { o.r = num(s.r, 0, C); return o; }
       if (has(s, "dim")) o.dim = bool(s.dim);
       if (has(s, "take")) { o.take = oneOf(s.take, ["area", "len", "count"]); o.g = str(s.g, 12); if (!/^g\d{1,9}$/.test(o.g)) bad(); }
@@ -10802,7 +11229,9 @@ body.has-pages #stripGrip { display: block; }
       if (has(s, "color")) o.color = color(s.color);
       if (has(s, "width")) o.width = num(s.width, 0, 1000);
       flags(s, o, ["hi", "straight", "flat", "closed"]);
-      if (has(s, "dash")) o.dash = s.dash === "" || s.dash === "cloud" || own(DASHES, s.dash) ? s.dash : bad();
+      if (has(s, "dash")) o.dash = oneOf(s.dash, DASHES);
+      // the number a pencil line's grain comes from (any line may carry it: it is copied to the pieces of a cut)
+      if (has(s, "seed")) o.seed = int(s.seed, 0, 2147483647);
       if (has(s, "end")) o.end = oneOf(s.end, ["", "arrow"]);
       if (has(s, "shape")) o.shape = oneOf(s.shape, SHAPE_KINDS);
       // a curve or a polyline goes through two points or more, and one closed on its first point through three or more
@@ -11420,7 +11849,7 @@ body.has-pages #stripGrip { display: block; }
       o = o && typeof o === "object" ? o : {};
       var dflt = INKS[kind].def, sl = Array.isArray(o.slots) ? o.slots : [];
       return fitInk({ color: validColor(o.color, dflt.color), width: num(o.width, PEN_MIN, PEN_MAX, dflt.width),
-               tip: own(BRUSHES, o.tip) ? o.tip : "round", dash: own(LINES, o.dash) ? o.dash : "", end: o.end === "arrow" ? "arrow" : "",
+               tip: tipOk(o.tip), dash: dashOk(o.dash), end: o.end === "arrow" ? "arrow" : "",
                form: own(FORMS, o.form) ? o.form : dflt.form, formSlot: FORM_SLOT.indexOf(o.formSlot) >= 0 ? o.formSlot : dflt.formSlot,
                lineSlot: LINE_SLOT.indexOf(o.lineSlot) >= 0 ? o.lineSlot : dflt.lineSlot,
                slots: [validColor(sl[0], dflt.slots[0]), validColor(sl[1], dflt.slots[1])], fold: o.fold === true }, kind);
