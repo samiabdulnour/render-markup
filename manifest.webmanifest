@@ -1,8 +1,8 @@
 {
   "id": "render-markup",
-  "name": "Render Markup",
-  "short_name": "Markup",
-  "description": "Mark up architectural renders and PDFs with pill callouts, leader lines, sketches and dimensions. Images and PDFs never leave your computer.",
+  "name": "Drawing Editor",
+  "short_name": "Drawing",
+  "description": "Mark up, measure and edit PDF drawings. By Site Analyst.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

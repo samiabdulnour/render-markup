@@ -1,6 +1,8 @@
-<h1><picture><source media="(prefers-color-scheme: dark)" srcset="brand/logo-white.svg"><img src="brand/logo.svg" alt="Render Markup" height="44"></picture></h1>
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="brand/logo-white.svg"><img src="brand/logo.svg" alt="Drawing Editor" height="51"></picture></h1>
 
-A small browser tool for marking up architectural renders and PDFs: clean pill callouts with leader lines, freehand and straight-line sketching, dimensions that give real lengths, and export to PNG, JPG or PDF, at full quality or as a smaller file.
+Mark up, measure and edit PDF drawings. By [Site Analyst](https://site-analyst.com).
+
+Drawing Editor is a small browser tool for marking up architectural renders and PDFs: clean pill callouts with leader lines, freehand and straight-line sketching, dimensions that give real lengths, and export to PNG, JPG or PDF, at full quality or as a smaller file.
 
 **Use it:** https://samiabdulnour.github.io/render-markup/
 
@@ -80,18 +82,18 @@ Kept too: what every title block says (the project, client, status, date, who dr
   A PDF that cannot be edited, such as an encrypted one, is saved as pictures of its pages instead, and a message says so. Save image (Save this page as an image on a PDF) in the right-click menu saves a PNG straight away.
 - **Copy to clipboard:** in the right-click menu, or Ctrl/Cmd+C, puts the full-resolution marked-up image on the clipboard, ready to paste into a chat, an email or a document.
 
-## Open PDFs with Render Markup
+## Open PDFs with Drawing Editor
 
-Installed as an app, Render Markup can be the app your computer opens PDFs and pictures with.
+Installed as an app, Drawing Editor can be the app your computer opens PDFs and pictures with.
 
 - **Install** it from Chrome or Edge: the install icon at the right of the address bar, or **Install app** in Options when it shows there. It then has a window and an icon of its own, and works with no connection (PDFs too, and saving a picture as a PDF, once a PDF has been opened online).
-- **Windows:** right-click a PDF › Open with › Choose another app › Render Markup, and Always.
-- **macOS:** select a PDF › Get Info (Cmd+I) › Open with › Render Markup › Change All.
-- **ChromeOS and Linux:** Render Markup is under Open with for PDFs and PNG, JPG and WebP pictures.
-- **Android:** install it from Chrome, then Share a PDF or a picture to Render Markup.
+- **Windows:** right-click a PDF › Open with › Choose another app › Drawing Editor, and Always.
+- **macOS:** select a PDF › Get Info (Cmd+I) › Open with › Drawing Editor › Change All.
+- **ChromeOS and Linux:** Drawing Editor is under Open with for PDFs and PNG, JPG and WebP pictures.
+- **Android:** install it from Chrome, then Share a PDF or a picture to Drawing Editor.
 - **iPhone, iPad, Safari and Firefox** cannot hand a file to a web app: use **Open file**.
 
-The first time, the browser asks whether Render Markup may open that kind of file. Files open in a new window, so work in another is never replaced; on Android, where the app has one window, a share asks before it replaces markup. Several opened at once become one document, as with Open. A PDF opened this way on a computer is the one **Save** writes back into, as one picked with Open is; until you Save, the copy on your computer is not changed. A file shared on Android is only read: Export saves a new one. When the app moves to its own domain, it has to be installed again from there.
+The first time, the browser asks whether Drawing Editor may open that kind of file. Files open in a new window, so work in another is never replaced; on Android, where the app has one window, a share asks before it replaces markup. Several opened at once become one document, as with Open. A PDF opened this way on a computer is the one **Save** writes back into, as one picked with Open is; until you Save, the copy on your computer is not changed. A file shared on Android is only read: Export saves a new one. When the app moves to its own domain, it has to be installed again from there.
 
 ## Shortcuts
 
@@ -143,7 +145,7 @@ The first time, the browser asks whether Render Markup may open that kind of fil
 
 ## Look
 
-The logo is in `brand/`: the original (`logo.png`), and traced from it as vectors in black (`logo.svg`) and white (`logo-white.svg`). In the app it is drawn in the text colour, so it follows the theme. The app icon (`icons/`) is the favicon's mark, a pill with its leader and red dot, in ink on a pale lemon tile, so it reads on a light or a dark taskbar.
+The wordmark is in `brand/`, as vectors in black (`logo.svg`) and white (`logo-white.svg`) and as a picture (`logo.png`). It is set in [Golos Text](https://github.com/googlefonts/golos-text) (SIL Open Font License) and turned into outlines, with its capitals barely taller than the small letters and drawn wide. In the app it is drawn in the text colour, so it follows the theme. The app icon (`icons/`) is the favicon's mark, a pill with its leader and red dot, in ink on a pale lemon tile, so it reads on a light or a dark taskbar.
 
 
 The interface follows Loriini's: a light grey surround with the settings on white cards, a one-pixel edge, flat, with 8 px corners on controls and 12 px on cards. What is chosen or switched on is pale lemon with ink words, and Export is the one lemon button. The type is set like Site Analyst's: Arial at one weight, never bold, and at one size, 14px, for every word of the interface, with the labels, buttons and panel headings in capitals spaced a little apart. Only the drop placeholder has its own: a 30px headline, an 18px Open file button and 12px notes. Every word is black, hints and labels too (a button that cannot be used is the same black, faded). The note shapes, and the choices in the panels (tip, eraser shape, orientation (a note reading across, or upwards), filled or outline, dot or arrow end, layer order, turning a picture, its outline), are pictograms only, named in their tooltips, like the colours. The typefaces for notes are chosen separately under All notes. Colours are picked from plain solid circles (their names show as tooltips), the chosen one ringed. It has no dark version: it looks the same on a system set to dark. Sliders have their name and value on one line, the value at the right, over a thin track inked up to a round knob in the switch's colours; a click leaves no box round them.
