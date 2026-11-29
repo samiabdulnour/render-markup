@@ -1047,6 +1047,8 @@ body.has-pages #stripGrip { display: block; }
       <label for="font">Typeface
         <select id="font">
           <option value="arimo">Arimo</option>
+          <option value="arial">Arial</option>
+          <option value="verdana">Verdana</option>
           <option value="opensans">Open Sans</option>
           <option value="condensed">IBM Plex Sans Condensed</option>
           <option value="roboto">Roboto</option>
@@ -1198,19 +1200,23 @@ body.has-pages #stripGrip { display: block; }
 <script>
 (function () {
   "use strict";
-  // The typefaces notes, texts and lengths can be set in: open fonts only (SIL Open Font License, or Apache for
-  // Arimo), each from Google Fonts, so every computer sets the words alike. Arimo, with Arial's widths, first and by
-  // default. Bold and the case of the notes are switches of their own.
+  // The typefaces notes, texts and lengths can be set in: open fonts (SIL Open Font License, or Apache for Arimo),
+  // served with the page so every computer sets the words alike. Arimo, with Arial's widths, first and by default.
+  // Arial and Verdana are the computer's own (Windows and Mac have them; they are not ours to serve). Where a
+  // computer has no Arial, Arimo stands in with the same widths, so the words take the same room; where it has no
+  // Verdana, Open Sans, the open face nearest it. Bold and the case of the notes are switches of their own.
   var FONTS = {
     arimo:     { family: '"Arimo", sans-serif' },
+    arial:     { family: 'Arial, "Arimo", sans-serif' },
+    verdana:   { family: 'Verdana, "Open Sans", sans-serif' },
     opensans:  { family: '"Open Sans", sans-serif' },
     condensed: { family: '"IBM Plex Sans Condensed", sans-serif' },
     roboto:    { family: '"Roboto", sans-serif' },
     mono:      { family: '"IBM Plex Mono", monospace' }
   };
   // the typefaces offered before, each as the open face nearest it now (and whether it was the bold)
-  var OLD_FONTS = { arial: ["arimo", false], narrow: ["condensed", false], verdana: ["opensans", false], menlo: ["mono", false], isocpeur: ["condensed", false],
-                    arialBold: ["arimo", true], cond: ["condensed", false], condBold: ["condensed", true], mono: ["mono", false],
+  var OLD_FONTS = { narrow: ["condensed", false], menlo: ["mono", false], isocpeur: ["condensed", false],
+                    arialBold: ["arial", true], cond: ["condensed", false], condBold: ["condensed", true], mono: ["mono", false],
                     monoBold: ["mono", true], hand: ["arimo", false], times: ["opensans", false] };
   var COLORS = {
     black: { name: "Black", fill: "#111214", ink: "#ffffff", halo: "rgba(255,255,255,0.45)" },
@@ -2228,9 +2234,11 @@ body.has-pages #stripGrip { display: block; }
   // leader or the dot, so rubbing out a sketch drawn around a dot does not take the note with it.
   function eraseNotesAlong(a, b) {
     var r = eraserR(), steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (r / 2)));
-    var square = eraserSquare();
+    var square = eraserSquare(), lays = drag && drag.part === "erase" ? (drag.lays = drag.lays || new WeakMap()) : null;
     var keep = state.notes.filter(function (n) {
-      var L = layout(n, ctx);
+      // a note's words do not change while the eraser rubs, so each is measured once a pass, not on every move
+      var L = lays && lays.get(n);
+      if (!L) { L = layout(n, ctx); if (lays) lays.set(n, L); }
       for (var i = 0; i <= steps; i++) {
         var l = toLocal(n, L, a[0] + (b[0] - a[0]) * i / steps, a[1] + (b[1] - a[1]) * i / steps);
         if (square ? outside(L, l.x, l.y, r) <= 0 : outside(L, l.x, l.y) <= r) return false;
@@ -2256,15 +2264,24 @@ body.has-pages #stripGrip { display: block; }
   // A dimension goes whole. Returns true if the eraser touched any ink at all.
   function eraseAlong(a, b) {
     var r = eraserR(), touched = false, changed = false, out = [], dist = eraserSquare() ? boxDistToSeg : distToSeg;
+    var boxes = drag && drag.part === "erase" ? (drag.boxes = drag.boxes || new WeakMap()) : null;
     state.strokes.forEach(function (s) {
       if (s.erase) { out.push(s); return; }
       // (a curve can bulge out past its points, so it is looked for round the run of points it is drawn along)
-      var lw = penPx(s), reach = r + lw / 2, inner = r - lw / 2, pts = byPoints(s) ? flatten(s) : s.points, i;
-      var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-      for (i = 0; i < pts.length; i++) {
-        if (pts[i][0] < x0) x0 = pts[i][0]; if (pts[i][0] > x1) x1 = pts[i][0];
-        if (pts[i][1] < y0) y0 = pts[i][1]; if (pts[i][1] > y1) y1 = pts[i][1];
+      var lw = penPx(s), reach = r + lw / 2, inner = r - lw / 2, i;
+      // the box round its points; a line is never changed in place while the eraser rubs, so it is worked out once
+      // a pass for each line, not on every move
+      var bx = boxes && boxes.get(s);
+      if (!bx || bx.s !== view.s) {
+        var pts = byPoints(s) ? flatten(s) : s.points;
+        bx = { s: view.s, x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+        for (i = 0; i < pts.length; i++) {
+          if (pts[i][0] < bx.x0) bx.x0 = pts[i][0]; if (pts[i][0] > bx.x1) bx.x1 = pts[i][0];
+          if (pts[i][1] < bx.y0) bx.y0 = pts[i][1]; if (pts[i][1] > bx.y1) bx.y1 = pts[i][1];
+        }
+        if (boxes) boxes.set(s, bx);
       }
+      var x0 = bx.x0, y0 = bx.y0, x1 = bx.x1, y1 = bx.y1;
       if (x1 < Math.min(a[0], b[0]) - reach || x0 > Math.max(a[0], b[0]) + reach ||
           y1 < Math.min(a[1], b[1]) - reach || y0 > Math.max(a[1], b[1]) + reach) { out.push(s); return; }
       if (s.dim || s.take) {
@@ -2399,6 +2416,50 @@ body.has-pages #stripGrip { display: block; }
     c.beginPath(); c.moveTo(B[0], B[1]); c.lineTo(bx - uy * hw, by + ux * hw); c.lineTo(bx + uy * hw, by - ux * hw); c.closePath(); c.fill();
     c.restore();
   }
+  // The shape a square brush leaves along a line. The line is cut into runs, each as far as it keeps going the same
+  // way across and the same way down; along such a run the swept square is one outline: one side traced by the
+  // square's corner ahead and to one side, the other by the corner behind and to the other, and the square itself
+  // at each end. The runs, all wound the same way, are filled together, so where they overlap they add up to one
+  // shape. A few outlines, rather than a piece for every step of the line, keep a long line quick to draw; and the
+  // shape is kept with the line (until the line, its width or the zoom changes), so a page full of them draws fast.
+  var squareKept = typeof WeakMap === "function" ? new WeakMap() : null;
+  function squarePath(s, lw) {
+    var pts = s.points, path = pts.length > 2 ? flatten(s) : pts, h = lw / 2;
+    var key = lw + " " + (pts.length > 2 ? view.s : 0) + " " + pts.length + " " + pts[0] + " " + pts[pts.length - 1];
+    var kept = squareKept && squareKept.get(s);
+    if (kept && kept.key === key) return kept.path;
+    var P = new Path2D(), i = 0;
+    if (path.length === 1) P.rect(path[0][0] - h, path[0][1] - h, lw, lw);
+    while (i < path.length - 1) {
+      var sx = 0, sy = 0, j = i;
+      while (j < path.length - 1) {
+        var dx = path[j + 1][0] - path[j][0], dy = path[j + 1][1] - path[j][1];
+        var nx = dx > 0 ? 1 : dx < 0 ? -1 : 0, ny = dy > 0 ? 1 : dy < 0 ? -1 : 0;
+        if ((nx && sx && nx !== sx) || (ny && sy && ny !== sy)) break;
+        if (nx) sx = nx;
+        if (ny) sy = ny;
+        j++;
+      }
+      sweepRun(P, path, i, j, sx || 1, sy || 1, h);
+      i = j;
+    }
+    if (squareKept) squareKept.set(s, { key: key, path: P });
+    return P;
+  }
+  // the square swept from point a to point b of a path going the way (sx, sy), as one outline wound clockwise
+  function sweepRun(P, path, a, b, sx, sy, h) {
+    var v = [], k;
+    v.push([path[a][0] - sx * h, path[a][1] - sy * h]);                              // the corner behind
+    for (k = a; k <= b; k++) v.push([path[k][0] + sx * h, path[k][1] - sy * h]);     // one side
+    v.push([path[b][0] + sx * h, path[b][1] + sy * h]);                              // the corner ahead
+    for (k = b; k >= a; k--) v.push([path[k][0] - sx * h, path[k][1] + sy * h]);     // the other side
+    var area = 0;
+    for (k = 0; k < v.length; k++) { var p0 = v[k], p1 = v[(k + 1) % v.length]; area += p0[0] * p1[1] - p1[0] * p0[1]; }
+    if (area < 0) v.reverse();
+    P.moveTo(v[0][0], v[0][1]);
+    for (k = 1; k < v.length; k++) P.lineTo(v[k][0], v[k][1]);
+    P.closePath();
+  }
   function drawLine(c, s) {
     if (s.end === "arrow" && (!s.shape || (byPoints(s) && !s.closed)) && s.points.length > 1 && !s.erase) { drawArrowLine(c, s); return; }
     var col = colorDef(s.color, "red").fill, pts = s.points, lw = penPx(s), dash = dashOf(s, lw);
@@ -2454,21 +2515,8 @@ body.has-pages #stripGrip { display: block; }
     if (s.tip === "square") {
       // A square tip is a square brush: an upright square swept along the line, as in a paint program. Ends and
       // single clicks are square, a turn has a sharp outer corner, and a slanted line comes out a little wider.
-      // Each step of the line adds the shape swept between two positions of the square (always wound the same
-      // way), and the whole lot is filled once, so a see-through line stays even where the steps overlap.
-      var h = lw / 2, path = pts.length > 2 ? flatten(s) : pts;
-      var X = [-1, 1, 1, -1], Y = [-1, -1, 1, 1];                 // the square's corners, clockwise from top-left
-      c.beginPath();
-      if (path.length === 1) c.rect(path[0][0] - h, path[0][1] - h, lw, lw);
-      for (var k = 0; k < path.length - 1; k++) {
-        var A = path[k], B = path[k + 1];
-        // of each square, leave out the corner that points into the other one: A's towards B, B's towards A
-        var skipA = (B[0] >= A[0] ? (B[1] >= A[1] ? 2 : 1) : (B[1] >= A[1] ? 3 : 0)), skipB = (skipA + 2) % 4, j, q;
-        for (j = 1; j <= 3; j++) { q = (skipA + j) % 4; if (j === 1) c.moveTo(A[0] + X[q] * h, A[1] + Y[q] * h); else c.lineTo(A[0] + X[q] * h, A[1] + Y[q] * h); }
-        for (j = 1; j <= 3; j++) { q = (skipB + j) % 4; c.lineTo(B[0] + X[q] * h, B[1] + Y[q] * h); }
-        c.closePath();
-      }
-      c.fill(); c.restore(); return;
+      // The shape is filled once, so a see-through line stays even where it crosses itself (see squarePath).
+      c.fill(squarePath(s, lw)); c.restore(); return;
     }
     c.lineWidth = lw; c.lineCap = "round"; c.lineJoin = "round";
     if (dash) c.setLineDash(dash);
@@ -3077,25 +3125,40 @@ body.has-pages #stripGrip { display: block; }
   // pen lines read over it, and the outlines, lengths and markers after the dimensions, then every label, so no fill
   // covers a label.
   function paintMarkup(c, editsOnly) {
-    paintEdits(c, editsOnly);   // changes to the PDF's own words are part of the page: under everything else
-    drawPics(c);        // pictures added to the page lie on it, under the drawing and the notes
-    var ink = [], dims = [], takes = [], erased = false;
-    state.strokes.forEach(function (s) { if (s.take) takes.push(s); else if (s.dim) dims.push(s); else { ink.push(s); if (s.erase) erased = true; } });
-    takes.forEach(function (s) { drawTake(c, s, "fill"); });
-    if (!erased) ink.forEach(function (s) { drawStroke(c, s); });
+    var m = sortMarkup();
+    paintUnder(c, m, editsOnly);
+    if (!m.erased) m.ink.forEach(function (s) { drawStroke(c, s); });
     else {
       var L = c === ctx ? (inkLayer = inkLayer || document.createElement("canvas")) : document.createElement("canvas");
       if (L.width !== c.canvas.width || L.height !== c.canvas.height) { L.width = c.canvas.width; L.height = c.canvas.height; }
       var lc = L.getContext("2d");
       lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, L.width, L.height);
       lc.setTransform(c.getTransform());
-      ink.forEach(function (s) { if (s.erase) drawErase(lc, s); else drawStroke(lc, s); });
+      paintInk(lc, m.ink);
       c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(L, 0, 0); c.restore();
     }
-    dims.forEach(function (s) { drawStroke(c, s); });
-    var nums = takeNumbers(takes);
-    takes.forEach(function (s, i) { drawTake(c, s, "line", nums[i]); });
-    takes.forEach(function (s) { drawTake(c, s, "label"); });
+    paintAbove(c, m);
+  }
+  // the markup sorted for painting: the ink (with the eraser's passes among it), dimensions and take-offs
+  function sortMarkup() {
+    var m = { ink: [], dims: [], takes: [], erased: false };
+    state.strokes.forEach(function (s) { if (s.take) m.takes.push(s); else if (s.dim) m.dims.push(s); else { m.ink.push(s); if (s.erase) m.erased = true; } });
+    return m;
+  }
+  // what lies under the ink: changes to the PDF's own words, pictures added, the colour of areas
+  function paintUnder(c, m, editsOnly) {
+    paintEdits(c, editsOnly);   // changes to the PDF's own words are part of the page: under everything else
+    drawPics(c);        // pictures added to the page lie on it, under the drawing and the notes
+    m.takes.forEach(function (s) { drawTake(c, s, "fill"); });
+  }
+  // the ink, each eraser pass painted out of what was drawn before it (on a layer of the ink's own)
+  function paintInk(lc, ink) { ink.forEach(function (s) { if (s.erase) drawErase(lc, s); else drawStroke(lc, s); }); }
+  // what lies over the ink: dimensions, take-offs' outlines and labels, and the notes on top
+  function paintAbove(c, m) {
+    m.dims.forEach(function (s) { drawStroke(c, s); });
+    var nums = takeNumbers(m.takes);
+    m.takes.forEach(function (s, i) { drawTake(c, s, "line", nums[i]); });
+    m.takes.forEach(function (s) { drawTake(c, s, "label"); });
     state.notes.forEach(function (n) { drawNote(c, n, layout(n, c)); });
   }
   function paint(c) {
@@ -3196,6 +3259,140 @@ body.has-pages #stripGrip { display: block; }
     el.style.transform = below ? "translate(-50%, 0)" : "translate(-50%, -100%)";
   }
 
+  // While a line is being drawn, everything under it stays as it was: it is painted once, onto a picture of its own,
+  // when the line begins (and again only if the view, the window or the page changes), and each move after that puts
+  // that picture back and draws the one line on it. With a page full of lines a move then costs one line, not all
+  // of them. Meanwhile the line lies over the notes and dimensions; when the button comes up the page is painted
+  // whole again, in its true order.
+  var liveBase = null;
+  function liveLine() {
+    var s = drag && drag.part === "stroke" ? drag.stroke : null;
+    return s && !s.erase && !s.take && !s.dim && state.strokes[state.strokes.length - 1] === s ? s : null;
+  }
+  function paintLive(s, cw, ch) {
+    var key = [cw, ch, view.dpr, view.s, view.ox, view.oy, state.strokes.length, state.notes.length, state.pics.length].join(" ");
+    if (!liveBase || liveBase.key !== key || liveBase.img !== state.img || liveBase.pg !== (doc ? doc.pages[doc.cur] : null)) {
+      var B = liveBase ? liveBase.canvas : document.createElement("canvas");
+      if (B.width !== cw || B.height !== ch) { B.width = cw; B.height = ch; }
+      var bc = B.getContext("2d");
+      bc.setTransform(1, 0, 0, 1, 0, 0); bc.clearRect(0, 0, cw, ch);
+      bc.setTransform(ctx.getTransform()); bc.imageSmoothingQuality = "high";
+      var at = state.strokes.length - 1;
+      state.strokes.length = at;                 // the page without the line being drawn
+      try { paint(bc); } finally { state.strokes.push(s); }
+      liveBase = { canvas: B, key: key, img: state.img, pg: doc ? doc.pages[doc.cur] : null };
+    }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(liveBase.canvas, 0, 0); ctx.restore();
+    drawStroke(ctx, s);
+  }
+  // The eraser the same way: while it rubs, what lies under the ink, the ink as it was before this pass, and what
+  // lies over the ink are each kept as a picture, painted once when the pass begins (and again only if the view
+  // changes or the eraser takes a dimension, a take-off or a note away whole). Each move puts them back with this
+  // pass painted out of the ink, so rubbing costs the one pass, not the whole page. The lines it cuts look the same
+  // as before they were cut (eraseAlong only notes what is left of them), so the kept ink stays true.
+  var rubKept = null;
+  function liveRub() {
+    var s = drag && drag.part === "erase" ? drag.es : null;
+    return s && state.strokes[state.strokes.length - 1] === s ? s : null;
+  }
+  function layer(cv, cw, ch) {
+    cv = cv || document.createElement("canvas");
+    if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+    var c = cv.getContext("2d");
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cw, ch);
+    c.setTransform(ctx.getTransform()); c.imageSmoothingQuality = "high";
+    return c;
+  }
+  function paintRub(es, cw, ch) {
+    var whole = 0;
+    state.strokes.forEach(function (s) { if (s.dim || s.take) whole++; });
+    var key = [cw, ch, view.dpr, view.s, view.ox, view.oy, whole, state.notes.length].join(" "), pg = doc ? doc.pages[doc.cur] : null;
+    if (!rubKept || rubKept.key !== key || rubKept.img !== state.img || rubKept.pg !== pg) {
+      var k = rubKept || {}, m = sortMarkup();
+      m.ink = m.ink.filter(function (s) { return s !== es; });
+      var uc = layer(k.under, cw, ch); uc.drawImage(state.img, 0, 0, state.w, state.h); paintUnder(uc, m);
+      var ic = layer(k.ink, cw, ch); paintInk(ic, m.ink);
+      var ac = layer(k.above, cw, ch); paintAbove(ac, m);
+      rubKept = { key: key, img: state.img, pg: pg, under: uc.canvas, ink: ic.canvas, above: ac.canvas, work: k.work || document.createElement("canvas") };
+    }
+    var wc = layer(rubKept.work, cw, ch);
+    wc.save(); wc.setTransform(1, 0, 0, 1, 0, 0); wc.drawImage(rubKept.ink, 0, 0); wc.restore();
+    drawErase(wc, es);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(rubKept.under, 0, 0); ctx.drawImage(rubKept.work, 0, 0); ctx.drawImage(rubKept.above, 0, 0);
+    ctx.restore();
+  }
+  // Moving the view: while the page is panned or zoomed (a drag, the wheel, a pinch, a key), it is painted once,
+  // whole, onto a picture of its own, and each step after that only puts that picture where the view now has it,
+  // at the size it now has, instead of painting every line, note and picture again. Nothing on the page can change
+  // meanwhile (a drag that changes things is not moving the view, and any change lets the picture go: stillStale).
+  // The whole page is kept up to a size limit; zoomed in past it, the part in view (with some room round it) is
+  // kept too, as sharp as the screen, over the whole page's softer picture, and kept again further on only when a
+  // pan takes the view past its edge. A moment after the view rests, the page is painted whole again, as always.
+  var still = null, stillTimer = 0, lastView = null;
+  var COARSE = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+  var STILL_PX = COARSE ? 4e6 : 8e6, NEAR_PX = COARSE ? 6e6 : 12e6;   // pixels at most: the whole page, the part in view
+  function paintStill() {
+    var pg = doc ? doc.pages[doc.cur] : null, sk = [state.strokes.length, state.notes.length, state.pics.length, state.edits.length].join(" ");
+    var m = view.dpr * view.s;
+    if (!still || still.img !== state.img || still.pg !== pg || still.sk !== sk) {
+      var pad = Math.round(Math.max(state.w, state.h) * 0.02), W = state.w + pad * 2, H = state.h + pad * 2;
+      var k = Math.min(m, Math.sqrt(STILL_PX / (W * H)));
+      var cv = still ? still.canvas : document.createElement("canvas"), nv = still && still.near ? still.near.canvas : null;
+      cv.width = Math.max(1, Math.round(W * k)); cv.height = Math.max(1, Math.round(H * k));
+      var c = cv.getContext("2d");
+      c.setTransform(k, 0, 0, k, pad * k, pad * k); c.imageSmoothingQuality = "high";
+      paint(c);
+      if (nv) nv.width = 0;
+      still = { canvas: cv, img: state.img, pg: pg, sk: sk, pad: pad, k: k, near: null };
+    }
+    var near = still.k < m - 1e-9 ? nearPart(m) : null;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingQuality = "medium";
+    placePart(still.canvas, -still.pad, -still.pad, still.k, m);
+    if (near) placePart(near.canvas, near.x, near.y, near.k, m);
+    ctx.restore();
+  }
+  // put a kept picture of the page, from page point (x, y) at k pixels a page unit, where the view has it now
+  function placePart(cv, x, y, k, m) {
+    var dx = view.dpr * view.ox + x * m, dy = view.dpr * view.oy + y * m, w = cv.width / k * m, h = cv.height / k * m;
+    if (Math.abs(k - m) < 1e-9) { dx = Math.round(dx); dy = Math.round(dy); w = cv.width; h = cv.height; }   // one to one: on whole pixels
+    ctx.drawImage(cv, dx, dy, w, h);
+  }
+  // the part of the page in view, with room round it, as sharp as the screen
+  function nearPart(m) {
+    var N = still.near, cw = canvas.width, ch = canvas.height;
+    var vx = -view.ox / view.s, vy = -view.oy / view.s, vw = cw / m, vh = ch / m;
+    if (N && Math.abs(N.k - m) >= 1e-9) return N;      // zooming: the one kept, at the size it is now, until the view rests
+    // (only the page and its margin need covering: past them the view shows the surround)
+    var pad = still.pad, e = 1e-6;
+    var ax = Math.max(vx, -pad), ay = Math.max(vy, -pad), bx = Math.min(vx + vw, state.w + pad), by = Math.min(vy + vh, state.h + pad);
+    if (N && ax >= N.x - e && ay >= N.y - e && bx <= N.x + N.w + e && by <= N.y + N.h + e) return N;
+    var f = Math.max(0, Math.min(1, (Math.sqrt(NEAR_PX / (cw * ch)) - 1) / 2));
+    var x = Math.max(-pad, vx - vw * f), y = Math.max(-pad, vy - vh * f);
+    var w = Math.min(state.w + pad, vx + vw * (1 + f)) - x, h = Math.min(state.h + pad, vy + vh * (1 + f)) - y;
+    if (w <= 0 || h <= 0) return N;
+    var cv = N ? N.canvas : document.createElement("canvas");
+    cv.width = Math.max(1, Math.round(w * m)); cv.height = Math.max(1, Math.round(h * m));
+    var c = cv.getContext("2d");
+    c.setTransform(m, 0, 0, m, -x * m, -y * m); c.imageSmoothingQuality = "high";
+    paint(c);
+    still.near = { canvas: cv, k: m, x: x, y: y, w: w, h: h };
+    return still.near;
+  }
+  // a moment after the view stops moving, the page is painted whole again
+  function settleSoon() {
+    clearTimeout(stillTimer);
+    stillTimer = setTimeout(function () { stillTimer = 0; lastView = null; render(); }, 150);
+  }
+  function dropStill() { if (still) { still.canvas.width = 0; if (still.near) still.near.canvas.width = 0; still = null; } }
+  // something on the page is about to change (each change is kept for undo first) or has come back with undo or
+  // redo: the kept picture is out of date, and the next paint paints the page whole
+  function stillStale() { clearTimeout(stillTimer); stillTimer = 0; dropStill(); }
+  function dropLive() {    // let their memory go
+    if (liveBase) { liveBase.canvas.width = 0; liveBase = null; }
+    if (rubKept) { ["under", "ink", "above", "work"].forEach(function (k) { rubKept[k].width = 0; }); rubKept = null; }
+  }
+
   function render() {
     var r = stage.getBoundingClientRect();
     view.dpr = window.devicePixelRatio || 1;
@@ -3210,7 +3407,17 @@ body.has-pages #stripGrip { display: block; }
     zb.hidden = false; zb.textContent = Math.round(view.s * 100) + "%"; zb.classList.toggle("zoomed", view.zoom !== 1);
     ctx.setTransform(view.dpr * view.s, 0, 0, view.dpr * view.s, view.dpr * view.ox, view.dpr * view.oy);
     ctx.imageSmoothingQuality = "high";
-    paint(ctx);
+    var live = liveLine(), rub = live ? null : liveRub();
+    // (a new page or file is not the view moving: it is painted whole at once)
+    var vkey = [cw, ch, view.dpr, view.s, view.ox, view.oy].join(" "), vpg = doc ? doc.pages[doc.cur] : null;
+    // (and until it rests, a paint with the view where it was, such as a second one for the same step, keeps the
+    // picture: a change to the page lets it go at once, see stillStale)
+    var moving = !live && !rub && lastView !== null && (vkey !== lastView.key || (stillTimer && still)) && lastView.img === state.img && lastView.pg === vpg && (!drag || drag.part === "pan");
+    lastView = { key: vkey, img: state.img, pg: vpg };
+    if (live) paintLive(live, cw, ch);
+    else if (rub) paintRub(rub, cw, ch);
+    else if (moving) { paintStill(); settleSoon(); }
+    else { dropLive(); dropStill(); paint(ctx); }
     state.picks.forEach(function (i) {
       var n = state.notes[i];
       if (n) drawSelection(ctx, n, layout(n, ctx));
@@ -3300,6 +3507,7 @@ body.has-pages #stripGrip { display: block; }
   var future = [];
   function current() { return JSON.stringify({ notes: state.notes, strokes: state.strokes, pics: state.pics, edits: state.edits, sel: state.sel, picks: state.picks, dpi: state.dpi }); }
   function restore(s) {
+    stillStale();
     var o = JSON.parse(s);
     state.notes = o.notes; state.strokes = o.strokes || []; state.pics = o.pics || []; state.edits = o.edits || []; state.sel = Math.min(o.sel, state.notes.length - 1);
     if (typeof o.dpi === "number") state.dpi = o.dpi;
@@ -3313,6 +3521,7 @@ body.has-pages #stripGrip { display: block; }
   }
   // a step to undo: the markup as it is now, or as it was (was, from current()) when a drag that has only now moved began
   function snapshot(was) {
+    stillStale();
     if (ownApplying) { if (ownApplying.snapped) return; ownApplying.snapped = true; }   // one step for a whole go at the colour picker
     history.push(was || current());
     if (history.length > 80) history.shift();
