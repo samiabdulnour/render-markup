@@ -3618,7 +3618,15 @@ body.has-pages #stripGrip { display: block; }
      kitMark(c, w, h, look)        paints the line a look would make (look: a stroke's color, width, hi, tip, dash, end,
                                    and its form), as the drawing draws it, fitted to a w × h screen
      kitLongPress(el, fn)          a finger (or stylus) held still 500 ms on el calls fn, and the click after it is dropped
-     The open/closed of a fold, the slots and the brush are settings of the tool (see INKS), kept with the rest. */
+     kitColourName(c)              a colour's name for a key ("Red", "Own colour #ff8800")
+     The open/closed of a fold, the slots and the brush are settings of the tool (see INKS), kept with the rest.
+     A panel to copy: the Pen's. Its fixed parts are HTML (<section class="panel" id="penPanel">: .tbar, canvas.screen,
+     an empty .pal/.keys div per row, .fold); penRows() makes the rows with kitRow (each with a sig of what its keys
+     show), syncPen() is called from sync() and lights the rest, paintPen() paints the screen (penLook: what is
+     hovered, from each row's preview). A colour row with two slots, as Notes will have:
+       kitRow($("noteColors"), { sig: slots.join(), kind: "colour", fixed: ["black", "red"], slots: slots,
+         options: Object.keys(COLORS), value: colour, other: "Other colour", flyLabel: "Colour for this slot", own: true,
+         pick: function (c) {...; sync(); }, fill: function (k, c) { slots[k] = c; }, preview: function (c) {...} }); */
   var SVG_ATTRS = ' fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
   var CHEVRON = { down: '<svg class="pg c" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.67" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>',
                   up: '<svg class="pg c" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.67" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5"/></svg>' };
