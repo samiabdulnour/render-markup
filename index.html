@@ -917,6 +917,7 @@ body.has-pages #stripGrip { display: block; }
         <select id="font">
           <option value="arimo">Arimo</option>
           <option value="arial">Arial</option>
+          <option value="verdana">Verdana</option>
           <option value="opensans">Open Sans</option>
           <option value="condensed">IBM Plex Sans Condensed</option>
           <option value="roboto">Roboto</option>
@@ -1070,19 +1071,20 @@ body.has-pages #stripGrip { display: block; }
   "use strict";
   // The typefaces notes, texts and lengths can be set in: open fonts (SIL Open Font License, or Apache for Arimo),
   // served with the page so every computer sets the words alike. Arimo, with Arial's widths, first and by default.
-  // Arial itself is the computer's own (Windows and Mac have it; it is not ours to serve): where a computer has none,
-  // Arimo stands in, with the same widths, so the words take the same room. Bold and the case of the notes are
-  // switches of their own.
+  // Arial and Verdana are the computer's own (Windows and Mac have them; they are not ours to serve). Where a
+  // computer has no Arial, Arimo stands in with the same widths, so the words take the same room; where it has no
+  // Verdana, Open Sans, the open face nearest it. Bold and the case of the notes are switches of their own.
   var FONTS = {
     arimo:     { family: '"Arimo", sans-serif' },
     arial:     { family: 'Arial, "Arimo", sans-serif' },
+    verdana:   { family: 'Verdana, "Open Sans", sans-serif' },
     opensans:  { family: '"Open Sans", sans-serif' },
     condensed: { family: '"IBM Plex Sans Condensed", sans-serif' },
     roboto:    { family: '"Roboto", sans-serif' },
     mono:      { family: '"IBM Plex Mono", monospace' }
   };
   // the typefaces offered before, each as the open face nearest it now (and whether it was the bold)
-  var OLD_FONTS = { narrow: ["condensed", false], verdana: ["opensans", false], menlo: ["mono", false], isocpeur: ["condensed", false],
+  var OLD_FONTS = { narrow: ["condensed", false], menlo: ["mono", false], isocpeur: ["condensed", false],
                     arialBold: ["arial", true], cond: ["condensed", false], condBold: ["condensed", true], mono: ["mono", false],
                     monoBold: ["mono", true], hand: ["arimo", false], times: ["opensans", false] };
   var COLORS = {
@@ -3013,6 +3015,34 @@ body.has-pages #stripGrip { display: block; }
     el.style.transform = below ? "translate(-50%, 0)" : "translate(-50%, -100%)";
   }
 
+  // While a line is being drawn, everything under it stays as it was: it is painted once, onto a picture of its own,
+  // when the line begins (and again only if the view, the window or the page changes), and each move after that puts
+  // that picture back and draws the one line on it. With a page full of lines a move then costs one line, not all
+  // of them. Meanwhile the line lies over the notes and dimensions; when the button comes up the page is painted
+  // whole again, in its true order.
+  var liveBase = null;
+  function liveLine() {
+    var s = drag && drag.part === "stroke" ? drag.stroke : null;
+    return s && !s.erase && !s.take && !s.dim && state.strokes[state.strokes.length - 1] === s ? s : null;
+  }
+  function paintLive(s, cw, ch) {
+    var key = [cw, ch, view.dpr, view.s, view.ox, view.oy, state.strokes.length, state.notes.length, state.pics.length].join(" ");
+    if (!liveBase || liveBase.key !== key || liveBase.img !== state.img || liveBase.pg !== (doc ? doc.pages[doc.cur] : null)) {
+      var B = liveBase ? liveBase.canvas : document.createElement("canvas");
+      if (B.width !== cw || B.height !== ch) { B.width = cw; B.height = ch; }
+      var bc = B.getContext("2d");
+      bc.setTransform(1, 0, 0, 1, 0, 0); bc.clearRect(0, 0, cw, ch);
+      bc.setTransform(ctx.getTransform()); bc.imageSmoothingQuality = "high";
+      var at = state.strokes.length - 1;
+      state.strokes.length = at;                 // the page without the line being drawn
+      try { paint(bc); } finally { state.strokes.push(s); }
+      liveBase = { canvas: B, key: key, img: state.img, pg: doc ? doc.pages[doc.cur] : null };
+    }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(liveBase.canvas, 0, 0); ctx.restore();
+    drawStroke(ctx, s);
+  }
+  function dropLive() { if (liveBase) { liveBase.canvas.width = 0; liveBase = null; } }   // let its memory go
+
   function render() {
     var r = stage.getBoundingClientRect();
     view.dpr = window.devicePixelRatio || 1;
@@ -3027,7 +3057,9 @@ body.has-pages #stripGrip { display: block; }
     zb.hidden = false; zb.textContent = Math.round(view.s * 100) + "%"; zb.classList.toggle("zoomed", view.zoom !== 1);
     ctx.setTransform(view.dpr * view.s, 0, 0, view.dpr * view.s, view.dpr * view.ox, view.dpr * view.oy);
     ctx.imageSmoothingQuality = "high";
-    paint(ctx);
+    var live = liveLine();
+    if (live) paintLive(live, cw, ch);
+    else { dropLive(); paint(ctx); }
     state.picks.forEach(function (i) {
       var n = state.notes[i];
       if (n) drawSelection(ctx, n, layout(n, ctx));
