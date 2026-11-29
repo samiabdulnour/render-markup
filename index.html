@@ -2218,6 +2218,50 @@ body.has-pages #stripGrip { display: block; }
     c.beginPath(); c.moveTo(B[0], B[1]); c.lineTo(bx - uy * hw, by + ux * hw); c.lineTo(bx + uy * hw, by - ux * hw); c.closePath(); c.fill();
     c.restore();
   }
+  // The shape a square brush leaves along a line. The line is cut into runs, each as far as it keeps going the same
+  // way across and the same way down; along such a run the swept square is one outline: one side traced by the
+  // square's corner ahead and to one side, the other by the corner behind and to the other, and the square itself
+  // at each end. The runs, all wound the same way, are filled together, so where they overlap they add up to one
+  // shape. A few outlines, rather than a piece for every step of the line, keep a long line quick to draw; and the
+  // shape is kept with the line (until the line, its width or the zoom changes), so a page full of them draws fast.
+  var squareKept = typeof WeakMap === "function" ? new WeakMap() : null;
+  function squarePath(s, lw) {
+    var pts = s.points, path = pts.length > 2 ? flatten(s) : pts, h = lw / 2;
+    var key = lw + " " + (pts.length > 2 ? view.s : 0) + " " + pts.length + " " + pts[0] + " " + pts[pts.length - 1];
+    var kept = squareKept && squareKept.get(s);
+    if (kept && kept.key === key) return kept.path;
+    var P = new Path2D(), i = 0;
+    if (path.length === 1) P.rect(path[0][0] - h, path[0][1] - h, lw, lw);
+    while (i < path.length - 1) {
+      var sx = 0, sy = 0, j = i;
+      while (j < path.length - 1) {
+        var dx = path[j + 1][0] - path[j][0], dy = path[j + 1][1] - path[j][1];
+        var nx = dx > 0 ? 1 : dx < 0 ? -1 : 0, ny = dy > 0 ? 1 : dy < 0 ? -1 : 0;
+        if ((nx && sx && nx !== sx) || (ny && sy && ny !== sy)) break;
+        if (nx) sx = nx;
+        if (ny) sy = ny;
+        j++;
+      }
+      sweepRun(P, path, i, j, sx || 1, sy || 1, h);
+      i = j;
+    }
+    if (squareKept) squareKept.set(s, { key: key, path: P });
+    return P;
+  }
+  // the square swept from point a to point b of a path going the way (sx, sy), as one outline wound clockwise
+  function sweepRun(P, path, a, b, sx, sy, h) {
+    var v = [], k;
+    v.push([path[a][0] - sx * h, path[a][1] - sy * h]);                              // the corner behind
+    for (k = a; k <= b; k++) v.push([path[k][0] + sx * h, path[k][1] - sy * h]);     // one side
+    v.push([path[b][0] + sx * h, path[b][1] + sy * h]);                              // the corner ahead
+    for (k = b; k >= a; k--) v.push([path[k][0] - sx * h, path[k][1] + sy * h]);     // the other side
+    var area = 0;
+    for (k = 0; k < v.length; k++) { var p0 = v[k], p1 = v[(k + 1) % v.length]; area += p0[0] * p1[1] - p1[0] * p0[1]; }
+    if (area < 0) v.reverse();
+    P.moveTo(v[0][0], v[0][1]);
+    for (k = 1; k < v.length; k++) P.lineTo(v[k][0], v[k][1]);
+    P.closePath();
+  }
   function drawLine(c, s) {
     if (s.end === "arrow" && (!s.shape || (byPoints(s) && !s.closed)) && s.points.length > 1 && !s.erase) { drawArrowLine(c, s); return; }
     var col = colorDef(s.color, "red").fill, pts = s.points, lw = penPx(s), dash = dashOf(s, lw);
@@ -2273,21 +2317,8 @@ body.has-pages #stripGrip { display: block; }
     if (s.tip === "square") {
       // A square tip is a square brush: an upright square swept along the line, as in a paint program. Ends and
       // single clicks are square, a turn has a sharp outer corner, and a slanted line comes out a little wider.
-      // Each step of the line adds the shape swept between two positions of the square (always wound the same
-      // way), and the whole lot is filled once, so a see-through line stays even where the steps overlap.
-      var h = lw / 2, path = pts.length > 2 ? flatten(s) : pts;
-      var X = [-1, 1, 1, -1], Y = [-1, -1, 1, 1];                 // the square's corners, clockwise from top-left
-      c.beginPath();
-      if (path.length === 1) c.rect(path[0][0] - h, path[0][1] - h, lw, lw);
-      for (var k = 0; k < path.length - 1; k++) {
-        var A = path[k], B = path[k + 1];
-        // of each square, leave out the corner that points into the other one: A's towards B, B's towards A
-        var skipA = (B[0] >= A[0] ? (B[1] >= A[1] ? 2 : 1) : (B[1] >= A[1] ? 3 : 0)), skipB = (skipA + 2) % 4, j, q;
-        for (j = 1; j <= 3; j++) { q = (skipA + j) % 4; if (j === 1) c.moveTo(A[0] + X[q] * h, A[1] + Y[q] * h); else c.lineTo(A[0] + X[q] * h, A[1] + Y[q] * h); }
-        for (j = 1; j <= 3; j++) { q = (skipB + j) % 4; c.lineTo(B[0] + X[q] * h, B[1] + Y[q] * h); }
-        c.closePath();
-      }
-      c.fill(); c.restore(); return;
+      // The shape is filled once, so a see-through line stays even where it crosses itself (see squarePath).
+      c.fill(squarePath(s, lw)); c.restore(); return;
     }
     c.lineWidth = lw; c.lineCap = "round"; c.lineJoin = "round";
     if (dash) c.setLineDash(dash);
