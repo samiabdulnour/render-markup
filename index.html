@@ -43,10 +43,10 @@
   --danger: #c0392b;
   --accent: #d9442e;        /* marks on the image (the selected note), the drop outline */
   --stage: #dedede;
-  /* the whole interface is in Arial (the note typefaces are separate, chosen under All notes) */
-  --font-display: "Arimo", Arial, "Helvetica Neue", Helvetica, sans-serif;
-  --font-body: "Arimo", Arial, "Helvetica Neue", Helvetica, sans-serif;
-  --font-mono: "Arimo", Arial, "Helvetica Neue", Helvetica, sans-serif;
+  /* the whole interface is in IBM Plex Sans, 400 and 600 (the typefaces for markup are separate, chosen under All notes) */
+  --font-display: "IBM Plex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-body: "IBM Plex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: "IBM Plex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
   /* the on/off switch, in Loriini's colours: grey off, ink with a pale lemon knob on */
   --fs: 14px;               /* the one size of the interface's text */
   --switch-off: #cdcdcd; --switch-off-knob: #ffffff; --switch-on: #000000; --switch-on-knob: #fff07a;
@@ -60,9 +60,8 @@ html, body { height: 100%; margin: 0; touch-action: manipulation; }
 body {
   background: var(--chrome); color: var(--ink); font-family: var(--font-body);
   font-size: var(--fs); line-height: 1.4; display: flex; flex-direction: column;
-  /* Set like Site Analyst: one font (Arial) at one weight, never bold, and here at one size too: every word
-     of the interface is 14px (--fs). Labels, buttons and headings are in capitals spaced a little apart;
-     what is typed, values and the small print keep their own case. Every word black. */
+  /* One face (IBM Plex Sans) at one size: every word of the interface is 14px (--fs), in sentence case and
+     regular; only the side panel's tool names and heads are in its semibold (600). Every word black. */
   font-weight: 400; -webkit-font-smoothing: antialiased;
 }
 header {
@@ -73,13 +72,13 @@ header h1 {
   font-family: var(--font-display); font-weight: 400; font-size: var(--fs);
   margin: 0; margin-right: auto; text-wrap: balance;
 }
-header h1 small { font-weight: 400; color: var(--muted); font-size: var(--fs); letter-spacing: 0.02em; margin-left: 8px; }
+header h1 small { font-weight: 400; color: var(--muted); font-size: var(--fs); letter-spacing: normal; margin-left: 8px; }
 /* the wordmark, drawn in the text colour so it follows the theme. Its box runs from the ascender line to the
    descender line of its letters; the dots of the i and the tail of the g reach a little beyond it, and show */
 header h1 { display: flex; align-items: center; gap: 6px; }
 header h1 .logo { display: block; flex: none; height: 19px; width: auto; aspect-ratio: 5318.7 / 643; overflow: visible; }
 button, .btn {
-  font: inherit; font-weight: 400; text-transform: uppercase; letter-spacing: 0.02em; border: 1px solid var(--face-edge); background: var(--card);
+  font: inherit; font-weight: 400; text-transform: none; letter-spacing: normal; border: 1px solid var(--face-edge); background: var(--card);
   color: var(--ink); border-radius: 8px; padding: 7px 12px; cursor: pointer;
   display: inline-flex; align-items: center; gap: 6px;
 }
@@ -153,8 +152,8 @@ aside {
 }
 .section[hidden] { display: none; }
 aside h2 {
-  font-family: var(--font-display); font-weight: 400; font-size: var(--fs); text-transform: uppercase; line-height: normal;
-  letter-spacing: 0.02em; color: var(--muted); margin: -12px -12px 2px; padding: 8px 12px;
+  font-family: var(--font-display); font-weight: 400; font-size: var(--fs); text-transform: none; line-height: normal;
+  letter-spacing: normal; color: var(--muted); margin: -12px -12px 2px; padding: 8px 12px;
   border-bottom: 1px solid var(--divider);
 }
 #notesPanel, #textPanel { display: flex; flex-direction: column; gap: 8px; }
@@ -163,7 +162,7 @@ aside h2 {
 #list li.lifted, #textList li.lifted { opacity: 0.45; }
 #list li.drop-before button, #textList li.drop-before button { box-shadow: inset 0 2px 0 var(--ink); }
 #list li.drop-after button, #textList li.drop-after button { box-shadow: inset 0 -2px 0 var(--ink); }
-label { font-size: var(--fs); text-transform: uppercase; letter-spacing: 0.02em; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+label { font-size: var(--fs); text-transform: none; letter-spacing: normal; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
 textarea, select, input[type="range"] { font: inherit; color: var(--ink); }
 /* what is typed or chosen in a field keeps its own case */
 textarea, select, input { text-transform: none; letter-spacing: normal; }
@@ -228,7 +227,7 @@ label.check input:checked { background: var(--switch-on); }
 label.check input:checked::before { transform: translateX(12px); background: var(--switch-on-knob); }
 label.check input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { label.check input, label.check input::before { transition: none; } }
-.field { font-size: var(--fs); text-transform: uppercase; letter-spacing: 0.02em; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+.field { font-size: var(--fs); text-transform: none; letter-spacing: normal; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
 .field[hidden] { display: none; }
 .ratio { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: var(--fs); text-transform: none; letter-spacing: normal; color: var(--ink); }
 .ratio .pre { flex: none; white-space: nowrap; }
@@ -304,12 +303,12 @@ input.entry, .scalebox input {
 #installBtn[hidden] { display: none; }
 .optwrap { max-width: 520px; display: flex; flex-direction: column; gap: 6px; }
 details.optsub { border-top: 1px solid var(--divider); padding-top: 14px; margin-top: 10px; }
-details.optsub summary { cursor: pointer; text-transform: uppercase; letter-spacing: 0.02em; list-style: none; display: flex; align-items: center; gap: 8px; }
+details.optsub summary { cursor: pointer; text-transform: none; letter-spacing: normal; list-style: none; display: flex; align-items: center; gap: 8px; }
 details.optsub summary::-webkit-details-marker { display: none; }
 details.optsub summary::before { content: ""; width: 0; height: 0; border-left: 5px solid currentColor; border-top: 4px solid transparent; border-bottom: 4px solid transparent; transition: transform 0.15s; }
 details.optsub[open] summary::before { transform: rotate(90deg); }
 details.optsub[open] summary { margin-bottom: 4px; }
-.modal .box h4.optsub { font-weight: 400; font-size: var(--fs); text-transform: uppercase; letter-spacing: 0.02em; margin: 10px 0 -8px; padding-top: 14px; border-top: 1px solid var(--divider); }
+.modal .box h4.optsub { font-weight: 400; font-size: var(--fs); text-transform: none; letter-spacing: normal; margin: 10px 0 -8px; padding-top: 14px; border-top: 1px solid var(--divider); }
 .modal .box.pdfbox { width: min(760px, 100%); }
 #cropBar, .floatbar { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--divider); border-radius: 12px; padding: 6px 6px 6px 14px; max-width: calc(100% - 140px); }
 #txtEdit { position: absolute; z-index: 7; margin: 0; padding: 0 2px; border: 1px dashed #1e63c8; border-radius: 0; background: #ffffff; outline: none; line-height: 1.15; box-sizing: content-box; text-transform: none; letter-spacing: normal; }
@@ -319,7 +318,7 @@ details.optsub[open] summary { margin-bottom: 4px; }
 /* Compare, at the head of the side panel while two versions are compared */
 #cmpPanel { display: flex; flex-direction: column; gap: 8px; }
 #cmpPanel[hidden], #cmpOvl[hidden] { display: none; }
-#cmpPanel .seg button { text-transform: uppercase; }
+#cmpPanel .seg button { text-transform: none; }
 #cmpText { margin: 0; text-transform: none; letter-spacing: normal; }
 #cmpOvl { display: flex; flex-direction: column; gap: 8px; }
 #cmpOvl .ver { display: flex; flex-direction: column; gap: 4px; }
@@ -330,7 +329,7 @@ details.optsub[open] summary { margin-bottom: 4px; }
 #cmpPanel .cmpacts button { flex: 1; justify-content: center; }
 .modal .box.formbox { width: min(560px, 100%); }
 .formfields { display: flex; flex-direction: column; gap: 10px; }
-.formfields h4 { font-weight: 400; font-size: var(--fs); text-transform: uppercase; letter-spacing: 0.02em; margin: 6px 0 0; padding-top: 10px; border-top: 1px solid var(--divider); }
+.formfields h4 { font-weight: 400; font-size: var(--fs); text-transform: none; letter-spacing: normal; margin: 6px 0 0; padding-top: 10px; border-top: 1px solid var(--divider); }
 .formfields h4:first-child { border-top: 0; padding-top: 0; }
 .exppages { display: flex; flex-direction: column; gap: 8px; }
 .pdfchoices { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
@@ -361,7 +360,7 @@ details.optsub[open] summary { margin-bottom: 4px; }
 .keysgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; align-items: start; }
 @media (max-width: 760px) { .keysgrid { grid-template-columns: 1fr; } }
 table.keys { border-collapse: collapse; width: 100%; }
-table.keys th { text-align: left; font-weight: 400; text-transform: uppercase; letter-spacing: 0.02em; padding: 14px 0 6px; border-bottom: 1px solid var(--ink); }
+table.keys th { text-align: left; font-weight: 400; text-transform: none; letter-spacing: normal; padding: 14px 0 6px; border-bottom: 1px solid var(--ink); }
 table.keys td { padding: 6px 0; border-bottom: 1px solid var(--divider); vertical-align: top; }
 table.keys td:first-child { width: 45%; padding-right: 12px; }
 /* The typeface list: each name in its own face. Where the browser lets a list be styled (base-select), it opens
@@ -445,7 +444,7 @@ body.pro-lock .pro-mark::after { content: ""; position: absolute; top: 3px; righ
 #textType .seg button svg { display: block; }
 #txtB { font-weight: 700; } #txtI { font-style: italic; font-family: Georgia, "Times New Roman", serif; }
 #txtU { text-decoration: underline; } #txtS { text-decoration: line-through; }
-.sub { font-size: var(--fs); text-transform: uppercase; letter-spacing: 0.02em; color: var(--muted); margin-bottom: -4px; }
+.sub { font-size: var(--fs); text-transform: none; letter-spacing: normal; color: var(--muted); margin-bottom: -4px; }
 #txtSpacing { display: flex; flex-direction: column; gap: 8px; }
 #txtPtWrap { display: inline-flex; align-items: baseline; gap: 4px; }
 #txtPt { width: 5.5em; text-align: right; padding: 2px 6px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
@@ -466,7 +465,7 @@ body.pro-lock .pro-mark::after { content: ""; position: absolute; top: 3px; righ
 #wheel .item.current { box-shadow: inset 0 0 0 2px var(--ink); }
 #wheel .item.hot { background: var(--chosen); border-color: var(--chosen); }
 #wheel .label { position: absolute; top: 108px; left: 0; transform: translateX(-50%); white-space: nowrap; background: var(--ink); color: #ffffff;
-  font-size: var(--fs); line-height: 1; padding: 6px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.02em; }
+  font-size: var(--fs); line-height: 1; padding: 6px 10px; border-radius: 999px; text-transform: none; letter-spacing: normal; }
 @media (prefers-reduced-motion: no-preference) { #wheel .disc, #wheel .item { animation: wheel-in 90ms ease-out; } }
 @keyframes wheel-in { from { opacity: 0; transform: scale(0.85); } }
 #picList { touch-action: none; }
@@ -508,7 +507,7 @@ kbd { font-family: var(--font-mono); font-size: var(--fs); border: 1px solid var
   background: var(--card); border: 1px solid var(--divider); border-radius: 12px; padding: 18px; width: min(900px, 100%); max-height: 100%;
   display: flex; flex-direction: column; gap: 12px; overflow: auto;
 }
-.modal .box h3 { font-family: var(--font-display); font-weight: 400; font-size: var(--fs); text-transform: uppercase; letter-spacing: 0.02em; margin: 0; }
+.modal .box h3 { font-family: var(--font-display); font-weight: 400; font-size: var(--fs); text-transform: none; letter-spacing: normal; margin: 0; }
 #modalImg { max-width: 100%; height: auto; border: 1px solid var(--divider); border-radius: 8px; }
 #fixList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 #fixList li { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: start; border: 1px solid var(--divider); border-radius: 12px; padding: 10px; }
@@ -997,7 +996,7 @@ body.has-pages #stripGrip { display: block; }
       <ul class="credits">
         <li><a href="https://mozilla.github.io/pdf.js/" target="_blank" rel="noopener">PDF.js</a>, Apache-2.0, with its fonts, CMaps and decoders under their own licences · <a href="vendor/pdfjs/LICENSE" target="_blank">licences</a></li>
         <li><a href="https://pdf-lib.js.org" target="_blank" rel="noopener">pdf-lib</a>, MIT, with pako (MIT), UPNG (MIT) and tslib (Apache-2.0) · <a href="vendor/pdf-lib/LICENSE.md" target="_blank">licence</a>, <a href="vendor/pdf-lib/LICENSE-pako.txt" target="_blank">pako</a>, <a href="vendor/pdf-lib/LICENSE-upng.txt" target="_blank">UPNG</a></li>
-        <li>Arimo, Open Sans, IBM Plex Sans Condensed, Roboto and IBM Plex Mono, SIL Open Font License 1.1, served with the page · <a href="fonts/README.md" target="_blank">licences</a></li>
+        <li>IBM Plex Sans, Arimo, Open Sans, IBM Plex Sans Condensed, Roboto and IBM Plex Mono, SIL Open Font License 1.1, served with the page · <a href="fonts/README.md" target="_blank">licences</a></li>
       </ul>
       <p class="note">Archicad, AutoCAD, InDesign, Bluebeam and the other names mentioned are trademarks of their owners. Drawing Editor is not connected with them.</p>
     </div>
