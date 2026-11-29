@@ -916,6 +916,7 @@ body.has-pages #stripGrip { display: block; }
       <label for="font">Typeface
         <select id="font">
           <option value="arimo">Arimo</option>
+          <option value="arial">Arial</option>
           <option value="opensans">Open Sans</option>
           <option value="condensed">IBM Plex Sans Condensed</option>
           <option value="roboto">Roboto</option>
@@ -1067,19 +1068,22 @@ body.has-pages #stripGrip { display: block; }
 <script>
 (function () {
   "use strict";
-  // The typefaces notes, texts and lengths can be set in: open fonts only (SIL Open Font License, or Apache for
-  // Arimo), each from Google Fonts, so every computer sets the words alike. Arimo, with Arial's widths, first and by
-  // default. Bold and the case of the notes are switches of their own.
+  // The typefaces notes, texts and lengths can be set in: open fonts (SIL Open Font License, or Apache for Arimo),
+  // served with the page so every computer sets the words alike. Arimo, with Arial's widths, first and by default.
+  // Arial itself is the computer's own (Windows and Mac have it; it is not ours to serve): where a computer has none,
+  // Arimo stands in, with the same widths, so the words take the same room. Bold and the case of the notes are
+  // switches of their own.
   var FONTS = {
     arimo:     { family: '"Arimo", sans-serif' },
+    arial:     { family: 'Arial, "Arimo", sans-serif' },
     opensans:  { family: '"Open Sans", sans-serif' },
     condensed: { family: '"IBM Plex Sans Condensed", sans-serif' },
     roboto:    { family: '"Roboto", sans-serif' },
     mono:      { family: '"IBM Plex Mono", monospace' }
   };
   // the typefaces offered before, each as the open face nearest it now (and whether it was the bold)
-  var OLD_FONTS = { arial: ["arimo", false], narrow: ["condensed", false], verdana: ["opensans", false], menlo: ["mono", false], isocpeur: ["condensed", false],
-                    arialBold: ["arimo", true], cond: ["condensed", false], condBold: ["condensed", true], mono: ["mono", false],
+  var OLD_FONTS = { narrow: ["condensed", false], verdana: ["opensans", false], menlo: ["mono", false], isocpeur: ["condensed", false],
+                    arialBold: ["arial", true], cond: ["condensed", false], condBold: ["condensed", true], mono: ["mono", false],
                     monoBold: ["mono", true], hand: ["arimo", false], times: ["opensans", false] };
   var COLORS = {
     black: { name: "Black", fill: "#111214", ink: "#ffffff", halo: "rgba(255,255,255,0.45)" },
