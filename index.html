@@ -2839,14 +2839,22 @@ body.has-pages #stripGrip { display: block; }
       g = { key: key, shaft: shaft, show: pts.length > 1 && len > Math.max(he === "arrow" || hs === "arrow" ? hl * 0.75 : 0, (ce + cs) * 1.05), heads: heads, hl: hl, dotR: dotR };
       if (m) m.arrow = g;
     }
-    if (g.show) drawLine(c, g.shaft);
+    if (s.hi) { hiHeaded(c, s, g, lw); return; }
+    paintHeaded(c, s, g, lw, true);
+  }
+  // A headed line's shaft and heads; see-through (a highlighter's) only when asked: a highlighter's are painted solid,
+  // together, and then put on see-through as one (hiHeaded)
+  function paintHeaded(c, s, g, lw, see) {
+    var shaft = g.shaft;
+    if (!see && shaft.hi) { shaft = g.solid; if (!shaft) { shaft = g.solid = {}; for (var k in g.shaft) shaft[k] = g.shaft[k]; shaft.hi = false; } }
+    if (g.show) drawLine(c, shaft);
     var col = colorDef(s.color, "red").fill;
     g.heads.forEach(function (h) {
       var dl = Math.hypot(h.dx, h.dy), T = h.T;
       if (dl < 0.01 && h.kind !== "dot") return;
       var ux = h.dx / dl, uy = h.dy / dl;
       c.save();
-      if (s.hi) c.globalAlpha = HI_ALPHA;
+      if (s.hi && see) c.globalAlpha = HI_ALPHA;
       c.fillStyle = c.strokeStyle = col;
       var br = brushOn(c, s, lw, col);
       c.beginPath();
@@ -2862,6 +2870,36 @@ body.has-pages #stripGrip { display: block; }
       }
       c.restore();
     });
+  }
+  // A highlighter's headed line: its shaft and heads overlap (under a solid head, at an open head's tip, under a dot),
+  // and see-through twice there they would show a darker patch. So they are painted solid onto a picture of their own,
+  // just the size of the part of the canvas they cover, and that is put on see-through once: one even highlight.
+  var hiPic = null;
+  function hiHeaded(c, s, g, lw) {
+    hiOnce(c, g.shaft.points.concat(g.heads.map(function (h) { return h.T; })), g.hl + Math.max(lw, g.dotR || 0) * 2, function (pc) { paintHeaded(pc, s, g, lw, false); });
+  }
+  // paint(pc) solid onto a picture covering the points (page units, with pad round them) on the canvas, then that put
+  // on the canvas see-through once
+  function hiOnce(c, pts, pad, paint) {
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    pts.forEach(function (p) {
+      if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1];
+    });
+    x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+    var T = c.getTransform(), X = [], Y = [];
+    [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].forEach(function (p) { X.push(T.a * p[0] + T.c * p[1] + T.e); Y.push(T.b * p[0] + T.d * p[1] + T.f); });
+    var dx0 = Math.max(0, Math.floor(Math.min.apply(null, X))), dy0 = Math.max(0, Math.floor(Math.min.apply(null, Y)));
+    var dx1 = Math.min(c.canvas.width, Math.ceil(Math.max.apply(null, X))), dy1 = Math.min(c.canvas.height, Math.ceil(Math.max.apply(null, Y)));
+    if (dx1 <= dx0 || dy1 <= dy0) return;
+    var w = dx1 - dx0, h = dy1 - dy0, pic = hiPic = hiPic || document.createElement("canvas");
+    if (pic.width < w || pic.height < h) { pic.width = Math.max(pic.width, w); pic.height = Math.max(pic.height, h); }
+    var pc = pic.getContext("2d");
+    pc.setTransform(1, 0, 0, 1, 0, 0); pc.clearRect(0, 0, w, h);
+    pc.setTransform(T.a, T.b, T.c, T.d, T.e - dx0, T.f - dy0);
+    paint(pc);
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = HI_ALPHA;
+    c.drawImage(pic, 0, 0, w, h, dx0, dy0, w, h);
+    c.restore();
   }
   // The shape a square brush leaves along a line. The line is cut into runs, each as far as it keeps going the same
   // way across and the same way down; along such a run the swept square is one outline: one side traced by the
@@ -2920,6 +2958,14 @@ body.has-pages #stripGrip { display: block; }
     if (s.dash === "cloud" && pts.length > 1 && s.shape !== "arrow") {
       c.lineWidth = br.w; c.lineCap = "round"; c.lineJoin = "round";
       if (cloudPath(c, s, lw)) { br.stroke(); c.restore(); return; }
+    }
+    if (s.shape === "arrow" && pts.length === 2 && s.hi) {
+      // a highlighter's (an Arrow form, offered before): painted solid and put on see-through once, so the shaft and
+      // the head do not darken where they meet
+      c.restore();
+      var solid = {}; for (var sk in s) solid[sk] = s[sk]; solid.hi = false;
+      hiOnce(c, pts, Math.max(lw * 5, refMin() / 45) + lw * 2, function (pc) { drawLine(pc, solid); });
+      return;
     }
     if (s.shape === "arrow" && pts.length === 2) {
       // an arrow: the shaft in the line's style, a solid head at its point, the head growing with the line
@@ -3122,13 +3168,10 @@ body.has-pages #stripGrip { display: block; }
     c.strokeStyle = accent();
     c.lineWidth = 2 / view.s;
     c.beginPath(); c.arc(n.tx, n.ty, Math.max(L.fs * 0.6, 9 / view.s), 0, Math.PI * 2); c.stroke();
-    // an angled leader of the one note selected: a handle on its bend, which drags the shoulder longer or shorter
+    // an angled leader of the one note selected: a handle on its bend, which drags the shoulder longer or shorter, a
+    // hollow ring as the dot's is (so the corner it makes shows through), as far round as a press reaches it
     var bend = bendHandle(n, L);
-    if (bend) {
-      var bh = bend.hs;
-      c.fillStyle = "#ffffff"; c.strokeStyle = "#1f1f1f"; c.lineWidth = 1.5 / view.s;
-      c.fillRect(bend.x - bh, bend.y - bh, bh * 2, bh * 2); c.strokeRect(bend.x - bh, bend.y - bh, bh * 2, bh * 2);
-    }
+    if (bend) { c.beginPath(); c.arc(bend.x, bend.y, bend.r, 0, Math.PI * 2); c.stroke(); }
     c.restore();
   }
 
