@@ -318,7 +318,6 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel .badge.s-rect, .panel .badge.s-text { border-radius: 2px; }
 .panel .badge.s-round { border-radius: 6px; }
 .panel .badge.s-circle { padding: 0 2px; }
-.panel .credit { padding: 0 4px; font: inherit; color: var(--ink); text-underline-offset: 2px; }
 /* what is hidden in a panel is hidden, whatever its kind */
 .panel [hidden] { display: none; }
 /* touch, and the phone: 44 keys, pictograms at 24 */
@@ -973,7 +972,7 @@ body.has-pages #stripGrip { display: block; }
       <div class="keys" id="noteForm" role="group" aria-label="Form">
         <span id="noteOri"><button type="button" class="key" id="oriV" aria-pressed="false" aria-label="Vertical" title="Vertical · the words read upwards"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="1" width="14" height="22" rx="7" fill="currentColor" fill-opacity=".12"/><path d="M14 7v10M18 10v7"/></svg></button></span>
         <span id="noteFill"><button type="button" class="key" id="fillOff" aria-pressed="false" aria-label="Hollow" title="Hollow · an outline in the colour, white inside"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="22" height="14" rx="7" fill="#ffffff"/><path d="M11 10h10M11 14h7"/></svg></button></span>
-        <span id="noteEnd"><button type="button" class="key" id="endArrow" aria-pressed="false" aria-label="Arrow end" title="Arrow end · an arrowhead at the spot, not a dot"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M27 5 6 17.4M11.98 17.86 6 17.4 8.48 11.94"/></svg></button></span>
+        <span id="noteEnd"><button type="button" class="key opens" id="endArrow" aria-haspopup="true" aria-expanded="false" aria-label="Leader end" title="Leader end · Dot"></button></span>
         <span id="noteLead"><button type="button" class="key" id="leadAngled" aria-pressed="false" aria-label="Angled leader" title="Angled leader · it leaves the note level, then bends to the spot"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M28 6H18L5 18"/></svg></button></span>
       </div>
       <div id="textType" hidden>
@@ -1044,7 +1043,6 @@ body.has-pages #stripGrip { display: block; }
       <ul class="rows" id="list" title="Lower in the list is in front: drag a note up or down · Shift-click selects a range · Ctrl/Cmd-click adds or removes one · Ctrl/Cmd+A selects all"></ul>
       <p class="empty" id="listEmpty">No notes · right-drag to add</p>
       <div class="lfoot"><button type="button" class="cmd" id="grammar" aria-label="Check grammar" title="Check grammar · LanguageTool; only the words are sent, and you see each fix first"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="9" r="3"/><path d="M8 6v6M12 3v9"/><circle cx="15" cy="9" r="3"/><path d="M27.24 7a3 3 0 1 0 0 4"/><path d="M14 18l3.5 3.5L27 14"/></svg></button></div>
-      <p class="cap"><a class="credit" href="https://languagetool.org" target="_blank" rel="noopener">LanguageTool</a></p>
     </div>
     </section>
     <section class="panel" id="textPanel" aria-labelledby="editorTitle" hidden>
@@ -2824,7 +2822,8 @@ body.has-pages #stripGrip { display: block; }
     if (!g) {
       var path = s.points.length > 2 || byPoints(s) ? (m ? flatten(s, inkGap(lw)) : flatten(s)) : s.points, len = 0, i;
       for (i = 1; i < path.length; i++) len += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
-      var hl = Math.min(len * (he && hs ? 0.4 : 0.6), Math.max(lw * 5, refMin() / 45)), dotR = Math.max(lw * 1.25, hl * 0.24);
+      // (a panel's screen caps the head, headMax, so the sample shows it whole)
+      var hl = Math.min(len * (he && hs ? 0.4 : 0.6), Math.max(lw * 5, refMin() / 45), s.headMax || Infinity), dotR = Math.max(lw * 1.25, hl * 0.24);
       // the point so far back along the line from its end, and the line cut short to it; and the same from its start
       var back = function (dist) {
         var walked = 0;
@@ -3087,7 +3086,7 @@ body.has-pages #stripGrip { display: block; }
       // the end at the spot: a dot, or an arrowhead pointing at it
       var lx = n.tx - from.x, ly = n.ty - from.y, ll = Math.hypot(lx, ly) || 1, ux = lx / ll, uy = ly / ll;
       var hl = Math.min(ll, Math.max(dot * 3.2, lw * 5)), hw = hl * 0.45, bx = n.tx - ux * hl, by = n.ty - uy * hl;
-      var arrow = n.end === "arrow";
+      var end = noteEnd(n.end), arrow = end === "arrow";
       var head = function () { c.beginPath(); c.moveTo(n.tx, n.ty); c.lineTo(bx - uy * hw, by + ux * hw); c.lineTo(bx + uy * hw, by - ux * hw); c.closePath(); };
       var stop = arrow ? [bx + ux * hl * 0.3, by + uy * hl * 0.3] : [n.tx, n.ty];
       var line = function () {
@@ -3100,7 +3099,8 @@ body.has-pages #stripGrip { display: block; }
       c.lineWidth = lw;
       line();
       if (arrow) { head(); c.fill(); }
-      else { c.beginPath(); c.arc(n.tx, n.ty, dot, 0, Math.PI * 2); c.fill(); }
+      else if (end === "open") { c.beginPath(); c.moveTo(bx - uy * hw, by + ux * hw); c.lineTo(n.tx, n.ty); c.lineTo(bx + uy * hw, by - ux * hw); c.stroke(); }
+      else if (end === "") { c.beginPath(); c.arc(n.tx, n.ty, dot, 0, Math.PI * 2); c.fill(); }
     }
     c.save();
     c.translate(n.px, n.py); c.rotate(L.ang);
@@ -4261,7 +4261,7 @@ body.has-pages #stripGrip { display: block; }
   // A note's look: everything about it but its text and where it is. state.style is the look the next note gets:
   // that of the note selected last, or what was picked under New note in the panel. Red pills to begin with.
   function lookOf(n) {
-    var l = { vertical: !!n.vertical, color: n.color || (n.dark === false ? "white" : "black"), shape: shapeOf(n), size: n.size, outline: !!n.outline, end: n.end === "arrow" ? "arrow" : "",
+    var l = { vertical: !!n.vertical, color: n.color || (n.dark === false ? "white" : "black"), shape: shapeOf(n), size: n.size, outline: !!n.outline, end: noteEnd(n.end),
               leader: angledLead(n) ? "angled" : "" };
     if (angledLead(n) && typeof n.shoulder === "number") l.shoulder = shoulderOf(n);      // a shoulder dragged longer or shorter
     return l;
@@ -4269,7 +4269,7 @@ body.has-pages #stripGrip { display: block; }
   function nextLook() {
     var l = state.style || {};
     var k = { vertical: !!l.vertical, color: validColor(l.color, "red"), shape: SHAPES[l.shape] ? l.shape : "pill",
-             size: typeof l.size === "number" ? l.size : 1, outline: !!l.outline, end: l.end === "arrow" ? "arrow" : "", leader: l.leader === "angled" ? "angled" : "" };
+             size: typeof l.size === "number" ? l.size : 1, outline: !!l.outline, end: noteEnd(l.end), leader: l.leader === "angled" ? "angled" : "" };
     if (k.leader && typeof l.shoulder === "number" && isFinite(l.shoulder)) k.shoulder = clamp(l.shoulder, SHOULDER_MIN, SHOULDER_MAX);
     return k;
   }
@@ -4667,8 +4667,13 @@ body.has-pages #stripGrip { display: block; }
   // The line a look makes, as the drawing draws it (drawLine), fitted to the screen: the width shown grows with the
   // width set (a little less than in step, so the widest still fit), and the drawing's own unit is scaled to it.
   function kitMark(c, w, h, look) {
-    var f = look.form || "free", t = clamp(3 * Math.pow(look.width, 0.774), 1, FORMS[f].closed ? h / 3 : h - 10), lw = penPx({ width: look.width }), k = t / lw;
-    var m = 6 + t / 2, s = { color: look.color, width: look.width, hi: !!look.hi, tip: look.tip };
+    var f = look.form || "free", t = clamp(3 * Math.pow(look.width, 0.774), 1, FORMS[f].closed ? h / 3 : h - 10), lw = penPx({ width: look.width });
+    // With a head at an end the line ends a little above and below the middle, and the head (as wide as it is long)
+    // has to fit the screen: the line no more than a little under half the room, the head no longer than the room.
+    var ends = !FORMS[f].closed && (HEADS.indexOf(look.end) > 0 || HEADS.indexOf(look.start) > 0), room = Math.min(h - 10, 0.76 * h - 6);
+    if (ends) t = Math.max(1, Math.min(t, room / 2.4));
+    var k = t / lw, m = 6 + t / 2, s = { color: look.color, width: look.width, hi: !!look.hi, tip: look.tip };
+    if (ends) s.headMax = room / k;
     var P = function (x, y) { return [x / k, y / k]; };
     if (look.dash) s.dash = look.dash;
     if (f === "rect" || f === "round" || f === "pill" || f === "ellipse") {
@@ -4679,7 +4684,7 @@ body.has-pages #stripGrip { display: block; }
       s.points = [P(14, h / 2), P(w - 14, h / 2)];
       s.straight = true;
     } else if (f === "curve" || f === "poly") {
-      s.shape = f; s.points = [P(14, h - m), P(w * 0.36, m), P(w * 0.64, h - m), P(w - 14, m)];
+      s.shape = f; s.points = ends ? [P(14, h * 0.62), P(w * 0.36, m), P(w * 0.64, h - m), P(w - 14, h * 0.38)] : [P(14, h - m), P(w * 0.36, m), P(w * 0.64, h - m), P(w - 14, m)];
     } else {
       // freehand: the S the boards draw, as a run of points
       s.points = [];
@@ -4868,7 +4873,7 @@ body.has-pages #stripGrip { display: block; }
   // Their panels (spec 4.5): one editor, moved by setTool into the Notes panel or the Text panel. The title bar (Note 2,
   // Next note or 2 notes; Delete with one or more picked; More), the words, the screen (the note or the text as it will
   // be; a key previews on it while hovered), then the rows. Notes: colour, size, shape, and the form row's four lone
-  // on/off keys (Vertical, Hollow, Arrow end, Angled leader; off is the default). Text: colour, size, then its type:
+  // keys (Vertical, Hollow, Angled leader: on/off, off the default; and Leader end, a menu: Dot, Arrow, Open arrow, None). Text: colour, size, then its type:
   // the typeface beside the Background key, style, case, align, list, columns. Each panel has its own More (Notes:
   // Lettering; Text: leading, tracking, gutter, the size in points, Fit frame to text) and its own list. The colour
   // slots and the open More of each are settings, kept (state.noteUi, state.textUi; style.slots and style.fold, and
@@ -4886,6 +4891,16 @@ body.has-pages #stripGrip { display: block; }
     circle: { name: "Circle", svg: '<circle cx="16" cy="12" r="8" fill="currentColor" fill-opacity=".12"/><path d="M13 12h6"/>' }
   };
   var NOTE_SHAPE_KEYS = ["rect", "round", "pill", "circle"];
+  // The end of a note's leader, at the spot: a dot (to begin with), an arrowhead, an open arrowhead (two strokes meeting
+  // at the spot) or none (the line just stops there).
+  var NOTE_ENDS = ["", "arrow", "open", "none"];
+  var NOTE_END = {
+    "":    { name: "Dot", svg: '<path d="M27 5 9.2 15.5"/><circle cx="6.6" cy="17" r="2.6" fill="currentColor" stroke="none"/>' },
+    arrow: { name: "Arrow", svg: '<path d="M27 5 10.6 14.7"/><path d="M6 17.4 11.98 17.86 8.48 11.94z" fill="currentColor"/>' },
+    open:  { name: "Open arrow", svg: '<path d="M27 5 6 17.4M11.98 17.86 6 17.4 8.48 11.94"/>' },
+    none:  { name: "None", svg: '<path d="M27 5 6 17.4"/>' }
+  };
+  function noteEnd(v) { return NOTE_ENDS.indexOf(v) >= 0 ? v : ""; }
   // a text's spacing, three presets each: leading (a multiple of the size), tracking (thousandths of an em), the gutter
   // between columns (ems). Each key draws what it sets: three lines 3, 5 and 7 apart; AV closer or wider; two
   // bars 8, 12 and 18 apart. The gutter is a menu key beside the columns, off with one column.
@@ -4954,9 +4969,15 @@ body.has-pages #stripGrip { display: block; }
       kitRow($("noteShapes"), { sig: "shapes", kind: "key", fixed: NOTE_SHAPE_KEYS, value: look.shape,
         item: function (k) { return { name: NOTE_SHAPES[k].name, svg: kitSvg(NOTE_SHAPES[k].svg, true) }; },
         pick: setNoteShape, preview: function (k) { edPreview(k ? { shape: k } : null); } });
-      [["oriV", look.vertical], ["fillOff", look.outline], ["endArrow", look.end === "arrow"], ["leadAngled", look.leader === "angled"]].forEach(function (b) {
+      [["oriV", look.vertical], ["fillOff", look.outline], ["leadAngled", look.leader === "angled"]].forEach(function (b) {
         $(b[0]).setAttribute("aria-pressed", String(!!b[1]));
       });
+      var ne = noteEnd(look.end);
+      kitMenuKey($("endArrow"), { value: ne, title: "Leader end · " + NOTE_END[ne].name, options: NOTE_ENDS, flyLabel: "Leader end",
+        item: function (v) { return { name: NOTE_END[v].name, title: "Leader end · " + NOTE_END[v].name, svg: kitSvg(NOTE_END[v].svg, true) }; },
+        ids: { "": "endDotOpt", arrow: "endArrowOpt", open: "endOpenOpt", none: "endNoneOpt" },
+        pick: function (v) { setPicked(function (m) { if (v) m.end = v; else delete m.end; }, function (l) { l.end = v; }); },
+        preview: function (v) { edPreview(v != null ? { end: v } : null); } });
     }
     // More: Lettering for notes (with the case of every note, which is for notes only), the spacing for a text
     var fold = asText ? $("textFold") : $("noteFold");
@@ -4969,7 +4990,7 @@ body.has-pages #stripGrip { display: block; }
     $("noteScreen").setAttribute("aria-label", "Preview · " + (asText
       ? [kitColourName(look.color), sz, fontName(look.font)].join(" · ")
       : [kitColourName(look.color), sz, NOTE_SHAPES[look.shape] ? NOTE_SHAPES[look.shape].name : look.shape].concat(look.vertical ? ["vertical"] : [], look.outline ? ["hollow"] : [],
-          look.end === "arrow" ? ["arrow end"] : [], look.leader === "angled" ? ["angled leader"] : []).join(" · ")));
+          noteEnd(look.end) ? [NOTE_END[noteEnd(look.end)].name.toLowerCase() + " end"] : [], look.leader === "angled" ? ["angled leader"] : []).join(" · ")));
     paintEd();
   }
   function paintEd() {
@@ -5005,16 +5026,16 @@ body.has-pages #stripGrip { display: block; }
       pts = [{ x: cx + (dot.x - cx) * hi, y: cy + (dot.y - cy) * hi }, dot];
     }
     var from = pts[pts.length - 2], dx = dot.x - from.x, dy = dot.y - from.y, dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl;
-    var arrow = l.end === "arrow", hl = Math.min(dl, r * 3.2), hw = hl * 0.45, bx = dot.x - ux * hl, by = dot.y - uy * hl;
+    var end = noteEnd(l.end), arrow = end === "arrow", hl = Math.min(dl, r * 3.2), hw = hl * 0.45, bx = dot.x - ux * hl, by = dot.y - uy * hl;
     c.strokeStyle = c.fillStyle = col.fill; c.lineWidth = lw; c.lineCap = "round"; c.lineJoin = "round";
     c.beginPath(); c.moveTo(pts[0].x, pts[0].y);
     for (var k = 1; k < pts.length - 1; k++) c.lineTo(pts[k].x, pts[k].y);
     if (arrow) c.lineTo(bx + ux * hl * 0.3, by + uy * hl * 0.3); else c.lineTo(dot.x, dot.y);
     c.stroke();
     c.beginPath();
-    if (arrow) { c.moveTo(dot.x, dot.y); c.lineTo(bx - uy * hw, by + ux * hw); c.lineTo(bx + uy * hw, by - ux * hw); c.closePath(); }
-    else c.arc(dot.x, dot.y, r, 0, Math.PI * 2);
-    c.fill();
+    if (arrow) { c.moveTo(dot.x, dot.y); c.lineTo(bx - uy * hw, by + ux * hw); c.lineTo(bx + uy * hw, by - ux * hw); c.closePath(); c.fill(); }
+    else if (end === "open") { c.moveTo(bx - uy * hw, by + ux * hw); c.lineTo(dot.x, dot.y); c.lineTo(bx + uy * hw, by - ux * hw); c.stroke(); }
+    else if (end === "") { c.arc(dot.x, dot.y, r, 0, Math.PI * 2); c.fill(); }
     // the note, in its own axes
     c.save(); c.translate(cx, cy); if (l.vertical) c.rotate(-Math.PI / 2);
     var ol = outlineLook({ color: l.color }), ow = l.outline ? 1.5 + 0.5 * f0 : 0, rw = bw - ow, rh = bh - ow;
@@ -5085,7 +5106,6 @@ body.has-pages #stripGrip { display: block; }
   }
   noteSwitch("oriV", "vertical", true, false, function (m, on) { m.vertical = on; });
   noteSwitch("fillOff", "outline", true, false, function (m, on) { if (on) m.outline = true; else delete m.outline; });
-  noteSwitch("endArrow", "end", "arrow", "", function (m, on) { if (on) m.end = "arrow"; else delete m.end; });
   noteSwitch("leadAngled", "leader", "angled", "", function (m, on) { if (on) m.leader = "angled"; else { delete m.leader; delete m.shoulder; } });
   // a text's own keys preview what they would do, too
   [["txtB", "bold"], ["txtI", "italic"], ["txtU", "under"], ["txtS", "strike"]].forEach(function (a) {
@@ -7733,8 +7753,8 @@ body.has-pages #stripGrip { display: block; }
       if (shapeOf(n) !== "text") add(menuItem(n.vertical ? "Make horizontal" : "Make vertical", "", function () {
         var v = !n.vertical; snapshot(); picked().forEach(function (x) { x.vertical = v; }); sync(); render();
       }));
-      if (!bare(n)) add(menuItem(n.end === "arrow" ? "Dot end" : "Arrow end", "", function () {
-        var ar = n.end !== "arrow"; snapshot(); picked().forEach(function (x) { if (ar) x.end = "arrow"; else delete x.end; }); sync(); render();
+      if (!bare(n)) add(menuItem(noteEnd(n.end) ? "Dot end" : "Arrow end", "", function () {
+        var ar = !noteEnd(n.end); snapshot(); picked().forEach(function (x) { if (ar) x.end = "arrow"; else delete x.end; }); sync(); render();
       }));
       if (!bare(n)) add(menuItem(angledLead(n) ? "Straight leader" : "Angled leader", "", function () {
         var an = !angledLead(n); snapshot(); picked().forEach(function (x) { if (an) x.leader = "angled"; else { delete x.leader; delete x.shoulder; } }); sync(); render();
@@ -11783,7 +11803,7 @@ body.has-pages #stripGrip { display: block; }
       var r = sizeRange(o); o.size = clamp(num(n.size, 0.001, 1000), r[0], r[1]);
       if (has(n, "color")) o.color = color(n.color);
       flags(n, o, ["dark", "vertical", "outline", "bold", "italic", "under", "strike"]);
-      if (has(n, "end")) o.end = oneOf(n.end, ["", "arrow"]);
+      if (has(n, "end")) o.end = oneOf(n.end, NOTE_ENDS);
       // an angled leader, and the shoulder its bend was dragged to, in text heights to the hundredth as the handle
       // sets it (noteData); a straight leader has neither, so a shoulder on one is not what this app writes
       if (has(n, "leader")) o.leader = oneOf(n.leader, ["angled"]);
@@ -12486,7 +12506,7 @@ body.has-pages #stripGrip { display: block; }
     state.noteUi = ui(st); state.textUi = ui(d.textStyle);
     if (st && typeof st === "object" && validColor(st.color, "")) {
       // not "text": a text's look was kept here once, and the next note would have come out as a text
-      state.style = { vertical: st.vertical === true, color: validColor(st.color, "red"), shape: SHAPES[st.shape] && st.shape !== "text" ? st.shape : "pill", size: num(st.size, 0.25, 4, 1), outline: st.outline === true, end: st.end === "arrow" ? "arrow" : "",
+      state.style = { vertical: st.vertical === true, color: validColor(st.color, "red"), shape: SHAPES[st.shape] && st.shape !== "text" ? st.shape : "pill", size: num(st.size, 0.25, 4, 1), outline: st.outline === true, end: noteEnd(st.end),
                       leader: st.leader === "angled" ? "angled" : "" };
       if (state.style.leader && typeof st.shoulder === "number") state.style.shoulder = num(st.shoulder, SHOULDER_MIN, SHOULDER_MAX, SHOULDER);
     }
