@@ -245,7 +245,10 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel .fly { position: absolute; top: calc(var(--key) + 4px); left: -8px; z-index: 5; display: flex; flex-wrap: wrap; gap: var(--gap);
   width: calc(var(--grid) + 16px); padding: 8px; border-radius: 8px; background: var(--card); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.2); }
 .panel .fly[hidden] { display: none; }
-#txtCols, #eraserSize { display: contents; }
+#txtCols, #eraserSize, #txtAlign { display: contents; }
+/* a column's name typed in the Totals card; a table's cell typed in on the drawing */
+.panel #colList input { width: 100%; height: var(--key); padding: 0 8px; border: none; border-radius: 6px; background: var(--fill); color: var(--ink); font: inherit; }
+#cellEdit { position: fixed; z-index: 6; margin: 0; padding: 0 3px; border: 1.5px solid #111214; border-radius: 2px; background: #ffffff; color: #111214; box-sizing: border-box; outline: none; }
 /* a word command; a typed box */
 .panel .wcmd { display: flex; align-items: center; justify-content: flex-start; min-height: var(--key); padding: 8px; border-radius: 6px; background: var(--fill); text-align: left; white-space: normal; }
 @media (hover: hover) { .panel .wcmd:hover { background: var(--hover); } }
@@ -725,6 +728,7 @@ body.has-pages #stripGrip { display: block; }
   <nav id="pages" aria-label="Pages" hidden><button id="stripToggle" type="button" aria-expanded="true" aria-controls="pageList" title="Show or hide the pages"><span id="stripLabel">Pages</span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ol id="pageList"></ol></nav>
   <div id="stripGrip" role="separator" aria-orientation="vertical" aria-label="Page strip width" tabindex="0" title="Drag to make the page strip wider or narrower"></div>
   <section id="stage" aria-label="Image stage">
+    <input id="cellEdit" type="text" hidden autocomplete="off" spellcheck="false" aria-label="Table cell" title="Enter: the cell below · Tab: the next · Esc: as it was">
     <canvas id="view" tabindex="0" aria-label="Render with notes. The left button draws (or measures, with Measure on), the wheel button erases, dragging with the right button adds a note, a right-click opens a menu. D, N and M switch between Draw, Notes and Measure. Ctrl or Cmd+Z to undo."></canvas>
     <div id="hint"></div>
     <div id="hud" hidden></div>
@@ -847,6 +851,8 @@ body.has-pages #stripGrip { display: block; }
           <button type="button" class="key" data-v="page" aria-pressed="true" aria-label="This page" title="This page: the table adds up the take-offs of its own page"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg></button>
           <button type="button" class="key" data-v="doc" aria-pressed="false" aria-label="All pages" title="All pages: the table adds up the take-offs of every page"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h6l3 3v12h-9z"/><path d="M16 6v3h3"/><path d="M7 18V3h6"/></svg></button>
         </div>
+        <div class="lhead"><h3 class="lname" id="colHead">Columns</h3><span class="lkeys"><button type="button" class="cmd" id="colAdd" aria-label="Add column" title="Add column: your own, such as No. or Surface; double-click its cell in a table, with Move, to type in it"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span></div>
+        <ul class="rows" id="colList" aria-labelledby="colHead" title="Click to show or hide · right-click to rename, move or delete"></ul>
       </div>
       <div class="fold" id="measFold" hidden>
         <div class="rule"></div>
@@ -997,11 +1003,11 @@ body.has-pages #stripGrip { display: block; }
           <button type="button" class="key" id="txtLow" data-v="lower" aria-pressed="false" aria-label="Lower case" title="Lower case · what you typed is kept">aa</button>
           <button type="button" class="key" id="txtTitle" data-v="title" aria-pressed="false" aria-label="Title case" title="Title case · Each Word With A Capital; what you typed is kept">Ab</button>
         </div>
-        <div class="keys" id="txtAlign" role="group" aria-label="Align">
-          <button type="button" class="key" id="alignL" data-v="left" aria-pressed="true" aria-label="Align left" title="Align left"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg></button>
-          <button type="button" class="key" id="alignC" data-v="center" aria-pressed="false" aria-label="Align centre" title="Align centre"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg></button>
-          <button type="button" class="key" id="alignR" data-v="right" aria-pressed="false" aria-label="Align right" title="Align right"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg></button>
-          <button type="button" class="key" id="alignJ" data-v="justify" aria-pressed="false" aria-label="Justify" title="Justify · each line out to both sides, the last of a paragraph left"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h16M4 18h10"/></svg></button>
+        <!-- align: left and centre as keys, right or justify in a slot; then the words' place up and down a frame
+             taller than they are, a menu key (top, middle, bottom) -->
+        <div class="keys" id="txtAlignRow" role="group" aria-label="Align">
+          <span class="sub" id="txtAlign"></span>
+          <button type="button" class="key opens" id="txtVAlign" aria-haspopup="true" aria-expanded="false" aria-label="Vertical align" title="Vertical align · Top"></button>
         </div>
         <div class="keys" id="txtList" role="group" aria-label="List">
           <button type="button" class="key" id="listBul" aria-pressed="false" aria-label="Bullets" title="Bullets · a bullet before each line you start with Enter"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="1.75" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.75" fill="currentColor" stroke="none"/><circle cx="5" cy="18" r="1.75" fill="currentColor" stroke="none"/><path d="M10 6h11M10 12h11M10 18h11"/></svg></button>
@@ -1348,7 +1354,7 @@ body.has-pages #stripGrip { display: block; }
   var state = { img: null, blank: false, w: 0, h: 0, name: "markup", notes: [], strokes: [], pics: [], edits: [], pg: null, sel: -1, picks: [], font: "arimo", bold: false, caps: "", style: null,
                 tool: "draw", pen: inkCopy(INKS.pen.def, false), eraser: 50, nextId: 1,
                 // the Notes and the Text panels' own: what their colour slots hold, and whether their More is open
-                noteUi: { slots: ["blue", "green"], fold: false }, textUi: { slots: ["blue", "green"], fold: false },
+                noteUi: { slots: ["blue", "green"], fold: false }, textUi: { slots: ["blue", "green"], fold: false, alignSlot: "right" },
                 // scale: real millimetres per image pixel, for this image or page (null until it is set)
                 // dpi: how many pixels of an image make an inch on paper, which turns a scale such as 1:100 into lengths
                 // ratio: the scale the drawings are at (100 for 1:100), or null. One for every page and drawing, kept
@@ -1360,7 +1366,7 @@ body.has-pages #stripGrip { display: block; }
                 title: { project: "", client: "", status: "", date: "", drawn: "", checked: "" }, office: { initials: "", name: "" }, ownStamps: [],
                 // Measure's mode, and the take-off groups (settings, kept for next time): the group each kind adds to,
                 // and what the labels say
-                measMode: "dim", groups: [], groupSeq: 0, takeSel: { area: null, len: null, count: null }, takeLab: "value",
+                measMode: "dim", groups: [], groupSeq: 0, tcols: null, tcolSeq: 0, takeSel: { area: null, len: null, count: null }, takeLab: "value",
                 // the group colour row's two slots, and whether Measure's More is open (settings too)
                 takeSlots: ["green", "magenta"], measFold: false, totScope: "page",
                 // the slots of a stamp's colour row and of a picture's outline colour row
@@ -1441,15 +1447,15 @@ body.has-pages #stripGrip { display: block; }
   // tracking (thousandths of an em), a background, and one to four columns with a gutter between them (in ems). A text
   // made before it had these takes the notes' face, bold and case.
   // the cases (as typed, capitals, lower case, title case), alignments and lists a text can have
-  var CASES = ["", "upper", "lower", "title"], ALIGNS = ["left", "center", "right", "justify"], LISTS = ["", "bullet", "check", "number", "letter", "dash"];
-  var LEAD = 1.2, GAP = 1.5, TYPE_KEYS = ["font", "bold", "italic", "under", "strike", "caps", "align", "list", "lead", "track", "bg", "cols", "gap"];
+  var CASES = ["", "upper", "lower", "title"], ALIGNS = ["left", "center", "right", "justify"], VALIGNS = ["top", "middle", "bottom"], LISTS = ["", "bullet", "check", "number", "letter", "dash"];
+  var LEAD = 1.2, GAP = 1.5, TYPE_KEYS = ["font", "bold", "italic", "under", "strike", "caps", "align", "valign", "list", "lead", "track", "bg", "cols", "gap"];
   function own(o, k) { return typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k); }
   function typeOf(n) {
     var fin = function (v, lo, hi, d) { return typeof v === "number" && isFinite(v) ? clamp(v, lo, hi) : d; };
     return { font: own(FONTS, n.font) ? n.font : own(OLD_FONTS, n.font) ? OLD_FONTS[n.font][0] : state.font, bold: typeof n.bold === "boolean" ? n.bold : !!state.bold,
              italic: n.italic === true, under: n.under === true, strike: n.strike === true,
              caps: CASES.indexOf(n.caps) >= 0 ? n.caps : state.caps,
-             align: ALIGNS.indexOf(n.align) >= 0 ? n.align : "left",
+             align: ALIGNS.indexOf(n.align) >= 0 ? n.align : "left", valign: VALIGNS.indexOf(n.valign) >= 0 ? n.valign : "top",
              list: LISTS.indexOf(n.list) >= 0 ? n.list : "",
              lead: fin(n.lead, 0.8, 3, LEAD), track: fin(n.track, -100, 500, 0),
              cols: n.cols === 2 || n.cols === 3 || n.cols === 4 ? n.cols : 1, gap: fin(n.gap, 0.5, 6, GAP),
@@ -1559,7 +1565,11 @@ body.has-pages #stripGrip { display: block; }
   }
   // where each line of a text starts, in its own axes: aligned in its column, from the top of the frame
   function textSpots(L) {
-    var t = L.type, left = -L.lw / 2, top = -L.h / 2 + L.padV + L.fs / 2;
+    // (the room: the frame's height less the lines the words take, the most in any column)
+    var t = L.type, left = -L.lw / 2, used = 0;
+    L.rows.forEach(function (r) { used = Math.max(used, r.line); });
+    var room = Math.max(0, L.h - 2 * L.padV - (used * L.lineH + L.fs));
+    var top = -L.h / 2 + L.padV + L.fs / 2 + room * (t.valign === "middle" ? 0.5 : t.valign === "bottom" ? 1 : 0);
     return L.rows.map(function (r) {
       var cl = left + r.col * (L.colW + L.gap);
       var x = t.align === "right" ? cl + L.colW - r.w : t.align === "center" ? cl + r.ind + (L.colW - r.ind - r.w) / 2 : cl + r.ind;
@@ -1572,27 +1582,57 @@ body.has-pages #stripGrip { display: block; }
     c.save();
     c.lineWidth = Math.max(0.8, b.s * 0.1); c.lineJoin = "round"; c.lineCap = "round";
     c.beginPath(); c.rect(b.x, b.cy - b.s / 2, b.s, b.s); c.stroke();
-    if (ticked) {
-      c.lineWidth = Math.max(1, b.s * 0.15);
-      c.beginPath(); c.moveTo(b.x + b.s * 0.2, b.cy + b.s * 0.02); c.lineTo(b.x + b.s * 0.42, b.cy + b.s * 0.24); c.lineTo(b.x + b.s * 0.82, b.cy - b.s * 0.26); c.stroke();
-    }
+    if (ticked) drawTick(c, b);
     c.restore();
+  }
+  function drawTick(c, b) {
+    c.lineWidth = Math.max(1, b.s * 0.15); c.lineJoin = "round"; c.lineCap = "round";
+    c.beginPath(); c.moveTo(b.x + b.s * 0.2, b.cy + b.s * 0.02); c.lineTo(b.x + b.s * 0.42, b.cy + b.s * 0.24); c.lineTo(b.x + b.s * 0.82, b.cy - b.s * 0.26); c.stroke();
+  }
+  // where the baseline lies below a line's middle, in a text's type (for the boxes, as drawText has it)
+  function boxDown(L) {
+    ctx.save(); ctx.font = typeFont(L.type, L.fs); ctx.textBaseline = "middle";
+    var down = ctx.measureText("x").actualBoundingBoxDescent; ctx.restore();
+    return isFinite(down) ? down : L.fs * 0.3;
   }
   // the paragraph whose checkbox is under p (on the page), or -1
   function tickAt(n, p) {
     if (shapeOf(n) !== "text") return -1;
     var L = layout(n, ctx);
     if (L.type.list !== "check") return -1;
-    ctx.save(); ctx.font = typeFont(L.type, L.fs); ctx.textBaseline = "middle";
-    var mx = ctx.measureText("x"), down = mx.actualBoundingBoxDescent; ctx.restore();
-    if (!isFinite(down)) down = L.fs * 0.3;
-    var l = toLocal(n, L, p.x, p.y), pad = Math.max(L.fs * 0.15, 4 / view.s), found = -1;
+    var down = boxDown(L), l = toLocal(n, L, p.x, p.y), pad = Math.max(L.fs * 0.15, 4 / view.s), found = -1;
     textSpots(L).forEach(function (q) {
       if (!q.r.mark || found >= 0) return;
       var b = checkBox(L, q, down);
       if (l.x >= b.x - pad && l.x <= b.x + b.s + pad && Math.abs(l.y - b.cy) <= b.s / 2 + pad) found = q.r.para;
     });
     return found;
+  }
+  $("cellEdit").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); stepCell(e.shiftKey ? -1 : 1, 0); }
+    else if (e.key === "Tab") { e.preventDefault(); stepCell(0, e.shiftKey ? -1 : 1); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeCell(false); canvas.focus({ preventScroll: true }); }
+    e.stopPropagation();
+  });
+  $("cellEdit").addEventListener("blur", function () { if (cellEd) closeCell(true); });
+  canvas.addEventListener("dblclick", function (e) {
+    if (state.tool !== "move" || !state.img) return;
+    var p = toImg(e), q = picAt(p), c = q && q.kind === "legend" ? legendCell(q, p) : null;
+    if (!c) return;
+    e.preventDefault();
+    if (drag) endDrag(true);
+    selectPic(q); sync();
+    openCell(c);
+  });
+  // The checkbox under the pointer (with a tool that ticks it on a click): the pointer turns into a tick, its
+  // corner (the hotspot) on the spot a click ticks
+  var TICK_CURSOR = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M4 12.5 9 17.5 20 6" fill="none" stroke="#111214" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>') + '") 9 17, pointer';
+  function tickUnder(p) {
+    if (state.tool === "erase" || state.tool === "measure") return null;
+    var h = hit(p);
+    if (!h || h.part !== "pill") return null;
+    var n = state.notes[h.i], k = tickAt(n, p);
+    return k >= 0 ? { n: n, para: k } : null;
   }
   // A text: its background, if it has one, then the words, marks and lines in the colour, plain, with no outline.
   // Drawn in the text's own axes, its box centred on the origin.
@@ -3383,6 +3423,31 @@ body.has-pages #stripGrip { display: block; }
   // through withPage, so "this page" is that page (state.pg, its take-offs in state.strokes) and the others are read
   // from what they keep, which an export puts away first. A table of its page that came from a file of some pages
   // of a set keeps the page number it was drawn with (page) in its heading.
+  // The table's columns, the same in every table and kept with the settings (state.tcols, in their order): Name (the
+  // group's swatch and name), Total (with its unit), Volume (the figure a height or depth gives) and the columns of
+  // one's own (k "c1", "c2"…, each with its name), any of them switched off. A group keeps what is typed in its own
+  // columns (g.vals), so every table showing it agrees.
+  var TCOLS0 = [{ k: "name", on: true }, { k: "total", on: true }, { k: "der", on: true }];
+  function tcols() { return state.tcols && state.tcols.length ? state.tcols : TCOLS0; }
+  function tcolOwn(k) { return /^c\d{1,6}$/.test(k); }
+  // a group's own columns' words, as kept or read: keys of columns, words of up to 120 characters, none empty
+  function cleanVals(v) {
+    var o = {}, n = 0;
+    if (v && typeof v === "object" && !Array.isArray(v)) Object.keys(v).forEach(function (k) { if (tcolOwn(k) && typeof v[k] === "string" && v[k].trim() && n++ < 50) o[k] = v[k].slice(0, 120); });
+    return n ? o : null;
+  }
+  // the columns as kept or read: Name, Total and Volume each once, one's own with a name, at most 12 of them
+  function cleanCols(v) {
+    if (!Array.isArray(v)) return null;
+    var seen = {}, out = [];
+    v.forEach(function (c) {
+      if (!c || typeof c !== "object" || typeof c.k !== "string" || seen[c.k]) return;
+      if (c.k === "name" || c.k === "total" || c.k === "der") { seen[c.k] = 1; out.push({ k: c.k, on: c.on !== false }); }
+      else if (tcolOwn(c.k) && typeof c.name === "string" && out.length < 15) { seen[c.k] = 1; out.push({ k: c.k, name: c.name.slice(0, 40) || "Column", on: c.on !== false }); }
+    });
+    TCOLS0.forEach(function (c) { if (!seen[c.k]) out.push({ k: c.k, on: true }); });
+    return out;
+  }
   function legendData(q) {
     var pg = doc ? state.pg || doc.pages[doc.cur] : null, no = doc ? doc.pages.indexOf(pg) + 1 : 1, all = q.scope === "doc";
     var tot = takeTotals(), rows = [];
@@ -3392,56 +3457,177 @@ body.has-pages #stripGrip { display: block; }
         var t = tot[k]; if (!t || !(all ? t.items : t.pItems)) return;
         var g = groupOf(k), none = kind !== "count" && (all ? t.noScale.length > 0 : t.noScale.indexOf(no) >= 0), v = all ? t.all : t.page, d = all ? t.dAll : t.dPage;
         rows.push({ kind: kind, g: g, name: g ? g.name || "(no name)" : "(deleted group)", total: kind === "count" ? String(Math.round(v)) : none ? "—" : v.toFixed(2),
-                    unit: TAKE_UNITS[kind], der: g && g.h > 0 && kind !== "count" ? (none ? "—" : d.toFixed(2)) : "", derUnit: TAKE_DER[kind] || "" });
+                    unit: TAKE_UNITS[kind], der: g && g.h > 0 && kind !== "count" ? (none ? "—" : d.toFixed(2)) : "", derUnit: TAKE_DER[kind] || "",
+                    vals: g && g.vals ? g.vals : {} });
       });
     });
-    return { head: "TAKE-OFFS · " + (all ? "ALL PAGES" : "PAGE " + (q.page || no)), rows: rows };
-  }
-  // How the table is laid out, in ems of its type: the width of each column and of the whole, and its height. Its
-  // type is then sized to fit the box, so a table resized, or grown by a row, keeps everything inside it.
-  var LEG = { pad: 0.6, chip: 1.1, gap: 0.5, col: 1.2, unit: 0.3, row: 1.5, head: 1.6 };
-  function legendLayout(c, D) {
-    var F = 100, mw = function (t) { return c.measureText(t).width / F; }, L = { name: 0, tot: 0, unit: 0, der: 0, derU: 0 };
-    c.save(); c.font = fontStr(F);
-    D.rows.forEach(function (r) {
-      L.name = Math.max(L.name, mw(r.name)); L.tot = Math.max(L.tot, mw(r.total)); L.unit = Math.max(L.unit, mw(r.unit));
-      if (r.der) { L.der = Math.max(L.der, mw(r.der)); L.derU = Math.max(L.derU, mw(r.derUnit)); }
+    // the columns shown: those on (Volume only with a figure in it); headed when one of one's own is among them
+    var kinds = {}, ders = {};
+    rows.forEach(function (r) { kinds[r.kind] = 1; if (r.der) ders[r.kind] = 1; });
+    var one = function (o) { var ks = Object.keys(o); return ks.length === 1 ? ks[0] : ""; };
+    var cols = tcols().filter(function (c) { return c.on && (c.k !== "der" || Object.keys(ders).length); }).map(function (c) {
+      var head = c.k === "name" ? "Name" : c.k === "total" ? (one(kinds) ? TAKE_NAMES[one(kinds)] : "Total")
+               : c.k === "der" ? (one(ders) === "area" ? "Volume" : one(ders) === "len" ? "Wall area" : "With height") : c.name;
+      return { k: c.k, head: head };
     });
-    var body = D.rows.length ? LEG.chip + LEG.gap + L.name + LEG.col + L.tot + LEG.unit + L.unit + (L.der ? LEG.col + L.der + LEG.unit + L.derU : 0) : mw("No take-offs yet");
-    L.w = LEG.pad * 2 + Math.max(body, mw(D.head)); L.h = LEG.pad * 2 + LEG.head + Math.max(1, D.rows.length) * LEG.row;
+    if (!cols.length) cols = [{ k: "name", head: "Name" }];
+    return { head: "TAKE-OFFS · " + (all ? "ALL PAGES" : "PAGE " + (q.page || no)), rows: rows, cols: cols, heads: cols.some(function (c) { return tcolOwn(c.k); }) };
+  }
+  // How the table is laid out, in ems of its type: each column's place and width, the whole width, and its height. Its
+  // type is then sized to fit the box, so a table resized, or grown by a row, keeps everything inside it.
+  var LEG = { pad: 0.6, chip: 1.1, gap: 0.5, col: 1.2, unit: 0.3, row: 1.5, head: 1.6, own: 2.5 };
+  function legendLayout(c, D) {
+    var F = 100, mw = function (t) { return t ? c.measureText(t).width / F : 0; }, L = { cols: [] };
+    c.save(); c.font = fontStr(F);
+    var x = 0;
+    D.cols.forEach(function (col, i) {
+      var w = D.heads ? mw(col.head) : 0, a = 0, b = 0;
+      D.rows.forEach(function (r) {
+        if (col.k === "name") w = Math.max(w, LEG.chip + LEG.gap + mw(r.name));
+        else if (col.k === "total") { a = Math.max(a, mw(r.total)); b = Math.max(b, mw(r.unit)); }
+        else if (col.k === "der") { if (r.der) { a = Math.max(a, mw(r.der)); b = Math.max(b, mw(r.derUnit)); } }
+        else w = Math.max(w, mw(r.vals[col.k]), LEG.own);
+      });
+      if (col.k === "total" || col.k === "der") w = Math.max(w, a + LEG.unit + b);
+      if (tcolOwn(col.k) && !D.rows.length) w = Math.max(w, LEG.own);
+      if (i) x += LEG.col;
+      L.cols.push({ k: col.k, head: col.head, x: x, w: w, num: a, unit: b });
+      x += w;
+    });
+    var body = D.rows.length ? x : mw("No take-offs yet");
+    L.w = LEG.pad * 2 + Math.max(body, mw(D.head)); L.h = LEG.pad * 2 + LEG.head + (D.heads ? LEG.row : 0) + Math.max(1, D.rows.length) * LEG.row;
     c.restore();
     return L;
   }
-  // A white box with thin black lines: the heading (TAKE-OFFS · PAGE 3, or ALL PAGES), then for each group its colour
-  // (a count's marker), its name, its total with the unit, and the derived figure of a group with a height or depth.
+  // The table in its own frame, centred on the origin: the type's size (fs), where its rows start (top of the first
+  // row) and the left of its columns, for drawLegend and for finding a cell under the pointer
+  function legendFrame(q, L, D) {
+    var w = q.w, h = q.h, x0 = -w / 2, y0 = -h / 2, fs = Math.max(0.5, Math.min(w / L.w, h / L.h));
+    var X = x0 + LEG.pad * fs, top = y0 + LEG.pad * fs, ry = top + LEG.head * fs;
+    return { fs: fs, x0: x0, y0: y0, X: X, top: top, ry: ry, rows: ry + (D.heads ? LEG.row * fs : 0) };
+  }
+  // A white box with thin black lines: the heading (TAKE-OFFS · PAGE 3, or ALL PAGES), the columns' names when one's
+  // own are shown, then for each group its colour (a count's marker), its name, its total with the unit, the derived
+  // figure of a group with a height or depth, and what is typed in its own columns.
   function drawLegend(c, q) {
-    var D = legendData(q), L = legendLayout(c, D), w = q.w, h = q.h, x0 = -w / 2, y0 = -h / 2;
-    var fs = Math.max(0.5, Math.min(w / L.w, h / L.h)), lw = Math.max(0.75, fs * 0.06), ink = "#111214";
+    var D = legendData(q), L = legendLayout(c, D), w = q.w, h = q.h, Fr = legendFrame(q, L, D), x0 = Fr.x0, y0 = Fr.y0;
+    var fs = Fr.fs, lw = Math.max(0.75, fs * 0.06), ink = "#111214", X = Fr.X, ry = Fr.ry, by = Fr.rows;
     c.save();
     c.fillStyle = "#ffffff"; c.fillRect(x0, y0, w, h);
     c.strokeStyle = ink; c.lineWidth = lw; c.strokeRect(x0 + lw / 2, y0 + lw / 2, w - lw, h - lw);
-    var X = x0 + LEG.pad * fs, top = y0 + LEG.pad * fs, ry = top + LEG.head * fs;
     c.font = fontStr(fs); c.textBaseline = "middle"; c.textAlign = "left"; c.fillStyle = ink;
-    c.fillText(D.head, X, top + LEG.head * fs / 2 - 0.1 * fs);
+    c.fillText(D.head, X, Fr.top + LEG.head * fs / 2 - 0.1 * fs);
     c.beginPath(); c.moveTo(x0, ry - 0.2 * fs); c.lineTo(x0 + w, ry - 0.2 * fs); c.stroke();
     if (!D.rows.length) { c.fillText("No take-offs yet", X, ry + LEG.row * fs / 2); c.restore(); return; }
-    var xName = X + (LEG.chip + LEG.gap) * fs, xTot = xName + (L.name + LEG.col + L.tot) * fs, xUnit = xTot + LEG.unit * fs;
-    var xDer = xUnit + (L.unit + LEG.col + L.der) * fs, xDerU = xDer + LEG.unit * fs;
+    if (D.heads) {
+      L.cols.forEach(function (col) {
+        var cx = X + col.x * fs, right = col.k === "total" || col.k === "der";
+        c.textAlign = right ? "right" : "left";
+        c.fillText(col.head, right ? cx + (col.w - col.unit - LEG.unit) * fs : col.k === "name" ? cx + (LEG.chip + LEG.gap) * fs : cx, ry + LEG.row * fs / 2);
+      });
+      c.save(); c.globalAlpha = 0.6; c.lineWidth = lw * 0.8; c.beginPath(); c.moveTo(X, by); c.lineTo(x0 + w - LEG.pad * fs, by); c.stroke(); c.restore();
+    }
     D.rows.forEach(function (r, i) {
-      var cy = ry + (i + 0.5) * LEG.row * fs, col = r.g ? colorDef(r.g.color, "red").fill : TAKE_GONE.fill, rad = LEG.chip * fs * 0.42, cx = X + LEG.chip * fs / 2;
-      if (i) { c.save(); c.globalAlpha = 0.3; c.lineWidth = lw * 0.6; c.beginPath(); c.moveTo(X, ry + i * LEG.row * fs); c.lineTo(x0 + w - LEG.pad * fs, ry + i * LEG.row * fs); c.stroke(); c.restore(); }
-      // the group's swatch, as in the panel's list
-      c.save();
-      if (r.kind === "area") { c.globalAlpha = 0.3; c.fillStyle = col; c.fillRect(cx - rad, cy - rad * 0.85, rad * 2, rad * 1.7); c.globalAlpha = 1; c.strokeStyle = col; c.lineWidth = rad * 0.22; c.strokeRect(cx - rad, cy - rad * 0.85, rad * 2, rad * 1.7); }
-      else if (r.kind === "len") { c.strokeStyle = col; c.lineWidth = rad * 0.35; c.lineCap = "round"; c.beginPath(); c.moveTo(cx - rad, cy + rad * 0.5); c.lineTo(cx - rad * 0.2, cy - rad * 0.4); c.lineTo(cx + rad * 0.3, cy + rad * 0.1); c.lineTo(cx + rad, cy - rad * 0.6); c.stroke(); }
-      else { markPath(c, r.g && TAKE_MARKS.indexOf(r.g.mark) >= 0 ? r.g.mark : "circle", cx, cy, rad * 0.85); c.fillStyle = col; c.fill(); }
-      c.restore();
-      c.textAlign = "left"; c.fillText(r.name, xName, cy);
-      c.textAlign = "right"; c.fillText(r.total, xTot, cy);
-      c.textAlign = "left"; c.fillText(r.unit, xUnit, cy);
-      if (r.der) { c.textAlign = "right"; c.fillText(r.der, xDer, cy); c.textAlign = "left"; c.fillText(r.derUnit, xDerU, cy); }
+      var cy = by + (i + 0.5) * LEG.row * fs;
+      if (i) { c.save(); c.globalAlpha = 0.3; c.lineWidth = lw * 0.6; c.beginPath(); c.moveTo(X, by + i * LEG.row * fs); c.lineTo(x0 + w - LEG.pad * fs, by + i * LEG.row * fs); c.stroke(); c.restore(); }
+      L.cols.forEach(function (col) {
+        var cx = X + col.x * fs;
+        if (col.k === "name") {
+          var gc = r.g ? colorDef(r.g.color, "red").fill : TAKE_GONE.fill, rad = LEG.chip * fs * 0.42, sx = cx + LEG.chip * fs / 2;
+          // the group's swatch, as in the panel's list
+          c.save();
+          if (r.kind === "area") { c.globalAlpha = 0.3; c.fillStyle = gc; c.fillRect(sx - rad, cy - rad * 0.85, rad * 2, rad * 1.7); c.globalAlpha = 1; c.strokeStyle = gc; c.lineWidth = rad * 0.22; c.strokeRect(sx - rad, cy - rad * 0.85, rad * 2, rad * 1.7); }
+          else if (r.kind === "len") { c.strokeStyle = gc; c.lineWidth = rad * 0.35; c.lineCap = "round"; c.beginPath(); c.moveTo(sx - rad, cy + rad * 0.5); c.lineTo(sx - rad * 0.2, cy - rad * 0.4); c.lineTo(sx + rad * 0.3, cy + rad * 0.1); c.lineTo(sx + rad, cy - rad * 0.6); c.stroke(); }
+          else { markPath(c, r.g && TAKE_MARKS.indexOf(r.g.mark) >= 0 ? r.g.mark : "circle", sx, cy, rad * 0.85); c.fillStyle = gc; c.fill(); }
+          c.restore();
+          c.textAlign = "left"; c.fillText(r.name, cx + (LEG.chip + LEG.gap) * fs, cy);
+        } else if (col.k === "total" || col.k === "der") {
+          var v = col.k === "total" ? r.total : r.der, u = col.k === "total" ? r.unit : r.derUnit, ux = cx + (col.w - col.unit) * fs;
+          if (v) { c.textAlign = "right"; c.fillText(v, ux - LEG.unit * fs, cy); c.textAlign = "left"; c.fillText(u, ux, cy); }
+        } else if (r.vals[col.k]) { c.textAlign = "left"; c.fillText(r.vals[col.k], cx, cy); }
+      });
     });
     c.restore();
+  }
+  // The cell of a table under p (on the page): its row (a group's) and column, and its box in the table's own frame;
+  // or null. Only a group's name and its own columns are typed in; the figures are worked out.
+  function legendCell(q, p) {
+    if (!q || q.kind !== "legend") return null;
+    var D = legendData(q); if (!D.rows.length) return null;
+    var L = legendLayout(ctx, D), Fr = legendFrame(q, L, D), fs = Fr.fs, l = toPicLocal(q, p);
+    var lx = l.x - (q.x + q.w / 2), ly = l.y - (q.y + q.h / 2), i = Math.floor((ly - Fr.rows) / (LEG.row * fs));
+    if (i < 0 || i >= D.rows.length) return null;
+    for (var j = 0; j < L.cols.length; j++) {
+      var col = L.cols[j], cx = Fr.X + col.x * fs, end = cx + col.w * fs + (j < L.cols.length - 1 ? LEG.col * fs : LEG.pad * fs);
+      if (lx >= cx - (j ? LEG.col * fs / 2 : LEG.pad * fs) && lx < end) return legendCellAt(q, i, j);
+    }
+    return null;
+  }
+  // the cell of row i and column j, if it is one to type in (a group's name or one of its own columns)
+  function legendCellAt(q, i, j) {
+    var D = legendData(q), L = legendLayout(ctx, D), Fr = legendFrame(q, L, D), fs = Fr.fs, col = L.cols[j], r = D.rows[i];
+    if (!col || !r || !r.g || (col.k !== "name" && !tcolOwn(col.k))) return null;
+    var cx = Fr.X + col.x * fs, nx = col.k === "name" ? cx + (LEG.chip + LEG.gap) * fs : cx;
+    return { q: q, g: r.g, k: col.k, row: i, col: j, rows: D.rows.length, cols: L.cols.length,
+             box: { x: nx, y: Fr.rows + i * LEG.row * fs, w: Math.max(col.w * fs - (nx - cx), LEG.own * fs), h: LEG.row * fs }, fs: fs };
+  }
+  // Typing in a table's cell: a box over it on the screen, in the notes' face at the table's size. Enter keeps the
+  // words and goes to the cell below, Tab to the next one along (Shift+Tab back), Esc leaves it as it was; a click
+  // elsewhere keeps it. What a group's name cell says renames the group (never to nothing); its own columns' words
+  // are kept with the group, as settings, so every table and the totals copied show them.
+  var cellEd = null;
+  function placeCell() {
+    var inp = $("cellEdit"), e = cellEd;
+    if (!e) { inp.hidden = true; return; }
+    var q = e.q, a = rotOf(q), b = e.box, mx = b.x + b.w / 2, my = b.y + b.h / 2;
+    var gx = q.x + q.w / 2 + mx * Math.cos(a) - my * Math.sin(a), gy = q.y + q.h / 2 + mx * Math.sin(a) + my * Math.cos(a);
+    var r = canvas.getBoundingClientRect(), w = Math.max(64, b.w * view.s + 8), h = Math.max(20, b.h * view.s);
+    inp.style.left = (r.left + view.ox + gx * view.s - w / 2) + "px"; inp.style.top = (r.top + view.oy + gy * view.s - h / 2) + "px";
+    inp.style.width = w + "px"; inp.style.height = h + "px";
+    inp.style.font = fontStr(Math.max(11, e.fs * view.s * 0.9));
+    inp.hidden = false;
+  }
+  function openCell(e) {
+    if (cellEd) closeCell(true);
+    if (!e) return;
+    cellEd = e;
+    var inp = $("cellEdit");
+    inp.value = e.k === "name" ? e.g.name || "" : e.g.vals && e.g.vals[e.k] || "";
+    inp.maxLength = e.k === "name" ? 60 : 120;
+    placeCell();
+    inp.focus({ preventScroll: true }); inp.select();
+  }
+  function closeCell(keep) {
+    var e = cellEd, inp = $("cellEdit");
+    if (!e) return;
+    cellEd = null; inp.hidden = true;
+    if (!keep) { render(); return; }
+    var v = inp.value.trim(), g = e.g;
+    if (e.k === "name") { if (v && v !== g.name) { g.name = v.slice(0, 60); delete picThumb[e.q.id]; } }
+    else {
+      var was = g.vals && g.vals[e.k] || "";
+      if (v !== was) {
+        g.vals = g.vals || {};
+        if (v) g.vals[e.k] = v.slice(0, 120); else delete g.vals[e.k];
+        if (!Object.keys(g.vals).length) delete g.vals;
+      }
+    }
+    Object.keys(picThumb).forEach(function (id) { if (state.pics.some(function (x) { return x.id === id && x.kind === "legend"; })) delete picThumb[id]; });
+    saveSettings(); sync(); render();
+  }
+  // from a cell to the next one to type in: along the row (dj ±1), or down or up the column (di ±1)
+  function stepCell(di, dj) {
+    var e = cellEd; if (!e) return;
+    var q = e.q, i = e.row, j = e.col;
+    closeCell(true);
+    for (var n = 0; n < 200; n++) {
+      if (dj) { j += dj; if (j >= e.cols) { j = 0; i++; } else if (j < 0) { j = e.cols - 1; i--; } }
+      else i += di;
+      if (i < 0 || i >= e.rows) return;
+      var c = legendCellAt(q, i, j);
+      if (c) { openCell(c); return; }
+      if (di) return;
+    }
   }
   // the tables the Totals card speaks for: the one picked, or else those on this page
   function totTables() {
@@ -4124,6 +4310,7 @@ body.has-pages #stripGrip { display: block; }
     if (comparing && doc) drawCompare(ctx);
     if (editing && doc && editing.pg === doc.pages[doc.cur]) { drawEditing(ctx); placeTxtEdit(); }
     if (taking || (takeIdle && state.tool === "measure" && !drag)) drawTaking(ctx);
+    if (cellEd) { if (state.pics.indexOf(cellEd.q) < 0 || state.tool !== "move") closeCell(true); else placeCell(); }
     // Previews while a size is being changed by Ctrl + drag. Text and eraser sizes get a label with the number; the
     // pen tip is shown at its real size and needs none.
     var sizing = drag && drag.part === "size" ? drag.what : null, hud = null;
@@ -5127,6 +5314,19 @@ body.has-pages #stripGrip { display: block; }
     c.translate(w / 2, h / 2); c.scale(s, s);
     drawText(c, n, L);
   }
+  // the align keys: left and centre, right or justify in the slot; and the words up and down a taller frame
+  var ALIGN_ITEMS = {
+    left:    { name: "Align left", svg: "M4 6h16M4 10h10M4 14h16M4 18h10" },
+    center:  { name: "Align centre", svg: "M4 6h16M7 10h10M4 14h16M7 18h10" },
+    right:   { name: "Align right", svg: "M4 6h16M10 10h10M4 14h16M10 18h10" },
+    justify: { name: "Justify", title: "Justify · each line out to both sides, the last of a paragraph left", svg: "M4 6h16M4 10h16M4 14h16M4 18h10" }
+  };
+  var ALIGN_IDS = { left: "alignL", center: "alignC", right: "alignR", justify: "alignJ" };
+  var VALIGN_ITEMS = {
+    top:    { name: "Top", svg: "M8 7.5h8M8 11h8" },
+    middle: { name: "Middle", svg: "M8 10.25h8M8 13.75h8" },
+    bottom: { name: "Bottom", svg: "M8 13h8M8 16.5h8" }
+  };
   function syncType(t) {
     if (document.activeElement !== $("txtFont")) $("txtFont").value = t.font;
     $("txtFont").style.fontFamily = FONTS[t.font].family;
@@ -5134,7 +5334,16 @@ body.has-pages #stripGrip { display: block; }
       $(b[0]).setAttribute("aria-pressed", String(!!b[1]));
     });
     kitLight($("txtCase"), t.caps || "");
-    kitLight($("txtAlign"), t.align);
+    var ui = state.textUi, aslot = t.align === "right" || t.align === "justify" ? t.align : ui.alignSlot === "justify" ? "justify" : "right";
+    kitRow($("txtAlign"), { sig: "align|" + aslot, kind: "key", fixed: ["left", "center"], slots: [aslot], slotOptions: [["right", "justify"]], others: ["Right or justify"], flyLabel: "Align",
+      value: t.align, item: function (v) { var a = ALIGN_ITEMS[v]; return { name: a.name, title: a.title || a.name, svg: kitSvg('<path d="' + a.svg + '"/>') }; },
+      fill: function (k, v) { ui.alignSlot = v; }, pick: function (v) { setType(function (m) { m.align = v; }); },
+      preview: function (v) { edPreview(v != null ? { align: v } : null); } });
+    Array.prototype.forEach.call($("txtAlign").querySelectorAll(".key[data-v]"), function (b) { if (!b.closest(".fly")) b.id = ALIGN_IDS[b.getAttribute("data-v")]; });
+    kitMenuKey($("txtVAlign"), { value: t.valign, title: "Vertical align · " + VALIGN_ITEMS[t.valign].name, options: VALIGNS, flyLabel: "Vertical align",
+      item: function (v) { return { name: VALIGN_ITEMS[v].name, title: "Vertical align · " + VALIGN_ITEMS[v].name + " · in a frame taller than its words", svg: kitSvg('<rect x="4" y="3.5" width="16" height="17" rx="1.5" stroke-width="1.5"/><path d="' + VALIGN_ITEMS[v].svg + '"/>') }; },
+      ids: { top: "valignTop", middle: "valignMid", bottom: "valignBot" },
+      pick: function (v) { setType(function (m) { m.valign = v; }); }, preview: function (v) { edPreview(v != null ? { valign: v } : null); } });
     // columns: 1 and 2 as keys, 3 or 4 in the slot (it shows 4 while a text has four); the gutter beside them
     var cslot = t.cols === 4 ? 4 : 3;
     kitRow($("txtCols"), { sig: "cols|" + cslot, kind: "key", fixed: [1, 2], slots: [cslot], slotOptions: [[3, 4]], others: ["3 or 4 columns"], flyLabel: "Columns",
@@ -5183,13 +5392,13 @@ body.has-pages #stripGrip { display: block; }
   [["listBul", "bullet"], ["listCheck", "check"], ["listNum", "number"], ["listLet", "letter"]].forEach(function (a) {
     $(a[0]).addEventListener("pointerenter", function (e) { if (e.pointerType !== "touch" && edLook) edPreview({ list: edLook.list === a[1] ? "" : a[1] }); });
   });
-  [["txtCase", "caps"], ["txtAlign", "align"]].forEach(function (a) {
+  [["txtCase", "caps"]].forEach(function (a) {
     Array.prototype.forEach.call($(a[0]).children, function (b) {
       var v = b.getAttribute("data-v");
       b.addEventListener("pointerenter", function (e) { if (e.pointerType !== "touch") { var o = {}; o[a[1]] = a[1] === "cols" ? +v : v; edPreview(o); } });
     });
   });
-  ["txtStyle", "txtCase", "txtAlign", "txtList"].forEach(function (id) {
+  ["txtStyle", "txtCase", "txtList"].forEach(function (id) {
     Array.prototype.forEach.call($(id).children, function (b) { b.addEventListener("pointerleave", function () { edPreview(null); }); });
   });
   // a click in the editor shows what it did, not what was hovered before it
@@ -5553,9 +5762,6 @@ body.has-pages #stripGrip { display: block; }
   [["txtAs", ""], ["txtUp", "upper"], ["txtLow", "lower"], ["txtTitle", "title"]].forEach(function (b) {
     $(b[0]).addEventListener("click", function () { setType(function (m) { m.caps = b[1]; }); });
   });
-  [["alignL", "left"], ["alignC", "center"], ["alignR", "right"], ["alignJ", "justify"]].forEach(function (b) {
-    $(b[0]).addEventListener("click", function () { setType(function (m) { m.align = b[1]; }); });
-  });
   [["listBul", "bullet"], ["listCheck", "check"], ["listNum", "number"], ["listLet", "letter"]].forEach(function (b) {
     $(b[0]).addEventListener("click", function () { var v = typeNow().list === b[1] ? "" : b[1]; setType(function (m) { m.list = v; }); });
   });
@@ -5736,6 +5942,7 @@ body.has-pages #stripGrip { display: block; }
     $("takeOpts").hidden = !take;
     $("totBox").hidden = !take;
     kitLight($("totScope"), totScopeNow());
+    if (take) syncCols();
     if (DIM_FIXED.indexOf(d.color) < 0 && d.slots.indexOf(d.color) < 0) d.slots[0] = d.color;
     kitRow($("dimColors"), { sig: d.slots.join(), kind: "colour", fixed: DIM_FIXED, slots: d.slots, options: Object.keys(COLORS), value: d.color,
       other: "Other colour", flyLabel: "Colour for this slot", own: true,
@@ -5902,6 +6109,78 @@ body.has-pages #stripGrip { display: block; }
   });
   $("measScreen").addEventListener("pointerdown", function (e) { e.preventDefault(); });
   $("takePlace").addEventListener("click", function () { if (needPro("takeoff", placeTotals)) placeTotals(); });
+  // The Columns list of the Totals card: each column a row, lemon while the tables show it; a click shows or hides it,
+  // a right-click (or a finger held on it) offers Rename (one's own), Move up, Move down and Delete (one's own); + adds
+  // one of one's own, its name typed in its row. The columns are settings, the same in every table.
+  var colEditing = null, COL_MAX = 15;
+  function colLabel(c) { return c.k === "name" ? "Name" : c.k === "total" ? "Total" : c.k === "der" ? "Volume" : c.name; }
+  function setCols(fn) {
+    state.tcols = tcols().map(function (c) { var o = {}; for (var k in c) o[k] = c[k]; return o; });
+    fn(state.tcols);
+    if (!state.tcols.some(function (c) { return c.on; })) state.tcols.forEach(function (c) { if (c.k === "name") c.on = true; });
+    Object.keys(picThumb).forEach(function (id) { if (state.pics.some(function (x) { return x.id === id && x.kind === "legend"; })) delete picThumb[id]; });
+    saveSettings(); sync(); render();
+  }
+  function syncCols() {
+    var ul = $("colList"), cs = tcols();
+    if (colEditing && ul.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;      // a name being typed
+    ul.innerHTML = "";
+    cs.forEach(function (c, i) {
+      var li = document.createElement("li");
+      if (colEditing === c.k) {
+        var inp = document.createElement("input");
+        inp.type = "text"; inp.value = c.name; inp.maxLength = 40; inp.autocomplete = "off"; inp.spellcheck = false;
+        inp.setAttribute("aria-label", "Column name"); inp.title = "The column's name · Enter keeps it, Esc leaves it";
+        var done = false, finish = function (keep) {
+          if (done) return; done = true; colEditing = null;
+          var v = inp.value.trim();
+          if (keep && v) setCols(function (l) { l.forEach(function (x) { if (x.k === c.k) x.name = v.slice(0, 40); }); }); else { inp.blur(); syncCols(); }
+        };
+        inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); finish(true); } else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); finish(false); } });
+        inp.addEventListener("blur", function () { finish(true); });
+        li.appendChild(inp); ul.appendChild(li);
+        setTimeout(function () { if (inp.isConnected) { inp.focus({ preventScroll: true }); inp.select(); } }, 0);
+        return;
+      }
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "lrow"; b.setAttribute("data-k", c.k);
+      b.setAttribute("role", "switch"); b.setAttribute("aria-checked", String(!!c.on));
+      // a box before its name, ticked while the tables show it (a list of lemon rows would read as all picked)
+      var box = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      box.setAttribute("class", "pg"); box.setAttribute("viewBox", "0 0 24 24"); box.setAttribute("width", "18"); box.setAttribute("height", "18"); box.setAttribute("aria-hidden", "true");
+      box.innerHTML = '<rect x="3.5" y="3.5" width="17" height="17" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.75"/>' + (c.on ? '<path d="M7.5 12.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>' : "");
+      b.appendChild(box);
+      b.title = colLabel(c) + (c.on ? " · shown" : " · not shown") + " · click to " + (c.on ? "hide" : "show") + " · right-click to " + (tcolOwn(c.k) ? "rename, move or delete" : "move");
+      var t = document.createElement("span"); t.className = "lt"; t.textContent = colLabel(c);
+      b.appendChild(t);
+      b.addEventListener("click", function () { if (b._held) { b._held = false; return; } setCols(function (l) { l[i].on = !l[i].on; }); });
+      b.addEventListener("contextmenu", function (e) { e.preventDefault(); colMenu(c.k, e.clientX, e.clientY, false); });
+      kitLongPress(b, function () { b._held = true; var r = b.getBoundingClientRect(); colMenu(c.k, r.left + r.width / 2, r.top + r.height / 2, true); });
+      li.appendChild(b); ul.appendChild(li);
+    });
+    $("colAdd").disabled = cs.length >= COL_MAX;
+  }
+  function colMenu(k, cx, cy, above) {
+    var cs = tcols(), i = cs.map(function (c) { return c.k; }).indexOf(k), m = $("menu");
+    if (i < 0) return;
+    var move = function (d) { setCols(function (l) { var c = l.splice(i, 1)[0]; l.splice(i + d, 0, c); }); };
+    m.innerHTML = "";
+    if (tcolOwn(k)) m.appendChild(menuItem("Rename", "", function () { colEditing = k; syncCols(); }));
+    m.appendChild(menuItem("Move up", "", function () { move(-1); }, { disabled: i === 0 }));
+    m.appendChild(menuItem("Move down", "", function () { move(1); }, { disabled: i === cs.length - 1 }));
+    if (tcolOwn(k)) m.appendChild(menuItem("Delete", "", function () {
+      setCols(function (l) { l.splice(i, 1); });
+      state.groups.forEach(function (g) { if (g.vals) { delete g.vals[k]; if (!Object.keys(g.vals).length) delete g.vals; } });
+      saveSettings();
+    }, { danger: true }));
+    showMenuAt(cx, cy, above);
+  }
+  $("colAdd").addEventListener("click", function () {
+    var own = tcols().filter(function (c) { return tcolOwn(c.k); }).length, k = "c" + (++state.tcolSeq);
+    if (tcols().length >= COL_MAX) return;
+    colEditing = k;
+    setCols(function (l) { l.push({ k: k, name: "Column " + (own + 1), on: true }); });
+  });
   // This page / All pages: for the next table placed, and the tables on this page (one step to undo)
   Array.prototype.forEach.call($("totScope").children, function (b) {
     b.addEventListener("click", function () {
@@ -7269,7 +7548,8 @@ body.has-pages #stripGrip { display: block; }
     if (wheelOpen) { wheelTrack(e.clientX, e.clientY); return; }
     var p = toImg(e);
     if (!drag) {
-      var ts = textHandle(p, e.pointerType === "touch");
+      var ts = textHandle(p, e.pointerType === "touch"), tk = ts || spaceDown || e.pointerType === "touch" ? null : tickUnder(p);
+      if (tk) { canvas.style.cursor = TICK_CURSOR; return; }
       if (ts) { canvas.style.cursor = ts.k === 8 ? "grab" : picCursor({ rot: ts.L.ang }, ts.k); return; }
       if (state.tool === "measure" && (taking || state.measMode === "area" || state.measMode === "len")) { takeHover(p, e); return; }
       if (state.tool === "draw" && taking) { takeHover(p, e); return; }
@@ -11102,15 +11382,16 @@ body.has-pages #stripGrip { display: block; }
       });
       if (any) cols.push(no);
     });
-    var rows = [TOTALS_COLS.concat(doc ? cols.map(function (no) { return "p" + no; }) : [])], groups = 0;
+    var own = tcols().filter(function (c) { return tcolOwn(c.k) && c.on; });
+    var rows = [[TOTALS_COLS[0]].concat(own.map(function (c) { return c.name; }), TOTALS_COLS.slice(1), doc ? cols.map(function (no) { return "p" + no; }) : [])], groups = 0;
     groupKeys().forEach(function (key) {
       var t = acc[key];
       if (!t) return;
       groups++;
       var g = groupOf(key), d = t.kind === "count" ? 0 : 2, h = g && g.h > 0 && t.kind !== "count" ? g.h : 0;
       var fig = function (c, bare) { return bare ? "—" : repNum(c / 100, d); };
-      var r = [g ? g.name || "(no name)" : "(deleted group)", TAKE_NAMES[t.kind], TAKE_UNITS[t.kind], fig(t.sum, t.bare),
-               h ? repNum(h, 3) : null, h ? fig(t.der, t.bare) : null, h ? TAKE_DER[t.kind] : ""];
+      var r = [g ? g.name || "(no name)" : "(deleted group)"].concat(own.map(function (c) { return g && g.vals && g.vals[c.k] || ""; }), [TAKE_NAMES[t.kind], TAKE_UNITS[t.kind], fig(t.sum, t.bare)],
+               [h ? repNum(h, 3) : null, h ? fig(t.der, t.bare) : null, h ? TAKE_DER[t.kind] : ""]);
       if (doc) cols.forEach(function (no) { var p = t.pages[no]; r.push(p ? fig(p.sum, p.bare) : null); });
       rows.push(r);
     });
@@ -11737,9 +12018,12 @@ body.has-pages #stripGrip { display: block; }
         var o = { id: g.id, name: String(g.name || "").slice(0, 60), kind: g.kind, color: validColor(g.color, "red") };
         if (g.kind === "count") o.mark = TAKE_MARKS.indexOf(g.mark) >= 0 ? g.mark : "circle";
         else if (g.h > 0) o.h = g.h;
+        if (cleanVals(g.vals)) o.vals = cleanVals(g.vals);
         return o;
       });
       json = { app: top.app, v: top.v, groups: groups, images: images, pages: out };
+      // the tables' columns, with the names of one's own, so what the groups keep in them reads as it did
+      if (state.tcols) json.tcols = tcols();
       if (top.type) json.type = top.type; if (top.unit) json.unit = top.unit; if (top.takeLab) json.takeLab = top.takeLab;
       // a title block shows the words every title block shares, which are settings here: they go with it, so it says
       // the same when the file is opened in another browser
@@ -11946,6 +12230,7 @@ body.has-pages #stripGrip { display: block; }
       if (has(n, "font")) { if (!own(FONTS, n.font) && !own(OLD_FONTS, n.font)) bad(); o.font = n.font; }
       if (has(n, "caps")) o.caps = oneOf(n.caps, CASES);
       if (has(n, "align")) o.align = oneOf(n.align, ALIGNS);
+      if (has(n, "valign")) o.valign = oneOf(n.valign, VALIGNS);
       if (has(n, "list")) o.list = oneOf(n.list, LISTS);
       if (has(n, "ticks")) o.ticks = list(n.ticks, 1000).map(function (k) { return str(k, MK.text); });
       if (has(n, "lead")) o.lead = num(n.lead, 0, 100);
@@ -12046,9 +12331,10 @@ body.has-pages #stripGrip { display: block; }
         if (has(g, "mark")) o.mark = oneOf(g.mark, TAKE_MARKS);
         // a height (lengths) or a depth (areas), in metres to the millimetre, as the panel keeps it
         if (has(g, "h")) { if (o.kind === "count") bad(); var h = Math.round(num(g.h, 0, 1000) * 1000) / 1000; if (!(h > 0)) bad(); o.h = h; }
+        if (has(g, "vals")) { obj(g.vals); var vs = cleanVals(g.vals); if (vs) o.vals = vs; }
         return o;
       });
-      var out = { groups: groups, images: images, imgs: [], type: null, unit: null, takeLab: null, title: null, office: null };
+      var out = { groups: groups, images: images, imgs: [], type: null, unit: null, takeLab: null, title: null, office: null, tcols: has(raw, "tcols") ? cleanCols(list(raw.tcols, 20)) : null };
       if (has(raw, "type")) { var t = obj(raw.type); if (!own(FONTS, t.font)) bad(); out.type = { font: t.font, bold: bool(t.bold), caps: oneOf(t.caps, CASES) }; }
       if (has(raw, "unit")) out.unit = own(UNITS, raw.unit) ? raw.unit : bad();
       if (has(raw, "takeLab")) out.takeLab = oneOf(raw.takeLab, ["value", "none", "both"]);
@@ -12139,7 +12425,7 @@ body.has-pages #stripGrip { display: block; }
       if (!m) return;
       delete p.markup;
       if (opening && !looked) { looked = true; markupLook(m); }
-      var ids = joinGroups(m.groups);
+      var ids = joinGroups(m.groups, joinCols(m.tcols));
       p.pages.forEach(function (pg, i) { putMarkup(pg, m.pages[i], m, ids); });
     });
     return said;
@@ -12158,17 +12444,38 @@ body.has-pages #stripGrip { display: block; }
   // A file's groups among those here: the same group (kind, name, colour, marker, and height or depth, which its totals
   // are worked with) is used as it is; another gets a new id of its own here (the file's numbers are never taken over,
   // so a file cannot push the count past what ids may hold). Returns the file's ids to the ids here.
-  function joinGroups(list) {
+  // A file's own table columns among those here, by name: one of the same name is used, another is added at the end.
+  // Returns the file's column keys to the keys here.
+  function joinCols(list) {
+    var map = {};
+    (list || []).forEach(function (c) {
+      if (!tcolOwn(c.k)) return;
+      var here = tcols().filter(function (x) { return tcolOwn(x.k) && x.name.trim().toLowerCase() === c.name.trim().toLowerCase(); })[0];
+      if (!here) {
+        if (tcols().length >= 15) return;
+        state.tcols = tcols().slice(); here = { k: "c" + (++state.tcolSeq), name: c.name, on: c.on !== false }; state.tcols.push(here);
+      }
+      map[c.k] = here.k;
+    });
+    return map;
+  }
+  function joinGroups(list, cols) {
     var ids = {}, changed = false;
+    // what the file's group has in its own columns, put in the columns here (the file's words win)
+    var putVals = function (o, g) {
+      if (!g.vals || !cols) return;
+      Object.keys(g.vals).forEach(function (k) { if (cols[k]) { o.vals = o.vals || {}; if (o.vals[cols[k]] !== g.vals[k]) { o.vals[cols[k]] = g.vals[k]; changed = true; } } });
+    };
     list.forEach(function (g) {
       var mark = g.mark || "circle";
       var same = state.groups.filter(function (x) { return x.kind === g.kind && x.name === g.name && x.color === g.color && (g.kind !== "count" || (x.mark || "circle") === mark) && (x.h || 0) === (g.h || 0); })[0];
-      if (same) { if (same.gone) { delete same.gone; changed = true; } ids[g.id] = same.id; return; }
+      if (same) { if (same.gone) { delete same.gone; changed = true; } ids[g.id] = same.id; putVals(same, g); return; }
       var id = nextGroupId();
       ids[g.id] = id;
       if (liveGroups().length >= TAKE_MAX) return;        // no room for it: its take-offs show as a deleted group's
       var o = { id: id, name: g.name, kind: g.kind, color: g.color };
       if (g.kind === "count") o.mark = mark; else if (g.h) o.h = g.h;
+      putVals(o, g);
       state.groups.push(o); changed = true;
     });
     if (changed) saveSettings();
@@ -12582,18 +12889,19 @@ body.has-pages #stripGrip { display: block; }
     var o = {};
     if (look) for (var k in look) o[k] = look[k];
     o.slots = ui.slots.slice(); o.fold = !!ui.fold;
+    if (ui.alignSlot) o.alignSlot = ui.alignSlot;
     return o;
   }
   function saveSettings() {
     var inks = { pen: state.inks.pen, hi: state.inks.hi };
     inks[inkKind()] = inkCopy(state.pen);
     // the take-off groups: those not deleted
-    var groups = liveGroups().map(function (g) { var o = { id: g.id, name: g.name, kind: g.kind, color: g.color }; if (g.kind === "count") o.mark = g.mark || "circle"; else if (g.h > 0) o.h = g.h; return o; });
+    var groups = liveGroups().map(function (g) { var o = { id: g.id, name: g.name, kind: g.kind, color: g.color }; if (g.kind === "count") o.mark = g.mark || "circle"; else if (g.h > 0) o.h = g.h; if (cleanVals(g.vals)) o.vals = cleanVals(g.vals); return o; });
     var text = JSON.stringify({ v: 6, ink: state.pen.hi ? "hi" : "pen", inks: inks, eraser: state.eraser,
                                 title: state.title, office: { initials: state.office.initials, name: state.office.name }, ownStamps: state.ownStamps,
                                 style: withUi(state.style, state.noteUi), textStyle: withUi(state.textStyle, state.textUi), font: state.font, bold: !!state.bold, caps: state.caps, dim: state.dim, unit: state.unit, showLen: !!state.showLen, ortho: !!state.ortho,
                                 ratio: state.ratio, eraserTip: state.eraserTip, wheelErase: !!state.wheelErase, own: state.ownColor || "", strip: state.stripW || 0, stripFolded: !!state.stripFolded,
-                                measMode: state.measMode, groups: groups, groupSeq: state.groupSeq, takeSel: state.takeSel, takeLab: state.takeLab, takeSlots: state.takeSlots,
+                                measMode: state.measMode, groups: groups, groupSeq: state.groupSeq, tcols: tcols(), tcolSeq: state.tcolSeq, takeSel: state.takeSel, takeLab: state.takeLab, takeSlots: state.takeSlots,
                                 measFold: !!state.measFold, totScope: state.totScope === "doc" ? "doc" : "page", stampSlots: state.stampSlots, lineSlots: state.lineSlots, csv: state.csv || "" });
     if (text === savedSettings) return;
     try { localStorage.setItem(SETTINGS_KEY, text); savedSettings = text; } catch (err) { /* not kept: fine */ }
@@ -12635,7 +12943,7 @@ body.has-pages #stripGrip { display: block; }
     state.eraser = num(d.eraser, 3, 100, state.eraser);
     var st = d.style;
     // each panel's colour slots and its More, kept with the look (since the panels were made of the kit)
-    var ui = function (o) { o = o && typeof o === "object" ? o : {}; var sl = Array.isArray(o.slots) ? o.slots : []; return { slots: [validColor(sl[0], "blue"), validColor(sl[1], "green")], fold: o.fold === true }; };
+    var ui = function (o) { o = o && typeof o === "object" ? o : {}; var sl = Array.isArray(o.slots) ? o.slots : []; return { slots: [validColor(sl[0], "blue"), validColor(sl[1], "green")], fold: o.fold === true, alignSlot: o.alignSlot === "justify" ? "justify" : "right" }; };
     state.noteUi = ui(st); state.textUi = ui(d.textStyle);
     if (st && typeof st === "object" && validColor(st.color, "")) {
       // not "text": a text's look was kept here once, and the next note would have come out as a text
@@ -12696,10 +13004,13 @@ body.has-pages #stripGrip { display: block; }
         if (g.kind === "count") o.mark = TAKE_MARKS.indexOf(g.mark) >= 0 ? g.mark : "circle";
         // a height or depth, to the millimetre as the field keeps it, so the figure shown is the one worked with
         else if (typeof g.h === "number" && isFinite(g.h) && g.h <= 1000 && Math.round(g.h * 1000) > 0) o.h = Math.round(g.h * 1000) / 1000;
+        var vals = cleanVals(g.vals); if (vals) o.vals = vals;
         return o;
       });
       state.groupSeq = Math.max(seq, num(d.groupSeq, 0, 999999999, 0));
     }
+    state.tcols = cleanCols(d.tcols);
+    state.tcolSeq = Math.max(num(d.tcolSeq, 0, 999999, 0), (state.tcols || []).reduce(function (m, c) { return tcolOwn(c.k) ? Math.max(m, +c.k.slice(1)) : m; }, 0));
     var sel = d.takeSel && typeof d.takeSel === "object" ? d.takeSel : {};
     ["area", "len", "count"].forEach(function (k) { var g = groupOf(sel[k]); state.takeSel[k] = g && g.kind === k ? g.id : null; });
     if (d.takeLab === "none" || d.takeLab === "both" || d.takeLab === "value") state.takeLab = d.takeLab;
