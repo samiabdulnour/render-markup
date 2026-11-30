@@ -680,6 +680,19 @@ body.has-pages #stripGrip { display: block; }
   #pageList .thumb { height: 52px; width: auto; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* The tool's settings float over the drawing, top right, as the tool bar does top left: a white card as tall as what
+   it holds (and scrolling past the stage's height), with no grey column beside the drawing. The drawing takes the
+   whole width and fits between the two (padR). On a phone they stay under the drawing. */
+@media (min-width: 761px) {
+  main { grid-template-columns: 1fr; }
+  body.has-pages main { grid-template-columns: var(--strip, 132px) 1fr; }
+  aside {
+    position: absolute; top: 12px; right: 12px; z-index: 4; width: var(--panel-w); max-height: calc(100% - 24px);
+    border: 1px solid var(--divider); border-radius: 12px; box-shadow: none; background: var(--card);
+  }
+  aside:not(:has(> :not([hidden]))) { display: none; }
+  #zoom { right: calc(var(--panel-w) + 26px); }
+}
 </style>
 </head>
 <body>
@@ -3612,8 +3625,14 @@ body.has-pages #stripGrip { display: block; }
   // ---------- zoom and pan ----------
   // the image is fitted in the stage to the right of the floating tools
   function padL() { var t = $("tools"); return t && t.offsetWidth ? t.offsetLeft + t.offsetWidth + 12 : PAD; }
-  function midX(r) { return (r.width + padL() - PAD) / 2; }
-  function fitScale(r) { return Math.min((r.width - padL() - PAD) / state.w, (r.height - PAD * 2) / state.h); }
+  // the room the floating settings take at the right of the stage (or the usual margin, where they are not over it)
+  function padR() {
+    var a = document.querySelector("aside"), st = $("stage");
+    if (!a || !st || !a.offsetWidth || getComputedStyle(a).position !== "absolute") return PAD;
+    return Math.max(PAD, st.getBoundingClientRect().right - a.getBoundingClientRect().left + 12);
+  }
+  function midX(r) { return (r.width + padL() - padR()) / 2; }
+  function fitScale(r) { return Math.min((r.width - padL() - padR()) / state.w, (r.height - PAD * 2) / state.h); }
   // how far out the view can go: a tenth of the fitted size, so the whole image can be made small on the stage
   var MIN_ZOOM = 0.1;
   function maxZoom(r) { return Math.max(4, 8 / fitScale(r)); }   // up to 800% of real size, and at least 4x the fitted view
@@ -3622,7 +3641,8 @@ body.has-pages #stripGrip { display: block; }
     view.zoom = clamp(view.zoom, MIN_ZOOM, maxZoom(r));
     var s = fitScale(r) * view.zoom, iw = state.w * s, ih = state.h * s;
     var L0 = padL(), ox = midX(r) - view.cx * s, oy = r.height / 2 - view.cy * s;
-    ox = iw <= r.width - L0 - PAD ? L0 + (r.width - L0 - PAD - iw) / 2 : clamp(ox, r.width - PAD - iw, L0);
+    var R0 = padR();
+    ox = iw <= r.width - L0 - R0 ? L0 + (r.width - L0 - R0 - iw) / 2 : clamp(ox, r.width - R0 - iw, L0);
     oy = ih <= r.height - PAD * 2 ? (r.height - ih) / 2 : clamp(oy, r.height - PAD - ih, PAD);
     view.s = s; view.ox = ox; view.oy = oy;
     view.cx = (midX(r) - ox) / s; view.cy = (r.height / 2 - oy) / s;
