@@ -1576,27 +1576,57 @@ body.has-pages #stripGrip { display: block; }
     c.save();
     c.lineWidth = Math.max(0.8, b.s * 0.1); c.lineJoin = "round"; c.lineCap = "round";
     c.beginPath(); c.rect(b.x, b.cy - b.s / 2, b.s, b.s); c.stroke();
-    if (ticked) {
-      c.lineWidth = Math.max(1, b.s * 0.15);
-      c.beginPath(); c.moveTo(b.x + b.s * 0.2, b.cy + b.s * 0.02); c.lineTo(b.x + b.s * 0.42, b.cy + b.s * 0.24); c.lineTo(b.x + b.s * 0.82, b.cy - b.s * 0.26); c.stroke();
-    }
+    if (ticked) drawTick(c, b);
     c.restore();
+  }
+  function drawTick(c, b) {
+    c.lineWidth = Math.max(1, b.s * 0.15); c.lineJoin = "round"; c.lineCap = "round";
+    c.beginPath(); c.moveTo(b.x + b.s * 0.2, b.cy + b.s * 0.02); c.lineTo(b.x + b.s * 0.42, b.cy + b.s * 0.24); c.lineTo(b.x + b.s * 0.82, b.cy - b.s * 0.26); c.stroke();
+  }
+  // where the baseline lies below a line's middle, in a text's type (for the boxes, as drawText has it)
+  function boxDown(L) {
+    ctx.save(); ctx.font = typeFont(L.type, L.fs); ctx.textBaseline = "middle";
+    var down = ctx.measureText("x").actualBoundingBoxDescent; ctx.restore();
+    return isFinite(down) ? down : L.fs * 0.3;
   }
   // the paragraph whose checkbox is under p (on the page), or -1
   function tickAt(n, p) {
     if (shapeOf(n) !== "text") return -1;
     var L = layout(n, ctx);
     if (L.type.list !== "check") return -1;
-    ctx.save(); ctx.font = typeFont(L.type, L.fs); ctx.textBaseline = "middle";
-    var mx = ctx.measureText("x"), down = mx.actualBoundingBoxDescent; ctx.restore();
-    if (!isFinite(down)) down = L.fs * 0.3;
-    var l = toLocal(n, L, p.x, p.y), pad = Math.max(L.fs * 0.15, 4 / view.s), found = -1;
+    var down = boxDown(L), l = toLocal(n, L, p.x, p.y), pad = Math.max(L.fs * 0.15, 4 / view.s), found = -1;
     textSpots(L).forEach(function (q) {
       if (!q.r.mark || found >= 0) return;
       var b = checkBox(L, q, down);
       if (l.x >= b.x - pad && l.x <= b.x + b.s + pad && Math.abs(l.y - b.cy) <= b.s / 2 + pad) found = q.r.para;
     });
     return found;
+  }
+  // The checkbox under the pointer (with a tool that ticks it on a click): its tick shown faintly in an empty box,
+  // and the plain arrow rather than the hand, so it is clear what a click does. On the screen only.
+  var tickHover = null;
+  function tickUnder(p) {
+    if (state.tool === "erase" || state.tool === "measure") return null;
+    var h = hit(p);
+    if (!h || h.part !== "pill") return null;
+    var n = state.notes[h.i], k = tickAt(n, p);
+    return k >= 0 ? { n: n, para: k } : null;
+  }
+  function setTickHover(t) {
+    if (t === tickHover || (t && tickHover && t.n === tickHover.n && t.para === tickHover.para)) return;
+    tickHover = t; render();
+  }
+  function drawTickHover(c) {
+    var n = tickHover.n;
+    if (state.notes.indexOf(n) < 0 || shapeOf(n) !== "text") return;
+    var L = layout(n, c);
+    if (L.type.list !== "check") return;
+    var q = textSpots(L).filter(function (r) { return r.r.mark && r.r.para === tickHover.para; })[0];
+    if (!q || q.r.tick) return;
+    c.save(); c.translate(n.px, n.py); c.rotate(L.ang);
+    c.globalAlpha = 0.4; c.strokeStyle = colorOf(n).fill;
+    drawTick(c, checkBox(L, q, boxDown(L)));
+    c.restore();
   }
   // A text: its background, if it has one, then the words, marks and lines in the colour, plain, with no outline.
   // Drawn in the text's own axes, its box centred on the origin.
@@ -4128,6 +4158,7 @@ body.has-pages #stripGrip { display: block; }
     if (comparing && doc) drawCompare(ctx);
     if (editing && doc && editing.pg === doc.pages[doc.cur]) { drawEditing(ctx); placeTxtEdit(); }
     if (taking || (takeIdle && state.tool === "measure" && !drag)) drawTaking(ctx);
+    if (tickHover && !drag) drawTickHover(ctx);
     // Previews while a size is being changed by Ctrl + drag. Text and eraser sizes get a label with the number; the
     // pen tip is shown at its real size and needs none.
     var sizing = drag && drag.part === "size" ? drag.what : null, hud = null;
@@ -7292,7 +7323,9 @@ body.has-pages #stripGrip { display: block; }
     if (wheelOpen) { wheelTrack(e.clientX, e.clientY); return; }
     var p = toImg(e);
     if (!drag) {
-      var ts = textHandle(p, e.pointerType === "touch");
+      var ts = textHandle(p, e.pointerType === "touch"), tk = ts || spaceDown || e.pointerType === "touch" ? null : tickUnder(p);
+      setTickHover(tk);
+      if (tk) { canvas.style.cursor = "default"; return; }
       if (ts) { canvas.style.cursor = ts.k === 8 ? "grab" : picCursor({ rot: ts.L.ang }, ts.k); return; }
       if (state.tool === "measure" && (taking || state.measMode === "area" || state.measMode === "len")) { takeHover(p, e); return; }
       if (state.tool === "draw" && taking) { takeHover(p, e); return; }
@@ -7796,7 +7829,7 @@ body.has-pages #stripGrip { display: block; }
     setUndoButtons();
   }
   canvas.addEventListener("pointerup", function () { endDrag(false); });
-  canvas.addEventListener("pointerleave", function () { if (hoverAt) { hoverAt = null; render(); } });
+  canvas.addEventListener("pointerleave", function () { if (hoverAt) { hoverAt = null; render(); } setTickHover(null); });
   canvas.addEventListener("pointercancel", function () { endDrag(true); });
   // keep the browser's own wheel-button and right-button behaviour (autoscroll, context menu) off the image
   canvas.addEventListener("mousedown", function (e) { if (e.button === 1) e.preventDefault(); });
