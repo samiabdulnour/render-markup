@@ -1054,6 +1054,14 @@ body.has-pages #stripGrip { display: block; }
       <div class="rule"></div>
       <!-- Lettering: the typeface, bold and case of every note (and the face and bold of the measure labels). A block of
            its own that looks the same wherever it is put: Measure's More takes it while Measure is on. -->
+      <!-- a note's own colours inside and for its words (its frame and leader keep the note's colour) -->
+      <div class="blk" id="noteInks" role="group" aria-label="Fill and words">
+        <p class="bhead"><span class="nm">Fill and words</span></p>
+        <div class="keys">
+          <button type="button" class="key opens" id="noteFillKey" aria-haspopup="true" aria-expanded="false" aria-label="Fill" title="Fill · As the note"></button>
+          <button type="button" class="key opens" id="noteWordsKey" aria-haspopup="true" aria-expanded="false" aria-label="Words colour" title="Words colour · Automatic"></button>
+        </div>
+      </div>
       <div class="blk" id="allNotes" role="group" aria-label="Lettering">
         <p class="bhead"><span class="nm">Lettering</span></p>
         <div class="row">
@@ -3221,15 +3229,15 @@ body.has-pages #stripGrip { display: block; }
     // Filled: the shape in the colour, the words in its ink. Outline: a border in the colour round the words,
     // see outlineLook: white inside, the words in the colour (dark words in a yellow one; a white one dark inside).
     if (shapeOf(n) === "text") { drawText(c, n, L); c.restore(); return; }
-    var ow = n.outline ? Math.max(1.5, L.fs * 0.12) : 0, ol = outlineLook(n);
-    c.fillStyle = n.outline ? ol.inside : col.fill;
+    var nk = noteInks(n), ow = nk.frame ? Math.max(1.5, L.fs * 0.12) : 0;
+    c.fillStyle = nk.fill || col.fill;
     c.beginPath();
     var bw = L.w - ow, bh = L.h - ow, br = Math.max(0, L.cr - ow / 2);
     if (c.roundRect) c.roundRect(-bw / 2, -bh / 2, bw, bh, br);
     else { var x = -bw / 2, y = -bh / 2, r = br; c.moveTo(x + r, y); c.arcTo(x + bw, y, x + bw, y + bh, r); c.arcTo(x + bw, y + bh, x, y + bh, r); c.arcTo(x, y + bh, x, y, r); c.arcTo(x, y, x + bw, y, r); c.closePath(); }
-    c.fill();
-    if (n.outline) { c.strokeStyle = col.fill; c.lineWidth = ow; c.stroke(); }
-    c.fillStyle = n.outline ? ol.words : col.ink;
+    if (nk.fill) c.fill();
+    if (nk.frame) { c.strokeStyle = col.fill; c.lineWidth = ow; c.stroke(); }
+    c.fillStyle = nk.words;
     c.font = fontStr(L.fs);
     c.textBaseline = "middle"; c.textAlign = L.centre ? "center" : "left";
     // the text block sits in the middle of the shape; its lines are left-aligned, or centred in a circle
@@ -3243,6 +3251,15 @@ body.has-pages #stripGrip { display: block; }
   function outlineLook(n) {
     var col = colorOf(n), k = n.color || (n.dark === false ? "white" : "black");
     return k === "yellow" || col.light ? { inside: "#ffffff", words: col.ink } : { inside: col.ink, words: col.fill };
+  }
+  // A note's colours: its fill (its colour; white inside when hollow; one of its own, fillc; or none) and its words
+  // (the colour's own ink; the colour when hollow; one of their own, inkc). A fill of its own, or none, gets a frame
+  // in the note's colour, which its leader has too: a red frame, a yellow inside and black words, say.
+  function noteInks(n) {
+    var col = colorOf(n), ol = outlineLook(n), f = n.fillc;
+    var fill = f === "none" ? null : f ? colorDef(f, "white").fill : n.outline ? ol.inside : col.fill;
+    var words = n.inkc ? colorDef(n.inkc, "black").fill : f === "none" ? col.fill : f ? colorDef(f, "white").ink : n.outline ? ol.words : col.ink;
+    return { fill: fill, frame: !!(f || n.outline), words: words, line: col.fill };
   }
   function accent() { return getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#d9442e"; }
   // A text's frame is handled as a picture is: its corners and edges set its width and height (the words reflow in
@@ -4671,6 +4688,7 @@ body.has-pages #stripGrip { display: block; }
     var l = { vertical: !!n.vertical, color: n.color || (n.dark === false ? "white" : "black"), shape: shapeOf(n), size: n.size, outline: !!n.outline, end: noteEnd(n.end),
               leader: angledLead(n) ? "angled" : "" };
     if (angledLead(n) && typeof n.shoulder === "number") l.shoulder = shoulderOf(n);      // a shoulder dragged longer or shorter
+    if (n.fillc) l.fillc = n.fillc; if (n.inkc) l.inkc = n.inkc;
     return l;
   }
   function nextLook() {
@@ -4678,6 +4696,8 @@ body.has-pages #stripGrip { display: block; }
     var k = { vertical: !!l.vertical, color: validColor(l.color, "red"), shape: SHAPES[l.shape] ? l.shape : "pill",
              size: typeof l.size === "number" ? l.size : 1, outline: !!l.outline, end: noteEnd(l.end), leader: l.leader === "angled" ? "angled" : "" };
     if (k.leader && typeof l.shoulder === "number" && isFinite(l.shoulder)) k.shoulder = clamp(l.shoulder, SHOULDER_MIN, SHOULDER_MAX);
+    if (l.fillc === "none" || validColor(l.fillc, "")) k.fillc = l.fillc;
+    if (validColor(l.inkc, "")) k.inkc = l.inkc;
     return k;
   }
   // When what is in a text changes its size (its words, type, size or frame), the frame keeps its top left corner,
@@ -4735,6 +4755,7 @@ body.has-pages #stripGrip { display: block; }
       px: clamp(x + dx, state.w * 0.04, state.w * 0.96), py: clamp(y + dy, state.h * 0.08, state.h * 0.92),
       vertical: look.vertical, color: look.color, shape: look.shape, size: look.size, outline: look.outline, end: look.end, at: Date.now()
     };
+    if (look.fillc) n.fillc = look.fillc; if (look.inkc) n.inkc = look.inkc;
     // an angled leader, and its shoulder if it was dragged; a straight one has neither field
     if (look.leader === "angled") { n.leader = "angled"; if (typeof look.shoulder === "number") n.shoulder = look.shoulder; }
     return madeBy(n);
@@ -4902,8 +4923,9 @@ body.has-pages #stripGrip { display: block; }
   function kitColourName(c) { return COLORS[c] ? COLORS[c].name : "Own colour " + String(c).toLowerCase(); }
   function kitChip(c, o) {
     o = o || {};
-    var none = c === "" && !o.own;
-    var b = kitButton("pc", o.own ? "Own colour" : none ? "None" : o.name || kitColourName(c), "", { v: c, title: o.title, pressed: false, onClick: o.onClick });
+    // "" is None unless its item gives it a colour (a note's fill "As the note"); an item can say it is none itself
+    var none = (c === "" && !o.own && !o.fill) || !!o.none;
+    var b = kitButton("pc", o.own ? "Own colour" : o.name || (none ? "None" : kitColourName(c)), "", { v: c, title: o.title, pressed: false, onClick: o.onClick });
     var chip = document.createElement("span");
     chip.className = "chip" + (o.own ? " own" : none ? " none" : "") + (o.cls ? " " + o.cls : "");
     if (o.own) { if (o.ownNow) chip.style.setProperty("--own", o.ownNow); } else if (!none) chip.style.setProperty("--k", o.fill || colorDef(c, "red").fill);
@@ -5389,6 +5411,21 @@ body.has-pages #stripGrip { display: block; }
         ids: { "": "endDotOpt", arrow: "endArrowOpt", open: "endOpenOpt", none: "endNoneOpt" },
         pick: function (v) { setPicked(function (m) { if (v) m.end = v; else delete m.end; }, function (l) { l.end = v; }); },
         preview: function (v) { edPreview(v != null ? { end: v } : null); } });
+      // the note's own fill and words colours (under More): as the note, none, or a colour; automatic, or a colour
+      var fv = look.fillc || "", wv = look.inkc || "", ncol = colorDef(look.color, "red");
+      var fillItem = function (v) {
+        if (!v) return { name: "As the note", fill: ncol.fill, svg: kitSvg('<rect x="3" y="6" width="18" height="12" rx="6" fill="' + ncol.fill + '" stroke="' + ncol.fill + '"/>') };
+        if (v === "none") return { name: "None", none: true, svg: kitSvg('<rect x="3" y="6" width="18" height="12" rx="6" stroke="' + ncol.fill + '"/><path d="M6 16 18 8" stroke-width="1.5"/>') };
+        var d = colorDef(v, "white");
+        return { name: kitColourName(v), svg: kitSvg('<rect x="3" y="6" width="18" height="12" rx="6" fill="' + d.fill + '" stroke="' + ncol.fill + '"/>') };
+      };
+      var wordsItem = function (v) { return v ? inkItem(v) : { name: "Automatic", fill: noteInks({ color: look.color, outline: look.outline, fillc: look.fillc }).words, svg: kitSvg('<path d="M7.5 17 12 5l4.5 12M9.1 13h5.8"/><path d="M5 20.5h14" stroke-dasharray="2 2.5"/>') }; };
+      kitMenuKey($("noteFillKey"), { value: fv, title: "Fill · " + fillItem(fv).name, kind: "colour", own: true, options: ["", "none"].concat(Object.keys(COLORS)), item: fillItem, flyLabel: "Fill",
+        pick: function (v) { setPicked(function (m) { if (v) m.fillc = v; else delete m.fillc; }, function (l) { if (v) l.fillc = v; else delete l.fillc; }); },
+        preview: function (v) { edPreview(v != null ? { fillc: v } : null); } });
+      kitMenuKey($("noteWordsKey"), { value: wv, title: "Words colour · " + wordsItem(wv).name, kind: "colour", own: true, options: [""].concat(Object.keys(COLORS)), item: wordsItem, flyLabel: "Words colour",
+        pick: function (v) { setPicked(function (m) { if (v) m.inkc = v; else delete m.inkc; }, function (l) { if (v) l.inkc = v; else delete l.inkc; }); },
+        preview: function (v) { edPreview(v != null ? { inkc: v } : null); } });
     }
     // More: Lettering for notes (with the case of every note, which is for notes only), the spacing for a text
     var fold = asText ? $("textFold") : $("noteFold");
@@ -5449,13 +5486,13 @@ body.has-pages #stripGrip { display: block; }
     else if (end === "") { c.arc(dot.x, dot.y, r, 0, Math.PI * 2); c.fill(); }
     // the note, in its own axes
     c.save(); c.translate(cx, cy); if (l.vertical) c.rotate(-Math.PI / 2);
-    var ol = outlineLook({ color: l.color }), ow = l.outline ? 1.5 + 0.5 * f0 : 0, rw = bw - ow, rh = bh - ow;
+    var lk = noteInks({ color: l.color, outline: l.outline, fillc: l.fillc, inkc: l.inkc }), ow = lk.frame ? 1.5 + 0.5 * f0 : 0, rw = bw - ow, rh = bh - ow;
     var x = -rw / 2, y = -rh / 2, rr = Math.max(0, Math.min(cr - ow / 2, rw / 2, rh / 2));
     c.beginPath(); c.moveTo(x + rr, y); c.arcTo(x + rw, y, x + rw, y + rh, rr); c.arcTo(x + rw, y + rh, x, y + rh, rr); c.arcTo(x, y + rh, x, y, rr); c.arcTo(x, y, x + rw, y, rr); c.closePath();
-    c.fillStyle = l.outline ? ol.inside : col.fill; c.fill();
-    if (l.outline) { c.strokeStyle = col.fill; c.lineWidth = ow; c.stroke(); }
+    if (lk.fill) { c.fillStyle = lk.fill; c.fill(); }
+    if (lk.frame) { c.strokeStyle = col.fill; c.lineWidth = ow; c.stroke(); }
     var inset = shape === "circle" ? bw * 0.3 : shape === "pill" ? bh / 2 : bh * 0.45;
-    c.strokeStyle = l.outline ? ol.words : col.ink; c.lineWidth = Math.max(1.5, 0.14 * bh); c.lineCap = "round";
+    c.strokeStyle = lk.words; c.lineWidth = Math.max(1.5, 0.14 * bh); c.lineCap = "round";
     c.beginPath(); c.moveTo(-bw / 2 + inset, 0); c.lineTo(bw / 2 - inset, 0); c.stroke();
     c.restore();
   }
@@ -12407,6 +12444,8 @@ body.has-pages #stripGrip { display: block; }
       if (has(n, "color")) o.color = color(n.color);
       flags(n, o, ["dark", "vertical", "outline", "bold", "italic", "under", "strike"]);
       if (has(n, "end")) o.end = oneOf(n.end, NOTE_ENDS);
+      if (has(n, "fillc")) o.fillc = n.fillc === "none" ? "none" : color(n.fillc);
+      if (has(n, "inkc")) o.inkc = color(n.inkc);
       // an angled leader, and the shoulder its bend was dragged to, in text heights to the hundredth as the handle
       // sets it (noteData); a straight leader has neither, so a shoulder on one is not what this app writes
       if (has(n, "leader")) o.leader = oneOf(n.leader, ["angled"]);
@@ -13152,6 +13191,8 @@ body.has-pages #stripGrip { display: block; }
       state.style = { vertical: st.vertical === true, color: validColor(st.color, "red"), shape: SHAPES[st.shape] && st.shape !== "text" ? st.shape : "pill", size: num(st.size, 0.25, 4, 1), outline: st.outline === true, end: noteEnd(st.end),
                       leader: st.leader === "angled" ? "angled" : "" };
       if (state.style.leader && typeof st.shoulder === "number") state.style.shoulder = num(st.shoulder, SHOULDER_MIN, SHOULDER_MAX, SHOULDER);
+      if (st.fillc === "none" || validColor(st.fillc, "")) state.style.fillc = st.fillc;
+      if (validColor(st.inkc, "")) state.style.inkc = st.inkc;
     }
     // Arial (Arimo now) is the default since version 3: the old default (Condensed sans) saved before then is not held to
     if (d.font === "cond" && !(d.v >= 3)) { /* a condensed face saved before Arial was the default: Arial */ }
