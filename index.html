@@ -245,7 +245,7 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel .fly { position: absolute; top: calc(var(--key) + 4px); left: -8px; z-index: 5; display: flex; flex-wrap: wrap; gap: var(--gap);
   width: calc(var(--grid) + 16px); padding: 8px; border-radius: 8px; background: var(--card); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.2); }
 .panel .fly[hidden] { display: none; }
-#txtCols { display: contents; }
+#txtCols, #eraserSize { display: contents; }
 /* a word command; a typed box */
 .panel .wcmd { display: flex; align-items: center; justify-content: flex-start; min-height: var(--key); padding: 8px; border-radius: 6px; background: var(--fill); text-align: left; white-space: normal; }
 @media (hover: hover) { .panel .wcmd:hover { background: var(--hover); } }
@@ -290,6 +290,7 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 /* lists: a head, rows, a foot */
 .panel .list, .panel .rows { display: flex; flex-direction: column; gap: var(--gap); margin: 0; padding: 0; list-style: none; }
 .panel .lhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: var(--key); }
+.panel .lhead .lkeys { display: flex; gap: var(--gap); }
 .panel .lfoot { display: flex; align-items: center; justify-content: flex-end; gap: var(--gap); height: var(--key); }
 .panel .lrow { display: flex; align-items: center; gap: 8px; width: 100%; height: var(--key); padding: 0 8px; border-radius: 6px; background: transparent; text-align: left; }
 @media (hover: hover) { .panel .lrow:hover { background: var(--hover); } }
@@ -809,11 +810,11 @@ body.has-pages #stripGrip { display: block; }
     <section class="panel" id="erasePanel" aria-labelledby="eraseTitle" hidden>
       <div class="tbar"><h2 class="tname" id="eraseTitle">Eraser</h2></div>
       <canvas class="screen" id="eraseScreen" role="img" aria-label="Preview"></canvas>
-      <div class="keys" id="eraseShape" role="group" aria-label="Shape">
-        <button type="button" class="key" id="eraseRound" data-v="round" aria-pressed="true" aria-label="Round" title="Round"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/></svg></button>
-        <button type="button" class="key" id="eraseSquare" data-v="square" aria-pressed="false" aria-label="Square" title="Square: an upright square, which reaches into corners"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg></button>
+      <!-- one row: the three sizes, then the shape as a menu key (Round, Square) -->
+      <div class="keys" id="eraserRow" role="group" aria-label="Size and shape">
+        <span class="sub" id="eraserSize" role="group" aria-label="Size" title="The size of the eraser: the Eraser tool, and the wheel button when it erases"></span>
+        <button type="button" class="key opens" id="eraseShape" aria-haspopup="true" aria-expanded="false" aria-label="Shape" title="Shape · Round"></button>
       </div>
-      <div class="keys" id="eraserSize" role="group" aria-label="Size" title="The size of the eraser: the Eraser tool, and the wheel button when it erases"></div>
     </section>
     <!-- Measure: a panel of the panel kit. The title bar (Cut-out for Area, More), the modes, the scale, then Dimension's
          colour or the take-off groups; under More the group picked, the label size on its screen, the labels, the unit,
@@ -833,14 +834,18 @@ body.has-pages #stripGrip { display: block; }
       <label class="disp" for="scaleRatio" id="scaleWrap" title="Scale: the scale the drawing is drawn at, such as 1:100. Or right-click a dimension and set its length."><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h20v6H2zM7 8v6M12 8v6M17 8v6M2 18h20"/><path d="M2 8h5v6H2zM12 8h5v6h-5z" fill="currentColor"/></svg><input id="scaleRatio" type="text" autocomplete="off" spellcheck="false" placeholder="1:100" aria-label="Scale"></label>
       <div class="pal" id="dimColors" role="group" aria-label="Dimension colour"></div>
       <div class="list" id="takeOpts" hidden>
-        <div class="lhead"><h3 class="lname" id="takeHead">Groups</h3></div>
+        <div class="lhead"><h3 class="lname" id="takeHead">Groups</h3><button type="button" class="cmd" id="takeAdd" aria-label="Add group" title="Add group"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
         <p class="cap" id="takeCap" hidden>Page · All</p>
         <ul class="rows" id="takeList" aria-labelledby="takeHead"></ul>
         <p class="ro" id="takeHint" hidden></p>
-        <div class="lfoot">
-          <button type="button" class="cmd" id="takeAdd" aria-label="Add group" title="Add group"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-          <button type="button" class="cmd" id="takePlace" aria-label="Place totals" title="Place totals: a table of the take-offs, on the page"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9.5h18M3 14.75h18M9.5 9.5V20" stroke-width="1.5"/></svg></button>
-          <button type="button" class="cmd pro-mark" id="takeCopy" aria-label="Copy totals" title="Copy totals: each group's total and its figure on each page, to paste into Excel or an email"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8V3h13v13h-3"/><rect x="3" y="8" width="15" height="13" rx="1"/><path d="M3 12.5h15M3 16.75h15M8 12.5V21" stroke-width="1.5"/></svg></button>
+      </div>
+      <!-- the totals table: Place table and Copy totals in its head; whether it adds up this page or every page (the
+           tables on this page, and the next placed) -->
+      <div class="list" id="totBox" hidden>
+        <div class="lhead"><h3 class="lname" id="totHead">Totals</h3><span class="lkeys"><button type="button" class="cmd" id="takePlace" aria-label="Place table" title="Place table: a table of the take-offs, on the page"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9.5h18M3 14.75h18M9.5 9.5V20" stroke-width="1.5"/></svg></button><button type="button" class="cmd pro-mark" id="takeCopy" aria-label="Copy totals" title="Copy totals: each group's total and its figure on each page, to paste into Excel or an email"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8V3h13v13h-3"/><rect x="3" y="8" width="15" height="13" rx="1"/><path d="M3 12.5h15M3 16.75h15M8 12.5V21" stroke-width="1.5"/></svg></button></span></div>
+        <div class="keys" id="totScope" role="group" aria-label="Adds up">
+          <button type="button" class="key" data-v="page" aria-pressed="true" aria-label="This page" title="This page: the table adds up the take-offs of its own page"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg></button>
+          <button type="button" class="key" data-v="doc" aria-pressed="false" aria-label="All pages" title="All pages: the table adds up the take-offs of every page"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h6l3 3v12h-9z"/><path d="M16 6v3h3"/><path d="M7 18V3h6"/></svg></button>
         </div>
       </div>
       <div class="fold" id="measFold" hidden>
@@ -1000,7 +1005,7 @@ body.has-pages #stripGrip { display: block; }
         </div>
         <div class="keys" id="txtList" role="group" aria-label="List">
           <button type="button" class="key" id="listBul" aria-pressed="false" aria-label="Bullets" title="Bullets · a bullet before each line you start with Enter"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="1.75" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.75" fill="currentColor" stroke="none"/><circle cx="5" cy="18" r="1.75" fill="currentColor" stroke="none"/><path d="M10 6h11M10 12h11M10 18h11"/></svg></button>
-          <button type="button" class="key" id="listDash" aria-pressed="false" aria-label="Dashes" title="Dashes · a dash before each line you start with Enter"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6h3M3.5 12h3M3.5 18h3M10 6h11M10 12h11M10 18h11"/></svg></button>
+          <button type="button" class="key" id="listCheck" aria-pressed="false" aria-label="Checkboxes" title="Checkboxes · a box before each line you start with Enter; a click on a box ticks it"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6h10M11 12h10M11 18h10"/><g stroke-width="1.5"><rect x="2.75" y="3.75" width="4.5" height="4.5" rx="0.75"/><rect x="2.75" y="9.75" width="4.5" height="4.5" rx="0.75"/><rect x="2.75" y="15.75" width="4.5" height="4.5" rx="0.75"/><path d="M3.9 6.1 4.9 7.1 6.4 5"/></g></svg></button>
           <button type="button" class="key" id="listNum" aria-pressed="false" aria-label="Numbers" title="Numbers · 1, 2, 3 before each line you start with Enter"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11"/><path d="M3.8 4.6 5.4 3.5v5M3.6 10.6c.3-.9 1-1.1 1.6-1.1.9 0 1.6.6 1.6 1.4 0 1.5-3.2 2.2-3.2 3.6h3.3M3.6 16c.3-.4.9-.6 1.5-.6.9 0 1.5.5 1.5 1.2s-.7 1.2-1.6 1.2c.9 0 1.7.5 1.7 1.3s-.7 1.3-1.6 1.3c-.7 0-1.3-.3-1.6-.8" stroke-width="1.5"/></svg></button>
           <button type="button" class="key" id="listLet" aria-pressed="false" aria-label="Letters" title="Letters · a, b, c before each line you start with Enter"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11"/><g stroke-width="1.5"><circle cx="4.8" cy="6.4" r="1.6"/><path d="M6.4 4.6v3.6M3.4 9.4v4.6"/><circle cx="5" cy="12.4" r="1.6"/><path d="M6.23 16.97A1.6 1.6 0 1 0 6.23 19.03"/></g></svg></button>
         </div>
@@ -1357,7 +1362,7 @@ body.has-pages #stripGrip { display: block; }
                 // and what the labels say
                 measMode: "dim", groups: [], groupSeq: 0, takeSel: { area: null, len: null, count: null }, takeLab: "value",
                 // the group colour row's two slots, and whether Measure's More is open (settings too)
-                takeSlots: ["green", "magenta"], measFold: false,
+                takeSlots: ["green", "magenta"], measFold: false, totScope: "page",
                 // the slots of a stamp's colour row and of a picture's outline colour row
                 stampSlots: ["blue", "black"], lineSlots: ["red", "blue"],
                 // the CSV the report is written as, a setting: "en" (a,b · 1.5) or "eu" (a;b · 1,5); "" until one is
@@ -1431,11 +1436,12 @@ body.has-pages #stripGrip { display: block; }
 
   // ---------- a text's own type ----------
   // A text (the Text tool) is set in a type of its own, as in InDesign: its face, bold, italic, underline,
-  // strikethrough, case, alignment, a list (bullets, dashes, numbers or letters), leading (a multiple of the size),
+  // strikethrough, case, alignment, a list (bullets, checkboxes, numbers or letters; dashes, from a file made before
+  // checkboxes took their key), leading (a multiple of the size),
   // tracking (thousandths of an em), a background, and one to four columns with a gutter between them (in ems). A text
   // made before it had these takes the notes' face, bold and case.
   // the cases (as typed, capitals, lower case, title case), alignments and lists a text can have
-  var CASES = ["", "upper", "lower", "title"], ALIGNS = ["left", "center", "right", "justify"], LISTS = ["", "bullet", "dash", "number", "letter"];
+  var CASES = ["", "upper", "lower", "title"], ALIGNS = ["left", "center", "right", "justify"], LISTS = ["", "bullet", "check", "number", "letter", "dash"];
   var LEAD = 1.2, GAP = 1.5, TYPE_KEYS = ["font", "bold", "italic", "under", "strike", "caps", "align", "list", "lead", "track", "bg", "cols", "gap"];
   function own(o, k) { return typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k); }
   function typeOf(n) {
@@ -1466,6 +1472,18 @@ body.has-pages #stripGrip { display: block; }
     return caps === "upper" ? s.toUpperCase() : caps === "lower" ? s.toLowerCase()
       : caps === "title" ? s.replace(/(^|[\s(\[\/"\u201c-])([^\s(\[\/"\u201c-])/g, function (m, a, b) { return a + b.toUpperCase(); }) : s;
   }
+  // A checkbox list: a box before each paragraph, ticked by a click on it. The ticks are kept by the words of their
+  // paragraph (n.ticks), so lines typed in above or below keep theirs, and a line changed is unticked.
+  var CHECK_BOX = 0.72;
+  function isTicked(n, para) { var k = String(para || "").trim(); return !!k && Array.isArray(n.ticks) && n.ticks.indexOf(k) >= 0; }
+  function toggleTick(n, pi) {
+    var paras = (n.text || "").split("\n").map(function (p) { return p.trim(); }), key = paras[pi];
+    if (!key) return false;
+    var ticks = (Array.isArray(n.ticks) ? n.ticks : []).filter(function (k) { return paras.indexOf(k) >= 0; }), at = ticks.indexOf(key);
+    if (at >= 0) ticks.splice(at, 1); else ticks.push(key);
+    if (ticks.length) n.ticks = ticks; else delete n.ticks;
+    return true;
+  }
   // a list's letters: a to z, then aa, ab…
   function alpha(k) { var s = ""; for (; k > 0; k = Math.floor((k - 1) / 26)) s = String.fromCharCode(97 + (k - 1) % 26) + s; return s; }
   // a line's letters as they are seen: an accent typed as a character of its own, or an emoji with a skin tone, is one
@@ -1476,20 +1494,24 @@ body.has-pages #stripGrip { display: block; }
   function layoutText(n, c, fs) {
     var t = typeOf(n), tr = t.track / 1000 * fs;
     c.font = typeFont(t, fs);
-    var paras = cased(n.text || "", t.caps).split("\n"), k = 0;
+    var paras = cased(n.text || "", t.caps).split("\n"), raw = (n.text || "").split("\n"), k = 0;
     // each paragraph of a list starts with its mark; the lines hang at one indent, past the widest mark
     var marks = paras.map(function (p) {
-      return !t.list || !p.trim() ? "" : t.list === "bullet" ? "\u2022" : t.list === "dash" ? "\u2013" : t.list === "letter" ? alpha(++k) + "." : (++k) + ".";
+      return !t.list || !p.trim() ? "" : t.list === "bullet" ? "\u2022" : t.list === "check" ? "\u2610" : t.list === "dash" ? "\u2013" : t.list === "letter" ? alpha(++k) + "." : (++k) + ".";
     });
     var ind = 0;
-    marks.forEach(function (m) { if (m) ind = Math.max(ind, trackedW(c, m, tr) + fs * 0.45); });
+    marks.forEach(function (m) { if (m) ind = Math.max(ind, (t.list === "check" ? fs * CHECK_BOX : trackedW(c, m, tr)) + fs * 0.45); });
     // The frame: as wide as its sides were dragged, or else about ten words (25 ems), the box then just round the
     // lines. Its columns share its width, each with the gutter between; the words wrap in a column's width.
     var set = frameW(n), gap = t.gap * fs, wrapAt = set != null ? set : TEXT_WRAP * fs;
     var colWrap = Math.max(fs, (wrapAt - (t.cols - 1) * gap) / t.cols), rows = [];
     paras.forEach(function (para, pi) {
       var pad = marks[pi] ? ind : 0, first = true;
-      var row = function (str) { var r = { s: str, ind: pad, w: trackedW(c, str, tr), mark: first ? marks[pi] : "" }; first = false; return r; };
+      var row = function (str) {
+        var r = { s: str, ind: pad, w: trackedW(c, str, tr), mark: first ? marks[pi] : "", para: pi };
+        if (first && t.list === "check") r.tick = isTicked(n, raw[pi]);
+        first = false; return r;
+      };
       // spaces as typed (several in a row line up figures, some in front indent a line); a line breaks only at one,
       // and a line it wraps onto starts with the next word
       var whole = para.replace(/\s+$/, "");
@@ -1535,6 +1557,43 @@ body.has-pages #stripGrip { display: block; }
       pre += p + " ";
     });
   }
+  // where each line of a text starts, in its own axes: aligned in its column, from the top of the frame
+  function textSpots(L) {
+    var t = L.type, left = -L.lw / 2, top = -L.h / 2 + L.padV + L.fs / 2;
+    return L.rows.map(function (r) {
+      var cl = left + r.col * (L.colW + L.gap);
+      var x = t.align === "right" ? cl + L.colW - r.w : t.align === "center" ? cl + r.ind + (L.colW - r.ind - r.w) / 2 : cl + r.ind;
+      return { r: r, x: x, y: top + r.line * L.lineH };
+    });
+  }
+  // a checkbox: as tall as a capital, its middle on the capitals' middle (down: the baseline below the line's middle)
+  function checkBox(L, p, down) { var sz = L.fs * CHECK_BOX; return { x: p.x - p.r.ind, cy: p.y + down - L.fs * 0.35, s: sz }; }
+  function drawBox(c, b, ticked) {
+    c.save();
+    c.lineWidth = Math.max(0.8, b.s * 0.1); c.lineJoin = "round"; c.lineCap = "round";
+    c.beginPath(); c.rect(b.x, b.cy - b.s / 2, b.s, b.s); c.stroke();
+    if (ticked) {
+      c.lineWidth = Math.max(1, b.s * 0.15);
+      c.beginPath(); c.moveTo(b.x + b.s * 0.2, b.cy + b.s * 0.02); c.lineTo(b.x + b.s * 0.42, b.cy + b.s * 0.24); c.lineTo(b.x + b.s * 0.82, b.cy - b.s * 0.26); c.stroke();
+    }
+    c.restore();
+  }
+  // the paragraph whose checkbox is under p (on the page), or -1
+  function tickAt(n, p) {
+    if (shapeOf(n) !== "text") return -1;
+    var L = layout(n, ctx);
+    if (L.type.list !== "check") return -1;
+    ctx.save(); ctx.font = typeFont(L.type, L.fs); ctx.textBaseline = "middle";
+    var mx = ctx.measureText("x"), down = mx.actualBoundingBoxDescent; ctx.restore();
+    if (!isFinite(down)) down = L.fs * 0.3;
+    var l = toLocal(n, L, p.x, p.y), pad = Math.max(L.fs * 0.15, 4 / view.s), found = -1;
+    textSpots(L).forEach(function (q) {
+      if (!q.r.mark || found >= 0) return;
+      var b = checkBox(L, q, down);
+      if (l.x >= b.x - pad && l.x <= b.x + b.s + pad && Math.abs(l.y - b.cy) <= b.s / 2 + pad) found = q.r.para;
+    });
+    return found;
+  }
   // A text: its background, if it has one, then the words, marks and lines in the colour, plain, with no outline.
   // Drawn in the text's own axes, its box centred on the origin.
   function drawText(c, n, L) {
@@ -1546,17 +1605,12 @@ body.has-pages #stripGrip { display: block; }
     var deco = [], th = Math.max(0.6, fs * 0.07);
     if (t.under) deco.push(down + fs * 0.1);
     if (t.strike) deco.push(down - xh * 0.45);
-    var left = -L.lw / 2, top = -L.h / 2 + L.padV + fs / 2;        // the words from the top of the frame
-    // each line aligned in its own column
-    var spots = L.rows.map(function (r) {
-      var cl = left + r.col * (L.colW + L.gap);
-      var x = t.align === "right" ? cl + L.colW - r.w : t.align === "center" ? cl + r.ind + (L.colW - r.ind - r.w) / 2 : cl + r.ind;
-      return { r: r, x: x, y: top + r.line * L.lineH };
-    });
-    c.fillStyle = col.fill;
+    var spots = textSpots(L);
+    c.fillStyle = col.fill; c.strokeStyle = col.fill;
     spots.forEach(function (p) {
       var just = t.align === "justify" && !p.r.end && /\S +\S/.test(p.r.s), w = just ? L.colW - p.r.ind : p.r.w;
-      if (p.r.mark) putText(c, p.r.mark, p.x - p.r.ind, p.y, L.tr);
+      if (p.r.mark && t.list === "check") drawBox(c, checkBox(L, p, down), p.r.tick);
+      else if (p.r.mark) putText(c, p.r.mark, p.x - p.r.ind, p.y, L.tr);
       if (p.r.s) { if (just) putJust(c, p.r.s, p.x, p.y, L.tr, w); else putText(c, p.r.s, p.x, p.y, L.tr); }
       if (p.r.w) deco.forEach(function (dy) { c.fillRect(p.x, p.y + dy - th / 2, w, th); });
     });
@@ -3389,13 +3443,24 @@ body.has-pages #stripGrip { display: block; }
     });
     c.restore();
   }
-  // Place totals: a table in the middle of the view, Move on and the table selected, a little under half the page
-  // across and as tall as its rows need; it adds up this page to begin with (Page / All in the panel)
+  // the tables the Totals card speaks for: the one picked, or else those on this page
+  function totTables() {
+    var q = selectedPic();
+    if (q && q.kind === "legend") return [q];
+    return state.pics.filter(function (p) { return p.kind === "legend"; });
+  }
+  // what the card's This page / All pages shows: those tables' (when they agree), or else what the next one gets
+  function totScopeNow() {
+    var ts = totTables(), sc = ts.length ? ts[0].scope === "doc" ? "doc" : "page" : state.totScope;
+    return ts.every(function (q) { return (q.scope === "doc" ? "doc" : "page") === sc; }) ? sc : "";
+  }
+  // Place table: a table in the middle of the view, Move on and the table selected, a little under half the page
+  // across and as tall as its rows need; it adds up this page or every page, as the Totals card says
   function placeTotals() {
-    var q = { id: picId(), kind: "legend", scope: "page", at: Date.now() };
+    var q = { id: picId(), kind: "legend", scope: state.totScope === "doc" ? "doc" : "page", at: Date.now() };
     var L = legendLayout(ctx, legendData(q)), w = Math.min(state.w, state.h) * 0.45, h = Math.min(state.h * 0.9, w * L.h / L.w);
     placePic(q, h < w * L.h / L.w ? h * L.w / L.h : w, h);
-    status("Totals placed, and Move is on: drag the table into place, or a corner to resize it. Page or All in the panel.");
+    status("Table placed, and Move is on: drag it into place, or a corner to resize it.");
   }
   // ---------- stamps and title blocks ----------
   // Two more pictures drawn by code, placed from the Library in the Move panel. A stamp ({ kind: "stamp", st, text,
@@ -4849,24 +4914,28 @@ body.has-pages #stripGrip { display: block; }
       c.stroke();
     });
   }
+  // the eraser's shapes, in the Shape key's menu
+  var ERASER_SHAPES = {
+    round:  { name: "Round", title: "Round", svg: '<circle cx="12" cy="12" r="7"/>' },
+    square: { name: "Square", title: "Square: an upright square, which reaches into corners", svg: '<path d="M5 5h14v14H5z"/>' }
+  };
   function syncEraser() {
     var sq = eraserSquare();
     kitRow($("eraserSize"), { sig: sq ? "square" : "round", kind: "key", fixed: ERASER_SIZES.map(function (a) { return a[0]; }), value: state.eraser,
       item: function (v) { var k = ERASER_SIZES.map(function (a) { return a[0]; }).indexOf(v); return { name: ERASER_SIZES[k][1], svg: eraserSvg([3, 5.5, 8.5][k], eraserSquare()) }; },
       pick: function (v) { state.eraser = v; sync(); render(); },
       preview: function (v) { erasePreview(v != null ? { size: +v } : null); } });
-    kitLight($("eraseShape"), state.eraserTip === "square" ? "square" : "round");
+    var tip = sq ? "square" : "round";
+    kitMenuKey($("eraseShape"), { value: tip, title: "Shape · " + ERASER_SHAPES[tip].name, options: ["round", "square"], flyLabel: "Shape",
+      item: function (v) { return { name: ERASER_SHAPES[v].name, title: ERASER_SHAPES[v].title, svg: kitSvg(ERASER_SHAPES[v].svg) }; },
+      ids: { round: "eraseRound", square: "eraseSquare" },
+      pick: function (v) { state.eraserTip = v; sync(); render(); },
+      preview: function (v) { erasePreview(v != null ? { tip: v } : null); } });
     var between = !ERASER_SIZES.some(function (a) { return a[0] === state.eraser; });
     $("eraseScreen").title = between ? "A size between the presets · Ctrl+drag on the drawing sets any" : "Any size · Ctrl+drag on the drawing";
     $("eraseScreen").setAttribute("aria-label", "Preview · " + (sq ? "square" : "round") + " · " + Math.round(state.eraser * 2) + " px across");
     if (!$("erasePanel").hidden) paintEraser();
   }
-  ["eraseRound", "eraseSquare"].forEach(function (id) {
-    var b = $(id), tip = b.getAttribute("data-v");
-    b.addEventListener("click", function () { state.eraserTip = tip; sync(); render(); });
-    b.addEventListener("pointerenter", function (e) { if (e.pointerType !== "touch") erasePreview({ tip: tip }); });
-    b.addEventListener("pointerleave", function () { erasePreview(null); });
-  });
   window.addEventListener("resize", function () { if (!$("penPanel").hidden) paintPen(); if (!$("erasePanel").hidden) paintEraser(); if (!$("measurePanel").hidden && state.measFold) paintMeas(); });
 
   // ---------- Notes and Text ----------
@@ -5052,7 +5121,7 @@ body.has-pages #stripGrip { display: block; }
   // list, leading, tracking, columns and gutter, background, colour), at a size that follows the size set, made smaller
   // only where it would not fit.
   function paintTextLook(c, w, h, t) {
-    var n = { text: TEXT_SAMPLE, shape: "text", color: t.color, size: t.size };
+    var n = { text: TEXT_SAMPLE, shape: "text", color: t.color, size: t.size, ticks: ["Hall"] };
     TYPE_KEYS.forEach(function (k) { n[k] = t[k]; });
     var fs = 13 * Math.pow(t.size, 0.45), L = layoutText(n, c, fs), s = Math.min(1, (w - 16) / L.w, (h - 8) / L.h);
     c.translate(w / 2, h / 2); c.scale(s, s);
@@ -5061,7 +5130,7 @@ body.has-pages #stripGrip { display: block; }
   function syncType(t) {
     if (document.activeElement !== $("txtFont")) $("txtFont").value = t.font;
     $("txtFont").style.fontFamily = FONTS[t.font].family;
-    [["txtB", t.bold], ["txtI", t.italic], ["txtU", t.under], ["txtS", t.strike], ["listBul", t.list === "bullet"], ["listDash", t.list === "dash"], ["listNum", t.list === "number"], ["listLet", t.list === "letter"]].forEach(function (b) {
+    [["txtB", t.bold], ["txtI", t.italic], ["txtU", t.under], ["txtS", t.strike], ["listBul", t.list === "bullet"], ["listCheck", t.list === "check"], ["listNum", t.list === "number"], ["listLet", t.list === "letter"]].forEach(function (b) {
       $(b[0]).setAttribute("aria-pressed", String(!!b[1]));
     });
     kitLight($("txtCase"), t.caps || "");
@@ -5111,7 +5180,7 @@ body.has-pages #stripGrip { display: block; }
   [["txtB", "bold"], ["txtI", "italic"], ["txtU", "under"], ["txtS", "strike"]].forEach(function (a) {
     $(a[0]).addEventListener("pointerenter", function (e) { if (e.pointerType !== "touch" && edLook) { var o = {}; o[a[1]] = !edLook[a[1]]; edPreview(o); } });
   });
-  [["listBul", "bullet"], ["listDash", "dash"], ["listNum", "number"], ["listLet", "letter"]].forEach(function (a) {
+  [["listBul", "bullet"], ["listCheck", "check"], ["listNum", "number"], ["listLet", "letter"]].forEach(function (a) {
     $(a[0]).addEventListener("pointerenter", function (e) { if (e.pointerType !== "touch" && edLook) edPreview({ list: edLook.list === a[1] ? "" : a[1] }); });
   });
   [["txtCase", "caps"], ["txtAlign", "align"]].forEach(function (a) {
@@ -5487,7 +5556,7 @@ body.has-pages #stripGrip { display: block; }
   [["alignL", "left"], ["alignC", "center"], ["alignR", "right"], ["alignJ", "justify"]].forEach(function (b) {
     $(b[0]).addEventListener("click", function () { setType(function (m) { m.align = b[1]; }); });
   });
-  [["listBul", "bullet"], ["listDash", "dash"], ["listNum", "number"], ["listLet", "letter"]].forEach(function (b) {
+  [["listBul", "bullet"], ["listCheck", "check"], ["listNum", "number"], ["listLet", "letter"]].forEach(function (b) {
     $(b[0]).addEventListener("click", function () { var v = typeNow().list === b[1] ? "" : b[1]; setType(function (m) { m.list = v; }); });
   });
   // the same faces as the notes', each written in itself
@@ -5597,8 +5666,8 @@ body.has-pages #stripGrip { display: block; }
   }
   // ---------- Measure's panel ----------
   // A panel of the panel kit (spec 4.3): the title bar (Cut-out for Area, More), the modes, the scale, then Dimension's
-  // colour (two fixed and two slots) or the take-off groups of the mode with their foot (Add group, Place totals, Copy
-  // totals); under More the group picked (its name, colour, depth or height, or a count's marker), the screen with the
+  // colour (two fixed and two slots) or the take-off groups of the mode (Add group in their head), and the Totals card
+  // (Place table and Copy totals in its head, This page / All pages); under More the group picked (its name, colour, depth or height, or a count's marker), the screen with the
   // label size presets, the labels, the unit, where the paper size comes from (and an image's resolution), and the
   // lettering, moved in from the Notes panel while Measure is on. The totals are worked out only while the list shows.
   var DIM_FIXED = ["black", "red"], TAKE_FIXED = ["red", "blue"];
@@ -5665,6 +5734,8 @@ body.has-pages #stripGrip { display: block; }
     $("takeCut").setAttribute("aria-pressed", String(takeCut));
     $("dimColors").hidden = take;
     $("takeOpts").hidden = !take;
+    $("totBox").hidden = !take;
+    kitLight($("totScope"), totScopeNow());
     if (DIM_FIXED.indexOf(d.color) < 0 && d.slots.indexOf(d.color) < 0) d.slots[0] = d.color;
     kitRow($("dimColors"), { sig: d.slots.join(), kind: "colour", fixed: DIM_FIXED, slots: d.slots, options: Object.keys(COLORS), value: d.color,
       other: "Other colour", flyLabel: "Colour for this slot", own: true,
@@ -5831,6 +5902,15 @@ body.has-pages #stripGrip { display: block; }
   });
   $("measScreen").addEventListener("pointerdown", function (e) { e.preventDefault(); });
   $("takePlace").addEventListener("click", function () { if (needPro("takeoff", placeTotals)) placeTotals(); });
+  // This page / All pages: for the next table placed, and the tables on this page (one step to undo)
+  Array.prototype.forEach.call($("totScope").children, function (b) {
+    b.addEventListener("click", function () {
+      var v = b.getAttribute("data-v"), ts = totTables().filter(function (q) { return (q.scope === "doc" ? "doc" : "page") !== v; });
+      state.totScope = v;
+      if (ts.length) { snapshot(); ts.forEach(function (q) { q.scope = v; delete picThumb[q.id]; }); }
+      sync(); render();
+    });
+  });
   Array.prototype.forEach.call($("picScope").children, function (b) {
     b.addEventListener("click", function () {
       var q = selectedPic(), v = b.getAttribute("data-scope");
@@ -6047,6 +6127,15 @@ body.has-pages #stripGrip { display: block; }
       drag = { part: "stroke", stroke: s };
       showPanel("draw");
       render();
+      return true;
+    }
+    if (h && h.part === "pill" && !o.right && tickAt(state.notes[h.i], p) >= 0) {
+      snapshot();
+      toggleTick(state.notes[h.i], tickAt(state.notes[h.i], p));
+      select(h.i);
+      if (state.tool !== "move") showPanel(panelOf(state.notes[h.i]));
+      drag = { part: "idle" };
+      sync(); render();
       return true;
     }
     if (h) {
@@ -6602,10 +6691,47 @@ body.has-pages #stripGrip { display: block; }
     var x = clamp(p.x, 0, state.w), y = clamp(p.y, 0, state.h), last = taking && taking.pts.length ? taking.pts[taking.pts.length - 1] : null;
     // a curve's or a polyline's point goes where it is put; with Shift on a line at 15° steps from the last
     if (sketching(taking)) return { pt: last && shift ? snap15(last, x, y) : last && state.ortho ? snapNote(last, x, y) : [x, y] };
-    if (last && (shift || state.ortho)) return { pt: snapNote(last, x, y) };
+    if (last && (shift || state.ortho)) return lineUp(snapNote(last, x, y), last, true);
     var c = cornerNear(x, y);
     if (c) return { pt: c, snap: true };
-    return { pt: last ? snapLine(last, { x: x, y: y }) : [x, y] };
+    return lineUp(last ? snapLine(last, { x: x, y: y }) : [x, y], last, false);
+  }
+  // A corner lines up with one put down before it, as Archicad's guides do: within 10 screen px of an earlier corner's
+  // level or upright it goes exactly onto it, so the last corner of a rectangle closes it square. Held to a way from the
+  // last corner (level, upright or 45°, by Shift, Ortho or the gentle snap) it slides along that way to get there;
+  // otherwise each way lines up on its own. The corners it lines up with are its guides, drawn dotted to it.
+  function lineUp(pt, last, held) {
+    var res = { pt: pt }, pts = taking && taking.pts.length > 1 ? taking.pts.slice(0, -1) : [];
+    if (!pts.length || !last) return res;
+    var tol = 10 / view.s, dx = pt[0] - last[0], dy = pt[1] - last[1], len = Math.hypot(dx, dy);
+    if (!len) return res;
+    var ang = Math.atan2(dy, dx), k = Math.round(ang / (Math.PI / 4));
+    var dir = held || Math.abs(ang - k * Math.PI / 4) < 1e-9 ? [Math.round(Math.cos(k * Math.PI / 4) * 1e9) / 1e9, Math.round(Math.sin(k * Math.PI / 4) * 1e9) / 1e9] : null;
+    if (dir) {
+      var best = null;
+      pts.forEach(function (q) {
+        [0, 1].forEach(function (ax) {
+          if (!dir[ax]) return;
+          var t = (q[ax] - last[ax]) / dir[ax];
+          if (!(t > 0)) return;
+          var cand = [last[0] + dir[0] * t, last[1] + dir[1] * t], d = Math.hypot(cand[0] - pt[0], cand[1] - pt[1]);
+          if (d <= tol && (!best || d < best.d)) best = { d: d, pt: cand };
+        });
+      });
+      if (best) res.pt = best.pt;
+    } else {
+      var out = pt.slice();
+      [0, 1].forEach(function (ax) {
+        var bd = tol, v = null;
+        pts.forEach(function (q) { var d = Math.abs(q[ax] - pt[ax]); if (d <= bd) { bd = d; v = q[ax]; } });
+        if (v != null) out[ax] = v;
+      });
+      res.pt = out;
+    }
+    res.pt = [clamp(res.pt[0], 0, state.w), clamp(res.pt[1], 0, state.h)];
+    var guides = pts.filter(function (q) { return Math.abs(q[0] - res.pt[0]) < 1e-6 || Math.abs(q[1] - res.pt[1]) < 1e-6; });
+    if (guides.length) res.guides = guides;
+    return res;
   }
   // how far apart two image points are on screen
   function screenGap(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]) * view.s; }
@@ -6854,6 +6980,12 @@ body.has-pages #stripGrip { display: block; }
       c.lineWidth = 1.75 * u; c.strokeStyle = "#111214"; c.stroke();
     }
     if (t.hover && t.hover.snap) dot(t.hover.pt);
+    // lined up with an earlier corner: a dotted guide from it, and the small square on the corner
+    if (hov && t.hover.guides && !t.near) {
+      c.setLineDash([2 * u, 3 * u]); c.lineWidth = 1 * u; c.strokeStyle = "#111214";
+      t.hover.guides.forEach(function (q) { c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(hov[0], hov[1]); c.stroke(); });
+      c.setLineDash([]); dot(hov);
+    }
     c.restore();
   }
   // A curve or a polyline being clicked out, as it will be drawn: through its points and on to the pointer (closed, once
@@ -11815,6 +11947,7 @@ body.has-pages #stripGrip { display: block; }
       if (has(n, "caps")) o.caps = oneOf(n.caps, CASES);
       if (has(n, "align")) o.align = oneOf(n.align, ALIGNS);
       if (has(n, "list")) o.list = oneOf(n.list, LISTS);
+      if (has(n, "ticks")) o.ticks = list(n.ticks, 1000).map(function (k) { return str(k, MK.text); });
       if (has(n, "lead")) o.lead = num(n.lead, 0, 100);
       if (has(n, "track")) o.track = num(n.track, -10000, 10000);
       if (has(n, "gap")) o.gap = num(n.gap, 0, 100);
@@ -12461,7 +12594,7 @@ body.has-pages #stripGrip { display: block; }
                                 style: withUi(state.style, state.noteUi), textStyle: withUi(state.textStyle, state.textUi), font: state.font, bold: !!state.bold, caps: state.caps, dim: state.dim, unit: state.unit, showLen: !!state.showLen, ortho: !!state.ortho,
                                 ratio: state.ratio, eraserTip: state.eraserTip, wheelErase: !!state.wheelErase, own: state.ownColor || "", strip: state.stripW || 0, stripFolded: !!state.stripFolded,
                                 measMode: state.measMode, groups: groups, groupSeq: state.groupSeq, takeSel: state.takeSel, takeLab: state.takeLab, takeSlots: state.takeSlots,
-                                measFold: !!state.measFold, stampSlots: state.stampSlots, lineSlots: state.lineSlots, csv: state.csv || "" });
+                                measFold: !!state.measFold, totScope: state.totScope === "doc" ? "doc" : "page", stampSlots: state.stampSlots, lineSlots: state.lineSlots, csv: state.csv || "" });
     if (text === savedSettings) return;
     try { localStorage.setItem(SETTINGS_KEY, text); savedSettings = text; } catch (err) { /* not kept: fine */ }
   }
@@ -12528,6 +12661,7 @@ body.has-pages #stripGrip { display: block; }
     if (d.dim && typeof d.dim === "object") state.dim = { color: validColor(d.dim.color, "red"), size: num(d.dim.size, 0.25, 4, 1), slots: slots2(d.dim.slots, ["blue", "green"]) };
     state.takeSlots = slots2(d.takeSlots, ["green", "magenta"]);
     state.measFold = d.measFold === true;
+    state.totScope = d.totScope === "doc" ? "doc" : "page";
     state.stampSlots = slots2(d.stampSlots, ["blue", "black"]);
     state.lineSlots = slots2(d.lineSlots, ["red", "blue"]);
     if (isHex(d.own)) state.ownColor = d.own.toLowerCase();
