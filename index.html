@@ -680,17 +680,29 @@ body.has-pages #stripGrip { display: block; }
   #pageList .thumb { height: 52px; width: auto; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-/* The tool's settings float over the drawing, top right, as the tool bar does top left: a white card as tall as what
-   it holds (and scrolling past the stage's height), with no grey column beside the drawing. The drawing takes the
-   whole width and fits between the two (padR). On a phone they stay under the drawing. */
+/* The tool's settings float over the drawing, top right, as the tool bar does top left, as white cards: the settings
+   in one, each list in one of its own (and what follows a list in another), each as tall as what it holds, with the
+   drawing showing round them and no grey column beside it. The drawing takes the whole width and fits between the
+   tool bar and the cards (padR); they scroll past the stage's height. The cards (.pcard) are made once from each
+   panel's parts by the script; on a phone, where the settings stay under the drawing as one panel, they take no room
+   of their own. */
+.pcard { display: contents; }
+.pcard > * { flex: none; width: var(--grid); }
 @media (min-width: 761px) {
   main { grid-template-columns: 1fr; }
   body.has-pages main { grid-template-columns: var(--strip, 132px) 1fr; }
-  aside {
+  aside, aside:has(> .panel:not([hidden])) {
     position: absolute; top: 12px; right: 12px; z-index: 4; width: var(--panel-w); max-height: calc(100% - 24px);
-    border: 1px solid var(--divider); border-radius: 12px; box-shadow: none; background: var(--card);
+    padding: 0; gap: 8px; background: transparent; box-shadow: none; pointer-events: none;
   }
-  aside:not(:has(> :not([hidden]))) { display: none; }
+  aside > .panel { padding: 0; gap: 8px; background: transparent; pointer-events: none; }
+  aside .pcard {
+    display: flex; flex-direction: column; gap: var(--gap); box-sizing: border-box; width: 100%; pointer-events: auto;
+    background: var(--card); border: 1px solid var(--divider); border-radius: 12px; padding: 11px;
+  }
+  aside .pcard > .rule { display: none; }
+  aside .pcard:not(:has(> :not([hidden]):not(.rule))) { display: none; }
+  aside > :not(.panel) { pointer-events: auto; }
   #zoom { right: calc(var(--panel-w) + 26px); }
 }
 </style>
@@ -3626,6 +3638,16 @@ body.has-pages #stripGrip { display: block; }
   // the image is fitted in the stage to the right of the floating tools
   function padL() { var t = $("tools"); return t && t.offsetWidth ? t.offsetLeft + t.offsetWidth + 12 : PAD; }
   // the room the floating settings take at the right of the stage (or the usual margin, where they are not over it)
+  // Each panel as cards (see .pcard): its settings, then each list in a card of its own, and what follows a list in
+  // another. Made once; the parts stay in their panel, so hiding the panel hides its cards.
+  Array.prototype.forEach.call(document.querySelectorAll("aside > .panel"), function (p) {
+    var card = null;
+    Array.prototype.slice.call(p.children).forEach(function (el) {
+      var list = el.classList.contains("list");
+      if (list || !card || card.isList) { card = document.createElement("div"); card.className = "pcard"; card.isList = list; p.insertBefore(card, el); }
+      card.appendChild(el);
+    });
+  });
   function padR() {
     var a = document.querySelector("aside"), st = $("stage");
     if (!a || !st || !a.offsetWidth || getComputedStyle(a).position !== "absolute") return PAD;
@@ -4214,7 +4236,8 @@ body.has-pages #stripGrip { display: block; }
     // Measure's More while Measure is on
     if (t !== "measure") seatLettering(false);
     var ed = $("editor"), home = t === "text" ? $("textPanel") : $("notesPanel");
-    if (ed.parentNode !== home) home.insertBefore(ed, home.firstChild);
+    var into = home.querySelector(":scope > .pcard") || home;
+    if (ed.parentNode !== into) into.insertBefore(ed, into.firstChild);
     if (t === "note" && $("allNotes").parentNode !== $("noteFold")) $("noteFold").appendChild($("allNotes"));
     if (t === "measure") seatLettering(true);
     $("movePanel").hidden = t !== "move";
