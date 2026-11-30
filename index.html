@@ -6711,8 +6711,16 @@ body.has-pages #stripGrip { display: block; }
       touchGuard = null;
       // typing a note when the finger went down and it did not go to a note's text: the keyboard goes away now
       if (one.typing) setTimeout(function () { if (focusGen === one.fg && document.activeElement === $("noteText")) canvas.focus({ preventScroll: true }); }, 0);
-      // a quick tap twice in the same spot with Move on: fit the page, or zoom in to where it was tapped
+      // a quick tap twice in the same spot with Move on: on a table's cell, type in it (as a double-click does);
+      // elsewhere, fit the page, or zoom in to where it was tapped
       if (state.tool === "move" && one.moved < TAP_SLOP && now - one.t < TAP_MS) {
+        var tp = toImg(e), tq = picAt(tp), tc = tq && tq.kind === "legend" ? legendCell(tq, tp) : null;
+        if (tc && lastTap && now - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
+          lastTap = null;
+          selectPic(tq); sync();
+          openCell(tc);
+          return;
+        }
         if (lastTap && now - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30 && !hit(toImg(e)) && !picAt(toImg(e)) && !takeAt(toImg(e), false, true) && !takeAt(toImg(e), true, true)) {
           lastTap = null;
           var xy = stageXY(e);
@@ -6739,6 +6747,7 @@ body.has-pages #stripGrip { display: block; }
   function fingerPans() { return state.fingerMode === "pan" || (state.fingerMode !== "draw" && penSeen); }
   canvas.addEventListener("pointerdown", function (e) {
     if (!state.img) return;
+    if (cellEd) closeCell(true);              // a press on the drawing keeps what was typed in a table's cell
     var rightBtn = isRightButton(e), wheelBtn = !rightBtn && e.button === 1, penEraser = e.button === 5;
     if (!rightBtn && !wheelBtn && !penEraser && e.button !== 0) return;
     // the left button off a note, after a note was made or picked up: the tool it was using before, as the pen
