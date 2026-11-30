@@ -5266,6 +5266,8 @@ body.has-pages #stripGrip { display: block; }
     $("measScreen").setAttribute("aria-label", "Preview · " + (between ? "labels between the presets" : LABEL_SIZES.filter(function (a) { return a[0] === d.size; })[0][1] + " labels"));
     if (!$("measurePanel").hidden && state.measFold) paintMeas();
   }
+  // a depth or height as it is kept, to the millimetre, and to the centimetre at least: 0.20, 0.125, 2.50 ("" for none)
+  function depthText(h) { return h > 0 ? h.toFixed(3).replace(/0$/, "") : ""; }
   // a group's swatch in the list: an area's colour as a filled patch, a length's as a line, a count's marker
   function groupSwatch(g, kind) {
     var col = g ? colorDef(g.color, "red").fill : TAKE_GONE.fill, svg = '<svg class="sw" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">';
@@ -5308,7 +5310,7 @@ body.has-pages #stripGrip { display: block; }
         dPage = t.noScale.indexOf(here) >= 0 ? "—" : t.dPage.toFixed(2);
         var dAll = t.noScale.length ? "—" : t.dAll.toFixed(2);
         der.className = "der"; by.className = is.className = "l2";
-        by.textContent = "× " + g.h.toFixed(3).replace(/0$/, "") + " m";
+        by.textContent = "× " + depthText(g.h) + " m";
         is.textContent = "= " + (many ? dPage + " · " + dAll : dPage) + " " + TAKE_DER[mode];
         der.appendChild(by); der.appendChild(document.createTextNode(" ")); der.appendChild(is);
         b.appendChild(der);
@@ -5358,7 +5360,7 @@ body.has-pages #stripGrip { display: block; }
     $("takeHName").textContent = TAKE_H[mode] || "";
     $("takeH").setAttribute("aria-label", TAKE_H[mode] || "");
     $("takeHWrap").title = (TAKE_H[mode] || "") + " · m: " + (mode === "len" ? "for the wall's area in m²" : "for the volume in m³") + " · ↑ and ↓ step it";
-    if (document.activeElement !== $("takeH")) { $("takeH").value = g.h > 0 ? String(g.h) : ""; $("takeH").removeAttribute("aria-invalid"); }
+    if (document.activeElement !== $("takeH")) { $("takeH").value = depthText(g.h); $("takeH").removeAttribute("aria-invalid"); }
     kitLight($("takeMark"), g.mark || "circle");
   }
   function takeChosen() { var g = groupOf(state.takeSel[state.measMode]); return g && !g.gone && g.kind === state.measMode ? g : null; }
@@ -5389,7 +5391,7 @@ body.has-pages #stripGrip { display: block; }
     if (!(now >= 0) || /[^\d.]/.test(raw)) now = g.h || 0;
     var v = clamp(Math.round((now + (e.key === "ArrowUp" ? step : -step)) * 1000) / 1000, 0, 1000);
     if (v > 0) g.h = v; else delete g.h;
-    e.target.value = v > 0 ? String(v) : ""; e.target.removeAttribute("aria-invalid");
+    e.target.value = depthText(v); e.target.removeAttribute("aria-invalid");
     sync(); render();
   });
   Array.prototype.forEach.call($("takeMark").children, function (b) {
