@@ -740,6 +740,7 @@ body.has-pages #stripGrip { display: block; }
       <button id="toolMeasure" aria-pressed="false" aria-label="Measure" title="Measure (M): dimensions, and areas, lengths and counts as its modes; M again for the next"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16.5L16.5 3 21 7.5 7.5 21z"/><path d="M7.2 12.3l2 2M10.2 9.3l2 2M13.2 6.3l2 2"/></svg></button>
       <button id="toolErase" aria-pressed="false" aria-label="Eraser" title="Eraser (E): the left button erases"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(-45 12 11)"><rect x="4" y="7" width="16" height="8" rx="2"/><rect x="4" y="7" width="6.5" height="8" rx="2" fill="currentColor"/></g><path d="M10 21h10"/></svg></button>
       <span class="sep" aria-hidden="true"></span>
+      <button id="orthoBtn" aria-pressed="false" aria-label="Ortho" title="Ortho (F8): lines, curves' and outlines' points, dimensions and leaders go level, upright or at 45°"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v15h15"/><path d="M5 19 16 8"/><path d="M5 15h4v4"/></svg></button>
       <button id="setBtn" aria-label="Options" title="Options: how the mouse works, and the shortcuts (?)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     </div>
     <div id="editBar" class="floatbar" role="group" aria-label="Edit text" hidden><span>Edit text: click words · click blank to add · drag to white out</span><button id="editDone" class="primary">Done</button></div>
@@ -789,7 +790,7 @@ body.has-pages #stripGrip { display: block; }
     <section class="panel" id="penPanel" aria-labelledby="penTitle" hidden>
       <div class="tbar">
         <h2 class="tname" id="penTitle">Pen</h2>
-        <button type="button" class="key" id="showLen" aria-pressed="true" aria-label="Length" title="Length: a straight line shows its length while you draw it (Shift, Straight line, Arrow)"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14M21 5v14M6 12h12M8.5 9.5 6 12l2.5 2.5M15.5 9.5 18 12l-2.5 2.5"/></svg></button>
+        <button type="button" class="key" id="showLen" aria-pressed="true" aria-label="Length" title="Length: a straight line shows its length while you draw it (with Shift, or Ortho on)"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14M21 5v14M6 12h12M8.5 9.5 6 12l2.5 2.5M15.5 9.5 18 12l-2.5 2.5"/></svg></button>
         <button type="button" class="cmd more" id="penMore" aria-expanded="false" aria-controls="penFold" aria-label="More" title="More"></button>
       </div>
       <canvas class="screen" id="penScreen" role="img" aria-label="Preview"></canvas>
@@ -802,7 +803,7 @@ body.has-pages #stripGrip { display: block; }
         <div class="blk">
           <div class="keys" id="penStroke" role="group" aria-label="Stroke">
             <button type="button" class="key opens" id="penBrush" aria-haspopup="true" aria-expanded="false" aria-label="Brush" title="Brush · Circle"></button>
-            <span id="penEnd"><button type="button" class="key" id="lineEndArrow" aria-pressed="false" aria-label="Arrow end" title="Arrow end · freehand and straight lines, open curves and polylines"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h22M21 7.5 26.5 12 21 16.5"/></svg></button></span>
+            <span id="penEnd"><button type="button" class="key opens" id="lineEndArrow" aria-haspopup="true" aria-expanded="false" aria-label="Line ends" title="Line ends · Plain"></button></span>
           </div>
           <label class="disp" for="lenScale" id="lenScaleWrap" title="Scale: the drawing's scale, such as 1:100, for lengths in real units (the same as under Measure)"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h20v6H2zM7 8v6M12 8v6M17 8v6M2 18h20"/><path d="M2 8h5v6H2zM12 8h5v6h-5z" fill="currentColor"/></svg><input id="lenScale" type="text" autocomplete="off" spellcheck="false" placeholder="1:100" aria-label="Scale"></label>
           <button type="button" class="wcmd" id="clearDraw">Delete all lines and take-offs</button>
@@ -1254,11 +1255,11 @@ body.has-pages #stripGrip { display: block; }
   // favourites and are kept with the rest. Old settings (a Shape tool, its shapeKind) are read into these.
   var INKS = {
     pen: { name: "Pen", fixed: ["black", "red"], widths: [[0.5, "Thin"], [1, "Medium"], [2, "Thick"], [4, "Heavy"]],
-           def: { color: "red", width: 1, tip: "round", dash: "", end: "", form: "free", formSlot: "arrow", lineSlot: "dot", slots: ["blue", "green"], fold: false } },
+           def: { color: "red", width: 1, tip: "round", dash: "", end: "", start: "", form: "free", formSlot: "curve", lineSlot: "dot", slots: ["blue", "green"], fold: false } },
     hi:  { name: "Highlighter", fixed: ["yellow", "green"], widths: [[3, "Narrow"], [6, "Medium"], [12, "Wide"], [20, "Extra wide"]],
-           def: { color: "yellow", width: 6, tip: "round", dash: "", end: "", form: "free", formSlot: "arrow", lineSlot: "dot", slots: ["magenta", "blue"], fold: false } }
+           def: { color: "yellow", width: 6, tip: "round", dash: "", end: "", start: "", form: "free", formSlot: "curve", lineSlot: "dot", slots: ["magenta", "blue"], fold: false } }
   };
-  var INK_KEYS = ["color", "width", "tip", "dash", "end", "form", "formSlot", "lineSlot", "slots", "fold"];
+  var INK_KEYS = ["color", "width", "tip", "dash", "end", "start", "form", "formSlot", "lineSlot", "slots", "fold"];
   // an ink's settings, copied (its slots too), with hi when it is the live one (state.pen)
   function inkCopy(o, hi) {
     var c = {};
@@ -1273,14 +1274,34 @@ body.has-pages #stripGrip { display: block; }
     free:    { name: "Freehand", title: "Freehand · Shift for a straight line", svg: '<path d="M5 16C8 7 12 6 15 11S22 18 27 8"/>' },
     rect:    { name: "Rectangle", title: "Rectangle · Shift keeps it square", svg: '<rect x="5" y="5" width="22" height="14"/>', closed: true },
     ellipse: { name: "Circle", title: "Circle · Shift keeps it round", svg: '<circle cx="16" cy="12" r="8"/>', closed: true },
-    arrow:   { name: "Arrow", title: "Arrow · Shift snaps it level, upright or at 45°", svg: '<path d="M6 18 26 6M20.01 5.58 26 6 23.56 11.48"/>' },
-    line:    { name: "Straight line", title: "Straight line · every drag straight", svg: '<path d="M6 18 26 6"/>' },
     curve:   { name: "Curve", title: "Curve · click points, double-click or Enter ends", touch: "Curve · tap points, double-tap ends", svg: '<path d="M5 17C9 7 12 9 16 12S23 17 27 7"/><circle cx="5" cy="17" r="1.6" fill="currentColor"/><circle cx="16" cy="12" r="1.6" fill="currentColor"/><circle cx="27" cy="7" r="1.6" fill="currentColor"/>' },
     poly:    { name: "Polyline", title: "Polyline · click points, double-click or Enter ends", touch: "Polyline · tap points, double-tap ends", svg: '<path d="M5 17 16 6 27 16"/><circle cx="5" cy="17" r="1.6" fill="currentColor"/><circle cx="16" cy="6" r="1.6" fill="currentColor"/><circle cx="27" cy="16" r="1.6" fill="currentColor"/>' },
     round:   { name: "Rounded rectangle", title: "Rounded rectangle · Shift keeps it square", svg: '<rect x="5" y="5" width="22" height="14" rx="4"/>', closed: true },
     pill:    { name: "Pill", title: "Pill", svg: '<rect x="5" y="5" width="22" height="14" rx="7"/>', closed: true }
   };
-  var FORM_FIXED = ["free", "rect", "ellipse"], FORM_SLOT = ["arrow", "line", "curve", "poly", "round", "pill"];
+  var FORM_FIXED = ["free", "rect", "ellipse"], FORM_SLOT = ["curve", "poly", "round", "pill"];
+  // Line ends: what a pen or highlighter line has at its end (s.end) and at its start (s.start): nothing, a solid
+  // arrowhead, an open one (two strokes) or a dot. One key under More, its flyout holding the eight pairs offered.
+  var HEADS = ["", "arrow", "open", "dot"];
+  var END_HEAD = '<path d="M28 12 21 8v8z" fill="currentColor" stroke="none"/>', START_HEAD = '<path d="M4 12l7-4v8z" fill="currentColor" stroke="none"/>';
+  var LINE_ENDS = {
+    "":       { name: "Plain", start: "", end: "", svg: '<path d="M4 12h24"/>' },
+    arrow:    { name: "Arrow", start: "", end: "arrow", svg: '<path d="M4 12h18"/>' + END_HEAD },
+    open:     { name: "Open arrow", start: "", end: "open", svg: '<path d="M4 12h23M22 7.5 28 12 22 16.5"/>' },
+    arrow2:   { name: "Arrows both ends", start: "arrow", end: "arrow", svg: '<path d="M10 12h12"/>' + START_HEAD + END_HEAD },
+    open2:    { name: "Open arrows both ends", start: "open", end: "open", svg: '<path d="M5 12h22M10 7.5 4 12 10 16.5M22 7.5 28 12 22 16.5"/>' },
+    dot:      { name: "Dot", start: "", end: "dot", svg: '<path d="M4 12h20"/><circle cx="25" cy="12" r="3" fill="currentColor" stroke="none"/>' },
+    dot2:     { name: "Dots both ends", start: "dot", end: "dot", svg: '<path d="M8 12h16"/><circle cx="7" cy="12" r="3" fill="currentColor" stroke="none"/><circle cx="25" cy="12" r="3" fill="currentColor" stroke="none"/>' },
+    dotarrow: { name: "Dot and arrow", start: "dot", end: "arrow", svg: '<path d="M8 12h14"/><circle cx="7" cy="12" r="3" fill="currentColor" stroke="none"/>' + END_HEAD }
+  };
+  var END_KEYS = ["", "arrow", "open", "arrow2", "open2", "dot", "dot2", "dotarrow"];
+  // a new open line takes the pen's ends
+  function penEnds(s) { if (state.pen.end) s.end = state.pen.end; if (state.pen.start) s.start = state.pen.start; return s; }
+  // the pair an ink has, as the flyout names it (null for a pair it does not offer, as a file might hold)
+  function endsOf(p) {
+    for (var i = 0; i < END_KEYS.length; i++) { var e = LINE_ENDS[END_KEYS[i]]; if (e.start === (p.start || "") && e.end === (p.end || "")) return END_KEYS[i]; }
+    return null;
+  }
   // Lines (the stroke's dash): three fixed and a slot. The renderer draws the ones it knows; the rest are kept.
   var LINES = {
     "":         { name: "Solid", svg: '<path d="M3 12h26"/>' },
@@ -1338,7 +1359,7 @@ body.has-pages #stripGrip { display: block; }
                 // ratio: the scale the drawings are at (100 for 1:100), or null. One for every page and drawing, kept
                 // for next time; with the paper size of a page, or an image's dpi, it gives the length of a pixel.
                 eraserTip: "round",     // the eraser's shape: round, or an upright square
-                ratio: null, pageRatio: null, dpi: 96, dpiRead: false, unit: "mm", dim: { color: "red", size: 1 }, showLen: true, wheelErase: true,
+                ratio: null, pageRatio: null, dpi: 96, dpiRead: false, unit: "mm", dim: { color: "red", size: 1 }, showLen: true, ortho: false, wheelErase: true,
                 // what every title block says (settings, kept for next time), the initials on a stamp and the office's
                 // name, and the office's own stamps
                 title: { project: "", client: "", status: "", date: "", drawn: "", checked: "" }, office: { initials: "", name: "" }, ownStamps: [],
@@ -2501,7 +2522,7 @@ body.has-pages #stripGrip { display: block; }
     }
     var pad = inkHalf(s) + 2;
     if (s.dash === "cloud") pad += 1.1 * Math.max(lw * 7, refMin() / 50);
-    if (s.end === "arrow" || s.shape === "arrow") pad += 0.6 * Math.max(lw * 5, refMin() / 45);
+    if (s.end || s.start || s.shape === "arrow") pad += 0.6 * Math.max(lw * 5, refMin() / 45);
     if (s.dash === "break") pad += breakAmp(lw);
     return [x0 - pad, y0 - pad, x1 + pad, y1 + pad];
   }
@@ -2720,12 +2741,13 @@ body.has-pages #stripGrip { display: block; }
   function piecesOf(s) {
     var m = pieceMemo.get(s);
     if (m && m.left === s.left && m.pts === s.points) return m.pieces;
-    var last = s.points[s.points.length - 1], seed = s.tip === "pencil" ? seedOf(s) : null;
+    var last = s.points[s.points.length - 1], first = s.points[0], seed = s.tip === "pencil" ? seedOf(s) : null;
     var pieces = s.left.map(function (run) {
       var piece = {}, e = run[run.length - 1];
-      for (var k in s) if (k !== "left" && k !== "end" && k !== "straight" && k !== "closed") piece[k] = s[k];
+      for (var k in s) if (k !== "left" && k !== "end" && k !== "start" && k !== "straight" && k !== "closed") piece[k] = s[k];
       piece.points = run.map(function (q) { return [q[0], q[1]]; }); piece.flat = true;
       if (s.end && Math.hypot(e[0] - last[0], e[1] - last[1]) < 0.01) piece.end = s.end;
+      if (s.start && Math.hypot(run[0][0] - first[0], run[0][1] - first[1]) < 0.01) piece.start = s.start;
       if (seed !== null) piece.seed = seed;
       return piece;
     });
@@ -2774,19 +2796,21 @@ body.has-pages #stripGrip { display: block; }
     }
     return true;
   }
-  // A line with an arrow end: the line drawn a little short of its end, and a solid head there, along the way
-  // the line last went, growing with the line's width (as an arrow shape's head does). A polyline ends the same way; a
-  // curve's head lies along the way it leaves its last point (where it is unbent), with the shaft inside the head. A pen's
-  // or a brush pen's shaft tapers only at its start, its end being under the head; such a line's (or a break line's)
-  // shaft is worked out once and kept (memoOf).
+  // A line with heads at its ends (s.end, and s.start): a solid arrowhead, an open one or a dot, each along the way the
+  // line goes at that end, growing with the line's width (as an arrow shape's head does). Under a solid head the line
+  // stops a little short of the tip; an open head's strokes meet at the tip, the line running up to it; a dot sits on
+  // the end. A polyline ends the same way; a curve's head lies along the way it leaves its end point (where it is
+  // unbent). A pen's or a brush pen's shaft tapers only where it has no head; such a line's (or a break line's) shaft
+  // is worked out once and kept (memoOf).
   function drawArrowLine(c, s) {
     var lw = penPx(s), m = taperOf(s) || s.dash === "break" ? memoOf(s, lw) : null;
-    var g = m && m.arrow;
+    var he = HEADS.indexOf(s.end) > 0 ? s.end : "", hs = HEADS.indexOf(s.start) > 0 ? s.start : "", key = hs + " " + he;
+    var g = m && m.arrow && m.arrow.key === key ? m.arrow : null;
     if (!g) {
       var path = s.points.length > 2 || byPoints(s) ? (m ? flatten(s, inkGap(lw)) : flatten(s)) : s.points, len = 0, i;
       for (i = 1; i < path.length; i++) len += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
-      var hl = Math.min(len * 0.6, Math.max(lw * 5, refMin() / 45)), B = path[path.length - 1];
-      // the point a head's length back along the line, and the line cut short to under the head
+      var hl = Math.min(len * (he && hs ? 0.4 : 0.6), Math.max(lw * 5, refMin() / 45)), dotR = Math.max(lw * 1.25, hl * 0.24);
+      // the point so far back along the line from its end, and the line cut short to it; and the same from its start
       var back = function (dist) {
         var walked = 0;
         for (var k = path.length - 1; k > 0; k--) {
@@ -2796,30 +2820,64 @@ body.has-pages #stripGrip { display: block; }
         }
         return { at: path[0], keep: 1 };
       };
-      var A = back(hl).at, cut = back(hl * 0.7), dx = B[0] - A[0], dy = B[1] - A[1], dl = Math.hypot(dx, dy);
-      if (s.shape === "curve") {
-        var segs = curveSegs(s.points, false), lb = segs[segs.length - 1], tx = lb[3][0] - lb[2][0], ty = lb[3][1] - lb[2][1];
-        if (Math.hypot(tx, ty) > 1e-9) { dx = tx; dy = ty; dl = Math.hypot(tx, ty); }
+      var on = function (dist) {
+        var walked = 0;
+        for (var k = 1; k < path.length; k++) {
+          var a = path[k - 1], b = path[k], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          if (walked + d >= dist) { var t = (dist - walked) / d; return { at: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], keep: k }; }
+          walked += d;
+        }
+        return { at: path[path.length - 1], keep: path.length - 1 };
+      };
+      // how far from its tip a head cuts the line: well under a solid head, to just short of an open one's point, to
+      // a dot's edge
+      var cutOf = function (h) { return h === "arrow" ? hl * 0.7 : h === "open" ? lw * 0.5 : h === "dot" ? Math.max(0, dotR - lw * 0.5) : 0; };
+      var segs = s.shape === "curve" ? curveSegs(s.points, false) : null, heads = [];
+      if (he) {
+        var A = back(hl).at, B = path[path.length - 1], dx = B[0] - A[0], dy = B[1] - A[1];
+        if (segs) { var lb = segs[segs.length - 1], tx = lb[3][0] - lb[2][0], ty = lb[3][1] - lb[2][1]; if (Math.hypot(tx, ty) > 1e-9) { dx = tx; dy = ty; } }
+        heads.push({ kind: he, T: B, dx: dx, dy: dy });
       }
-      var shaft = {}; for (var key in s) shaft[key] = s[key];
-      shaft.end = ""; shaft.flat = true; shaft.points = path.slice(0, cut.keep).concat([cut.at]);
+      if (hs) {
+        var A2 = on(hl).at, B2 = path[0], dx2 = B2[0] - A2[0], dy2 = B2[1] - A2[1];
+        if (segs) { var fb = segs[0], sx = fb[0][0] - fb[1][0], sy = fb[0][1] - fb[1][1]; if (Math.hypot(sx, sy) > 1e-9) { dx2 = sx; dy2 = sy; } }
+        heads.push({ kind: hs, T: B2, dx: dx2, dy: dy2 });
+      }
+      var ce = cutOf(he), cs = cutOf(hs), endCut = ce ? back(ce) : null, startCut = cs ? on(cs) : null;
+      var pts = [startCut ? startCut.at : path[0]].concat(path.slice(startCut ? startCut.keep : 1, endCut ? endCut.keep : path.length - 1)).concat([endCut ? endCut.at : path[path.length - 1]]);
+      var shaft = {}; for (var key2 in s) shaft[key2] = s[key2];
+      shaft.end = ""; delete shaft.start; shaft.flat = true; shaft.points = pts;
       shaft.shaft = true;                // (part of a line, drawn with it: not a line of its own to keep a picture of)
       // (a pen's tapers at its start only; a break line's breaks where the whole line would, if it is on the shaft)
       if (m) { shaft.headed = true; shaft.breakAt = breakAt(s); }
       // a curve's shaft is the run of points along it, drawn with the corners and ends a polyline has
       if (byPoints(s)) { shaft.shape = "poly"; delete shaft.closed; }
-      g = { shaft: shaft, show: shaft.points.length > 1 && len > hl * 0.75, B: B, dx: dx, dy: dy, dl: dl, hl: hl };
+      g = { key: key, shaft: shaft, show: pts.length > 1 && len > Math.max(he === "arrow" || hs === "arrow" ? hl * 0.75 : 0, (ce + cs) * 1.05), heads: heads, hl: hl, dotR: dotR };
       if (m) m.arrow = g;
     }
     if (g.show) drawLine(c, g.shaft);
-    if (g.dl < 0.01) return;
-    var ux = g.dx / g.dl, uy = g.dy / g.dl, hw = g.hl * 0.5, bx = g.B[0] - ux * g.hl, by = g.B[1] - uy * g.hl, col = colorDef(s.color, "red").fill;
-    c.save();
-    if (s.hi) c.globalAlpha = HI_ALPHA;
-    c.fillStyle = col;
-    var br = brushOn(c, s, lw, col);
-    c.beginPath(); c.moveTo(g.B[0], g.B[1]); c.lineTo(bx - uy * hw, by + ux * hw); c.lineTo(bx + uy * hw, by - ux * hw); c.closePath(); br.fill();
-    c.restore();
+    var col = colorDef(s.color, "red").fill;
+    g.heads.forEach(function (h) {
+      var dl = Math.hypot(h.dx, h.dy), T = h.T;
+      if (dl < 0.01 && h.kind !== "dot") return;
+      var ux = h.dx / dl, uy = h.dy / dl;
+      c.save();
+      if (s.hi) c.globalAlpha = HI_ALPHA;
+      c.fillStyle = c.strokeStyle = col;
+      var br = brushOn(c, s, lw, col);
+      c.beginPath();
+      if (h.kind === "dot") { c.arc(T[0], T[1], g.dotR, 0, Math.PI * 2); br.fill(); }
+      else if (h.kind === "open") {
+        // two strokes of the line's width, meeting at the tip
+        var ow = g.hl * 0.42, ox = T[0] - ux * g.hl, oy = T[1] - uy * g.hl;
+        c.lineWidth = br.w; c.lineCap = s.tip === "square" ? "butt" : "round"; c.lineJoin = s.tip === "square" ? "miter" : "round";
+        c.moveTo(ox - uy * ow, oy + ux * ow); c.lineTo(T[0], T[1]); c.lineTo(ox + uy * ow, oy - ux * ow); br.stroke();
+      } else {
+        var hw = g.hl * 0.5, bx = T[0] - ux * g.hl, by = T[1] - uy * g.hl;
+        c.moveTo(T[0], T[1]); c.lineTo(bx - uy * hw, by + ux * hw); c.lineTo(bx + uy * hw, by - ux * hw); c.closePath(); br.fill();
+      }
+      c.restore();
+    });
   }
   // The shape a square brush leaves along a line. The line is cut into runs, each as far as it keeps going the same
   // way across and the same way down; along such a run the swept square is one outline: one side traced by the
@@ -2868,7 +2926,7 @@ body.has-pages #stripGrip { display: block; }
   function drawLine(c, s) {
     if (inkPicDraw(c, s)) return;           // a soft or a pencil line on screen: its picture (inkPicDraw)
     if (drawnApart(s)) { piecesOf(s).forEach(function (p) { drawLine(c, p); }); return; }
-    if (s.end === "arrow" && (!s.shape || (byPoints(s) && !s.closed)) && s.points.length > 1 && !s.erase) { drawArrowLine(c, s); return; }
+    if ((HEADS.indexOf(s.end) > 0 || HEADS.indexOf(s.start) > 0) && (!s.shape || (byPoints(s) && !s.closed)) && s.points.length > 1 && !s.erase) { drawArrowLine(c, s); return; }
     var col = colorDef(s.color, "red").fill, pts = s.points, lw = penPx(s), dash = dashOf(s, lw);
     c.save();
     if (s.hi) c.globalAlpha = HI_ALPHA;      // a highlighter stroke lets the image show through, evenly along its length
@@ -3915,7 +3973,7 @@ body.has-pages #stripGrip { display: block; }
     // an outline being drawn: what it measures with the pointer as its next corner, beside the pointer
     var soFar = !hud && taking && taking.hover ? takeSoFar(true) : "";
     if (soFar) hud = { text: soFar, at: taking.hover.pt, r: 6 / view.s };
-    var ls = drag && drag.part === "stroke" && state.showLen && (drag.stroke.straight || drag.stroke.shape === "arrow") && (!drag.stroke.shape || drag.stroke.shape === "arrow") ? drag.stroke : null;
+    var ls = drag && drag.part === "stroke" && state.showLen && drag.stroke.straight && !drag.stroke.shape ? drag.stroke : null;
     if (ls && ls.points.length === 2) writeLength(ctx, ls.points[0], ls.points[1], colorDef(ls.color, "red"), 15 / view.s, penPx(ls) / 2 + 6 / view.s);
     placeHud(hud, r);
   }
@@ -4465,9 +4523,10 @@ body.has-pages #stripGrip { display: block; }
     if (f === "rect" || f === "round" || f === "pill" || f === "ellipse") {
       var bh = Math.max(4, h - 8 - t), bw = f === "ellipse" ? bh : Math.min(w - 2 * m, bh * 3.5);
       s.shape = f; s.points = [P(w / 2 - bw / 2, h / 2 - bh / 2), P(w / 2 + bw / 2, h / 2 + bh / 2)];
-    } else if (f === "arrow" || f === "line") {
-      s.points = [P(14, h - m), P(w - 14, m)];
-      if (f === "arrow") s.shape = "arrow"; else s.straight = true;
+    } else if (f === "free" && look.ortho) {
+      // Ortho: a freehand line is straight, here level
+      s.points = [P(14, h / 2), P(w - 14, h / 2)];
+      s.straight = true;
     } else if (f === "curve" || f === "poly") {
       s.shape = f; s.points = [P(14, h - m), P(w * 0.36, m), P(w * 0.64, h - m), P(w - 14, m)];
     } else {
@@ -4479,7 +4538,7 @@ body.has-pages #stripGrip { display: block; }
         s.points.push(P(x, clamp(y, m - 2, h - m + 2)));
       }
     }
-    if (look.end === "arrow" && !FORMS[f].closed && f !== "arrow") s.end = "arrow";
+    if (!FORMS[f].closed) { if (look.end) s.end = look.end; if (look.start) s.start = look.start; }
     c.scale(k, k);
     drawLine(c, s);
   }
@@ -4564,6 +4623,11 @@ body.has-pages #stripGrip { display: block; }
       pick: function (d) { state.pen.dash = d; sync(); },
       fill: function (k, d) { state.pen.lineSlot = d; },
       preview: function (d) { penPreview(d != null ? { dash: d } : null); } });
+    var endsItem = function (k) { return { name: LINE_ENDS[k].name, svg: kitSvg(LINE_ENDS[k].svg, true) }; };
+    var ek = endsOf(p);
+    kitMenuKey($("lineEndArrow"), { value: ek == null ? "" : ek, title: "Line ends · " + (ek == null ? "Own" : LINE_ENDS[ek].name), options: END_KEYS, item: endsItem, flyLabel: "Line ends",
+      pick: function (k) { state.pen.start = LINE_ENDS[k].start; state.pen.end = LINE_ENDS[k].end; sync(); },
+      preview: function (k) { penPreview(k != null ? { start: LINE_ENDS[k].start, end: LINE_ENDS[k].end } : null); } });
     var brushItem = function (b) { return { name: BRUSHES[b].name, svg: kitSvg(BRUSHES[b].svg, true) }; };
     kitMenuKey($("penBrush"), { value: p.tip, title: "Brush · " + BRUSHES[p.tip].name, options: BRUSH_KEYS, item: brushItem, flyLabel: "Brush",
       ids: { round: "tipRound", square: "tipSquare" },
@@ -4573,8 +4637,8 @@ body.has-pages #stripGrip { display: block; }
   function paintPen() {
     kitScreen($("penScreen"), function (c, w, h) {
       var p = state.pen, o = penLook || {}, look = {};
-      ["color", "width", "tip", "dash", "end", "form"].forEach(function (k) { look[k] = o[k] != null ? o[k] : p[k]; });
-      look.hi = p.hi;
+      ["color", "width", "tip", "dash", "end", "start", "form"].forEach(function (k) { look[k] = o[k] != null ? o[k] : p[k]; });
+      look.hi = p.hi; look.ortho = !!state.ortho;
       kitMark(c, w, h, look);
     });
   }
@@ -4584,22 +4648,27 @@ body.has-pages #stripGrip { display: block; }
     penRows();
     $("showLen").setAttribute("aria-pressed", String(!!state.showLen));
     kitFold($("penMore"), $("penFold"), p.fold);
-    // Arrow end: for freehand and straight lines, and curves and polylines left open; not for the closed shapes, nor
-    // for an arrow, which has its head
-    var noEnd = !!FORMS[p.form].closed || p.form === "arrow";
+    // Line ends: for freehand and straight lines, and curves and polylines left open; not for the closed shapes
+    var noEnd = !!FORMS[p.form].closed, en = endsOf(p);
     $("lineEndArrow").disabled = noEnd;
-    $("lineEndArrow").setAttribute("aria-pressed", String(p.end === "arrow" && !noEnd));
+    $("orthoBtn").setAttribute("aria-pressed", String(!!state.ortho));
     $("lenScaleWrap").hidden = !state.showLen;
     $("clearDraw").disabled = state.strokes.length === 0;
     // the screen: what the next line will look like; for a screen reader, the same in words
     var between = presets.indexOf(p.width) < 0;
     $("penScreen").title = between ? "A width between the presets · Ctrl+drag on the drawing sets any" : "Any width · Ctrl+drag on the drawing";
     $("penScreen").setAttribute("aria-label", "Preview · " + [kitColourName(p.color), penLabel(p.width), FORMS[p.form].name, LINES[p.dash || ""].name, BRUSHES[p.tip].name + " brush"].join(" · ")
-      + (p.end === "arrow" && !noEnd ? " · arrow end" : ""));
+      + (en && !noEnd ? " · " + LINE_ENDS[en].name.toLowerCase() : "") + (state.ortho && p.form === "free" ? " · ortho" : ""));
     if (!$("penPanel").hidden) paintPen();
   }
   $("penMore").addEventListener("click", function () { state.pen.fold = !state.pen.fold; sync(); });
-  $("lineEndArrow").addEventListener("click", function () { state.pen.end = state.pen.end === "arrow" ? "" : "arrow"; sync(); });
+  // Ortho, for every tool: on, a line drawn is straight, level, upright or at 45°, as are a curve's, a polyline's and
+  // an outline's next point, a dimension and a note's leader (as Shift keeps them, while it is held)
+  function setOrtho(on) {
+    state.ortho = !!on; sync(); saveSettings();
+    status(state.ortho ? "Ortho on: lines go level, upright or at 45°." : "Ortho off.");
+  }
+  $("orthoBtn").addEventListener("click", function () { setOrtho(!state.ortho); });
   $("penScreen").addEventListener("pointerdown", function (e) { e.preventDefault(); });
 
   // ---------- the Eraser ----------
@@ -5499,11 +5568,12 @@ body.has-pages #stripGrip { display: block; }
       // tool drew them. A curve or a polyline is clicked out instead (see takeDown); a drag that gets here with one
       // set (the left button with Notes on) draws freehand.
       var f = own(SKETCH_NAMES, state.pen.form) ? "free" : state.pen.form;
-      var s = { color: state.pen.color, width: state.pen.width, hi: state.pen.hi, tip: tipOk(state.pen.tip), points: [[p.x, p.y]], straight: o.shift || f === "line" };
+      // (freehand with Ortho on, or Shift held: a straight line, level, upright or at 45°)
+      var s = { color: state.pen.color, width: state.pen.width, hi: state.pen.hi, tip: tipOk(state.pen.tip), points: [[p.x, p.y]], straight: !!(o.shift || state.ortho) };
       if (dashOk(state.pen.dash)) s.dash = state.pen.dash;
       if (s.tip === "pencil") s.seed = newSeed();
-      if (f !== "free" && f !== "line") s.shape = f;
-      else if (state.pen.end === "arrow") s.end = "arrow";
+      if (f !== "free") s.shape = f;
+      else penEnds(s);
       state.strokes.push(s);
       drag = { part: "stroke", stroke: s };
       showPanel("draw");
@@ -6030,8 +6100,8 @@ body.has-pages #stripGrip { display: block; }
   function takePoint(p, shift) {
     var x = clamp(p.x, 0, state.w), y = clamp(p.y, 0, state.h), last = taking && taking.pts.length ? taking.pts[taking.pts.length - 1] : null;
     // a curve's or a polyline's point goes where it is put; with Shift on a line at 15° steps from the last
-    if (sketching(taking)) return { pt: last && shift ? snap15(last, x, y) : [x, y] };
-    if (last && shift) return { pt: snapNote(last, x, y) };
+    if (sketching(taking)) return { pt: last && shift ? snap15(last, x, y) : last && state.ortho ? snapNote(last, x, y) : [x, y] };
+    if (last && (shift || state.ortho)) return { pt: snapNote(last, x, y) };
     var c = cornerNear(x, y);
     if (c) return { pt: c, snap: true };
     return { pt: last ? snapLine(last, { x: x, y: y }) : [x, y] };
@@ -6185,7 +6255,7 @@ body.has-pages #stripGrip { display: block; }
     if (dashOk(state.pen.dash)) s.dash = state.pen.dash;
     if (s.tip === "pencil") s.seed = t.seed != null ? t.seed : newSeed();
     if (o.close && pts.length > 2) s.closed = true;
-    else if (state.pen.end === "arrow") s.end = "arrow";
+    else penEnds(s);
     taking = null; takeBar();
     snapshot();
     state.strokes.push(s);
@@ -6295,7 +6365,7 @@ body.has-pages #stripGrip { display: block; }
       if (dashOk(state.pen.dash)) look.dash = state.pen.dash;
       // (a pencil's grain as it will be when finished: the seed it will have, picked now)
       if (look.tip === "pencil") look.seed = t.seed != null ? t.seed : (t.seed = newSeed());
-      if (t.near) look.closed = true; else if (state.pen.end === "arrow") look.end = "arrow";
+      if (t.near) look.closed = true; else penEnds(look);
       drawLine(c, look);
     }
     var hs = (lastTouch ? 6 : 4) * u;
@@ -6496,8 +6566,8 @@ body.has-pages #stripGrip { display: block; }
       var ring = d.r === 0 ? s.points : s.holes[d.r - 1], x = keep(p.x, d.from[0], state.w), y = keep(p.y, d.from[1], state.h);
       // Shift: level, upright or 45° from the corner before; otherwise onto a corner of another take-off close by. A
       // curve's or a polyline's point goes at 15° steps from the one before with Shift, and otherwise where it is put.
-      if (byPoints(s)) ring[d.k] = e.shiftKey && d.prev ? snap15(d.prev, x, y) : [x, y];
-      else ring[d.k] = e.shiftKey && d.prev ? snapNote(d.prev, x, y) : cornerNear(x, y, s) || [x, y];
+      if (byPoints(s)) ring[d.k] = e.shiftKey && d.prev ? snap15(d.prev, x, y) : state.ortho && d.prev ? snapNote(d.prev, x, y) : [x, y];
+      else ring[d.k] = (e.shiftKey || state.ortho) && d.prev ? snapNote(d.prev, x, y) : cornerNear(x, y, s) || [x, y];
       render();
       return;
     }
@@ -6739,7 +6809,7 @@ body.has-pages #stripGrip { display: block; }
     if (drag.part === "dim") {
       // close to level, upright or 45 degrees it snaps there; with Shift it always does
       var d0 = drag.stroke.points[0];
-      drag.stroke.points[1] = e.shiftKey ? snapNote(d0, x, y) : snapLine(d0, { x: x, y: y });
+      drag.stroke.points[1] = e.shiftKey || state.ortho ? snapNote(d0, x, y) : snapLine(d0, { x: x, y: y });
       render();
       return;
     }
@@ -6760,7 +6830,7 @@ body.has-pages #stripGrip { display: block; }
       }
       if (e.shiftKey || s.straight) {
         s.straight = true;
-        s.points = [s.points[0], snapLine(s.points[0], { x: x, y: y })];
+        s.points = [s.points[0], state.ortho ? snapNote(s.points[0], x, y) : snapLine(s.points[0], { x: x, y: y })];
       } else {
         var last = s.points[s.points.length - 1];
         if (Math.hypot(x - last[0], y - last[1]) > 1.5 / view.s) s.points.push([x, y]);
@@ -6800,7 +6870,7 @@ body.has-pages #stripGrip { display: block; }
     if (drag.part === "create") {
       if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
       drag.moved = true;
-      var q = e.shiftKey ? (angledLead(n) ? snapPill(n, x, y) : snapNote([n.tx, n.ty], x, y)) : [x, y];
+      var q = e.shiftKey || state.ortho ? (angledLead(n) ? snapPill(n, x, y) : snapNote([n.tx, n.ty], x, y)) : [x, y];
       n.px = q[0]; n.py = q[1];
       render();
       return;
@@ -6809,9 +6879,9 @@ body.has-pages #stripGrip { display: block; }
     // with Shift the end being dragged keeps the leader straight from the end that stays put (an angled one's
     // slanted part at a clean angle from its shoulder)
     if (drag.part === "pill") {
-      q = e.shiftKey && !drag.bare ? (angledLead(n) ? snapPill(n, x, y) : snapNote([n.tx, n.ty], x, y)) : [x, y]; n.px = q[0]; n.py = q[1];
+      q = (e.shiftKey || state.ortho) && !drag.bare ? (angledLead(n) ? snapPill(n, x, y) : snapNote([n.tx, n.ty], x, y)) : [x, y]; n.px = q[0]; n.py = q[1];
       if (drag.bare) dropArrow(n);                  // a plain comment keeps its dot under it
-    } else { q = e.shiftKey ? (angledLead(n) ? snapSpot(n, x, y) : snapNote([n.px, n.py], x, y)) : [x, y]; n.tx = q[0]; n.ty = q[1]; }
+    } else { q = e.shiftKey || state.ortho ? (angledLead(n) ? snapSpot(n, x, y) : snapNote([n.px, n.py], x, y)) : [x, y]; n.tx = q[0]; n.ty = q[1]; }
     drag.moved = true;
     render();
   });
@@ -7369,6 +7439,7 @@ body.has-pages #stripGrip { display: block; }
     if (e.key === "h" || e.key === "H") { setTool("draw"); setInk(true); }
     // S: the Pen, from any other tool (the Highlighter too); with the Pen on, its next form: freehand, rectangle,
     // circle, the slot's form, then freehand again
+    if (e.key === "F8") { e.preventDefault(); setOrtho(!state.ortho); return; }
     if (e.key === "s" || e.key === "S") {
       if (state.tool !== "draw" || state.pen.hi) { setTool("draw"); setInk(false); }
       else {
@@ -10100,6 +10171,7 @@ body.has-pages #stripGrip { display: block; }
         ["Right-click", "The menu"],
         [k("Shift") + " + drag", "Keep it straight: a line, a dimension, a note's leader" + (we ? ", the eraser" : "") + "; a square or a true circle"],
         [k("Shift") + " + click", "A curve's or a polyline's next point at 15° steps from the last"],
+        [k("F8"), "Ortho: everything drawn keeps level, upright or at 45°, as with Shift held"],
         [k("Ctrl") + " + drag", "Change the size of what that button does"],
         [k("Space") + " + drag", "Move the image, when zoomed in"],
         [k("Ctrl/Cmd") + " + wheel, or pinch", "Zoom at the pointer"],
@@ -11232,7 +11304,8 @@ body.has-pages #stripGrip { display: block; }
       if (has(s, "dash")) o.dash = oneOf(s.dash, DASHES);
       // the number a pencil line's grain comes from (any line may carry it: it is copied to the pieces of a cut)
       if (has(s, "seed")) o.seed = int(s.seed, 0, 2147483647);
-      if (has(s, "end")) o.end = oneOf(s.end, ["", "arrow"]);
+      if (has(s, "end")) o.end = oneOf(s.end, HEADS);
+      if (has(s, "start")) o.start = oneOf(s.start, HEADS);
       if (has(s, "shape")) o.shape = oneOf(s.shape, SHAPE_KINDS);
       // a curve or a polyline goes through two points or more, and one closed on its first point through three or more
       if (byPoints(o) && (o.points.length < 2 || (o.closed && o.points.length < 3))) bad();
@@ -11833,7 +11906,7 @@ body.has-pages #stripGrip { display: block; }
     var groups = liveGroups().map(function (g) { var o = { id: g.id, name: g.name, kind: g.kind, color: g.color }; if (g.kind === "count") o.mark = g.mark || "circle"; else if (g.h > 0) o.h = g.h; return o; });
     var text = JSON.stringify({ v: 6, ink: state.pen.hi ? "hi" : "pen", inks: inks, eraser: state.eraser,
                                 title: state.title, office: { initials: state.office.initials, name: state.office.name }, ownStamps: state.ownStamps,
-                                style: state.style, textStyle: state.textStyle || null, font: state.font, bold: !!state.bold, caps: state.caps, dim: state.dim, unit: state.unit, showLen: !!state.showLen,
+                                style: state.style, textStyle: state.textStyle || null, font: state.font, bold: !!state.bold, caps: state.caps, dim: state.dim, unit: state.unit, showLen: !!state.showLen, ortho: !!state.ortho,
                                 ratio: state.ratio, eraserTip: state.eraserTip, wheelErase: !!state.wheelErase, own: state.ownColor || "", strip: state.stripW || 0, stripFolded: !!state.stripFolded,
                                 measMode: state.measMode, groups: groups, groupSeq: state.groupSeq, takeSel: state.takeSel, takeLab: state.takeLab, csv: state.csv || "" });
     if (text === savedSettings) return;
@@ -11848,9 +11921,12 @@ body.has-pages #stripGrip { display: block; }
     var ink = function (o, kind) {
       o = o && typeof o === "object" ? o : {};
       var dflt = INKS[kind].def, sl = Array.isArray(o.slots) ? o.slots : [];
+      // The Arrow and Straight line forms, offered before: freehand now (with Ortho, or Shift, a line is straight), an
+      // arrow with its arrow end on. A slot that held one holds a curve.
+      var arrow = o.form === "arrow", gone = arrow || o.form === "line";
       return fitInk({ color: validColor(o.color, dflt.color), width: num(o.width, PEN_MIN, PEN_MAX, dflt.width),
-               tip: tipOk(o.tip), dash: dashOk(o.dash), end: o.end === "arrow" ? "arrow" : "",
-               form: own(FORMS, o.form) ? o.form : dflt.form, formSlot: FORM_SLOT.indexOf(o.formSlot) >= 0 ? o.formSlot : dflt.formSlot,
+               tip: tipOk(o.tip), dash: dashOk(o.dash), end: HEADS.indexOf(o.end) > 0 ? o.end : arrow ? "arrow" : "", start: HEADS.indexOf(o.start) > 0 ? o.start : "",
+               form: gone ? "free" : own(FORMS, o.form) ? o.form : dflt.form, formSlot: FORM_SLOT.indexOf(o.formSlot) >= 0 ? o.formSlot : dflt.formSlot,
                lineSlot: LINE_SLOT.indexOf(o.lineSlot) >= 0 ? o.lineSlot : dflt.lineSlot,
                slots: [validColor(sl[0], dflt.slots[0]), validColor(sl[1], dflt.slots[1])], fold: o.fold === true }, kind);
     };
@@ -11890,6 +11966,7 @@ body.has-pages #stripGrip { display: block; }
     if (UNITS[d.unit]) state.unit = d.unit;
     // Show line length starts on; a choice saved before it did (version 1) is not held to
     if (d.v >= 2 && typeof d.showLen === "boolean") state.showLen = d.showLen;
+    if (typeof d.ortho === "boolean") state.ortho = d.ortho;
     // kept from version 4 on: before that it was always written as off, which was only the old default
     if (d.v >= 4 && typeof d.wheelErase === "boolean") state.wheelErase = d.wheelErase;
     if (typeof d.ratio === "number" && isFinite(d.ratio) && d.ratio > 0) state.ratio = d.ratio;
