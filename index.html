@@ -248,7 +248,7 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 #txtCols, #eraserSize, #txtAlign { display: contents; }
 /* a column's name typed in the Totals card; a table's cell typed in on the drawing */
 .panel #colList input { width: 100%; height: var(--key); padding: 0 8px; border: none; border-radius: 6px; background: var(--fill); color: var(--ink); font: inherit; }
-#cellEdit { position: fixed; z-index: 6; margin: 0; padding: 0 3px; border: 1.5px solid #111214; border-radius: 2px; background: #ffffff; color: #111214; box-sizing: border-box; outline: none; }
+#cellEdit { position: fixed; z-index: 6; margin: 0; padding: 0; border: 0; border-radius: 0; background: #fff07a; color: #111214; box-sizing: border-box; outline: none; transform-origin: center; }
 /* a word command; a typed box */
 .panel .wcmd { display: flex; align-items: center; justify-content: flex-start; min-height: var(--key); padding: 8px; border-radius: 6px; background: var(--fill); text-align: left; white-space: normal; }
 @media (hover: hover) { .panel .wcmd:hover { background: var(--hover); } }
@@ -728,7 +728,7 @@ body.has-pages #stripGrip { display: block; }
   <nav id="pages" aria-label="Pages" hidden><button id="stripToggle" type="button" aria-expanded="true" aria-controls="pageList" title="Show or hide the pages"><span id="stripLabel">Pages</span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ol id="pageList"></ol></nav>
   <div id="stripGrip" role="separator" aria-orientation="vertical" aria-label="Page strip width" tabindex="0" title="Drag to make the page strip wider or narrower"></div>
   <section id="stage" aria-label="Image stage">
-    <input id="cellEdit" type="text" hidden autocomplete="off" spellcheck="false" aria-label="Table cell" title="Enter: the cell below · Tab: the next · Esc: as it was">
+    <input id="cellEdit" type="text" hidden autocomplete="off" spellcheck="false" aria-label="Table cell" title="Enter: the cell below · Tab: the next along · Esc: as it was">
     <canvas id="view" tabindex="0" aria-label="Render with notes. The left button draws (or measures, with Measure on), the wheel button erases, dragging with the right button adds a note, a right-click opens a menu. D, N and M switch between Draw, Notes and Measure. Ctrl or Cmd+Z to undo."></canvas>
     <div id="hint"></div>
     <div id="hud" hidden></div>
@@ -1615,15 +1615,7 @@ body.has-pages #stripGrip { display: block; }
     e.stopPropagation();
   });
   $("cellEdit").addEventListener("blur", function () { if (cellEd) closeCell(true); });
-  canvas.addEventListener("dblclick", function (e) {
-    if (state.tool !== "move" || !state.img) return;
-    var p = toImg(e), q = picAt(p), c = q && q.kind === "legend" ? legendCell(q, p) : null;
-    if (!c) return;
-    e.preventDefault();
-    if (drag) endDrag(true);
-    selectPic(q); sync();
-    openCell(c);
-  });
+  $("cellEdit").addEventListener("input", function () { if (cellEd) { setCell(cellEd, $("cellEdit").value); render(); } });
   // The checkbox under the pointer (with a tool that ticks it on a click): the pointer turns into a tick, its
   // corner (the hotspot) on the spot a click ticks
   var TICK_CURSOR = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M4 12.5 9 17.5 20 6" fill="none" stroke="#111214" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>') + '") 9 17, pointer';
@@ -3563,6 +3555,8 @@ body.has-pages #stripGrip { display: block; }
     }
     return null;
   }
+  // the cell to type in under p, in the table on top there (none under another picture)
+  function cellUnder(p) { var q = picAt(p); return q && q.kind === "legend" ? legendCell(q, p) : null; }
   // the cell of row i and column j, if it is one to type in (a group's name or one of its own columns)
   function legendCellAt(q, i, j) {
     var D = legendData(q), L = legendLayout(ctx, D), Fr = legendFrame(q, L, D), fs = Fr.fs, col = L.cols[j], r = D.rows[i];
@@ -3576,23 +3570,37 @@ body.has-pages #stripGrip { display: block; }
   // elsewhere keeps it. What a group's name cell says renames the group (never to nothing); its own columns' words
   // are kept with the group, as settings, so every table and the totals copied show them.
   var cellEd = null;
+  // the words of a cell, put in the group as they are typed (live), or as kept
+  function setCell(e, v) {
+    var g = e.g;
+    if (e.k === "name") { g.name = v; return; }
+    g.vals = g.vals || {};
+    if (v) g.vals[e.k] = v; else delete g.vals[e.k];
+    if (!Object.keys(g.vals).length) delete g.vals;
+  }
+  // The typing box lies over the cell, turned with the table, in its type and size, lemon behind the words: the words
+  // seem to be typed into the table itself, which takes them in (its column widening) as they are typed.
   function placeCell() {
     var inp = $("cellEdit"), e = cellEd;
     if (!e) { inp.hidden = true; return; }
+    var c = legendCellAt(e.q, e.row, e.col);
+    if (c && c.g === e.g) { e.box = c.box; e.fs = c.fs; }
     var q = e.q, a = rotOf(q), b = e.box, mx = b.x + b.w / 2, my = b.y + b.h / 2;
     var gx = q.x + q.w / 2 + mx * Math.cos(a) - my * Math.sin(a), gy = q.y + q.h / 2 + mx * Math.sin(a) + my * Math.cos(a);
-    var r = canvas.getBoundingClientRect(), w = Math.max(64, b.w * view.s + 8), h = Math.max(20, b.h * view.s);
+    var r = canvas.getBoundingClientRect(), w = b.w * view.s + 4, h = b.h * view.s;
     inp.style.left = (r.left + view.ox + gx * view.s - w / 2) + "px"; inp.style.top = (r.top + view.oy + gy * view.s - h / 2) + "px";
     inp.style.width = w + "px"; inp.style.height = h + "px";
-    inp.style.font = fontStr(Math.max(11, e.fs * view.s * 0.9));
+    inp.style.transform = a ? "rotate(" + a + "rad)" : "";
+    inp.style.font = fontStr(e.fs * view.s);
     inp.hidden = false;
   }
   function openCell(e) {
     if (cellEd) closeCell(true);
     if (!e) return;
+    e.orig = e.k === "name" ? e.g.name || "" : e.g.vals && e.g.vals[e.k] || "";
     cellEd = e;
     var inp = $("cellEdit");
-    inp.value = e.k === "name" ? e.g.name || "" : e.g.vals && e.g.vals[e.k] || "";
+    inp.value = e.orig;
     inp.maxLength = e.k === "name" ? 60 : 120;
     placeCell();
     inp.focus({ preventScroll: true }); inp.select();
@@ -3601,17 +3609,10 @@ body.has-pages #stripGrip { display: block; }
     var e = cellEd, inp = $("cellEdit");
     if (!e) return;
     cellEd = null; inp.hidden = true;
-    if (!keep) { render(); return; }
-    var v = inp.value.trim(), g = e.g;
-    if (e.k === "name") { if (v && v !== g.name) { g.name = v.slice(0, 60); delete picThumb[e.q.id]; } }
-    else {
-      var was = g.vals && g.vals[e.k] || "";
-      if (v !== was) {
-        g.vals = g.vals || {};
-        if (v) g.vals[e.k] = v.slice(0, 120); else delete g.vals[e.k];
-        if (!Object.keys(g.vals).length) delete g.vals;
-      }
-    }
+    var v = inp.value.trim();
+    // Esc, or a name typed away to nothing: as it was
+    if (!keep || (e.k === "name" && !v)) { setCell(e, e.orig); render(); return; }
+    setCell(e, e.k === "name" ? v.slice(0, 60) : v.slice(0, 120));
     Object.keys(picThumb).forEach(function (id) { if (state.pics.some(function (x) { return x.id === id && x.kind === "legend"; })) delete picThumb[id]; });
     saveSettings(); sync(); render();
   }
@@ -4310,7 +4311,7 @@ body.has-pages #stripGrip { display: block; }
     if (comparing && doc) drawCompare(ctx);
     if (editing && doc && editing.pg === doc.pages[doc.cur]) { drawEditing(ctx); placeTxtEdit(); }
     if (taking || (takeIdle && state.tool === "measure" && !drag)) drawTaking(ctx);
-    if (cellEd) { if (state.pics.indexOf(cellEd.q) < 0 || state.tool !== "move") closeCell(true); else placeCell(); }
+    if (cellEd) { if (state.pics.indexOf(cellEd.q) < 0 || (state.tool !== "move" && state.tool !== "text")) closeCell(true); else placeCell(); }
     // Previews while a size is being changed by Ctrl + drag. Text and eraser sizes get a label with the number; the
     // pen tip is shown at its real size and needs none.
     var sizing = drag && drag.part === "size" ? drag.what : null, hud = null;
@@ -6383,6 +6384,7 @@ body.has-pages #stripGrip { display: block; }
   // note down and drag its pill out. o gives Shift and where on screen the button went down. True if it began.
   function beginTool(p, drawNow, o) {
     var h = hit(p), onImage = p.x >= 0 && p.y >= 0 && p.x <= state.w && p.y <= state.h;
+    if (state.tool === "text" && !h && !o.right && cellUnder(p)) { drag = { part: "cellClick", cell: cellUnder(p) }; return true; }
     if (state.tool === "text" && !h && !o.right) {
       // a click puts words there, the frame just round them; a drag draws the frame they go in, as in InDesign
       if (!onImage) return false;
@@ -6711,16 +6713,8 @@ body.has-pages #stripGrip { display: block; }
       touchGuard = null;
       // typing a note when the finger went down and it did not go to a note's text: the keyboard goes away now
       if (one.typing) setTimeout(function () { if (focusGen === one.fg && document.activeElement === $("noteText")) canvas.focus({ preventScroll: true }); }, 0);
-      // a quick tap twice in the same spot with Move on: on a table's cell, type in it (as a double-click does);
-      // elsewhere, fit the page, or zoom in to where it was tapped
+      // a quick tap twice in the same spot with Move on: fit the page, or zoom in to where it was tapped
       if (state.tool === "move" && one.moved < TAP_SLOP && now - one.t < TAP_MS) {
-        var tp = toImg(e), tq = picAt(tp), tc = tq && tq.kind === "legend" ? legendCell(tq, tp) : null;
-        if (tc && lastTap && now - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
-          lastTap = null;
-          selectPic(tq); sync();
-          openCell(tc);
-          return;
-        }
         if (lastTap && now - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30 && !hit(toImg(e)) && !picAt(toImg(e)) && !takeAt(toImg(e), false, true) && !takeAt(toImg(e), true, true)) {
           lastTap = null;
           var xy = stageXY(e);
@@ -6826,7 +6820,7 @@ body.has-pages #stripGrip { display: block; }
       mq = mq || picAt(p);
       // a finger on a picture not yet selected moves the view; a tap selects it, and then it can be dragged
       var byFinger = e.pointerType === "touch";
-      if (mq && byFinger && mq !== sp) { drag = { part: "pan", sx: e.clientX, sy: e.clientY, cx: view.cx, cy: view.cy, tap: true, tapPic: mq, moved: false }; canvas.setPointerCapture(e.pointerId); return; }
+      if (mq && byFinger && mq !== sp) { drag = { part: "pan", sx: e.clientX, sy: e.clientY, cx: view.cx, cy: view.cy, tap: true, tapPic: mq, tapAt: { x: p.x, y: p.y }, moved: false }; canvas.setPointerCapture(e.pointerId); return; }
       if (mq && copyKey && !knob && corner < 0) {
         // the copy goes in front of it, picked, and is what the drag moves
         snapshot();
@@ -7572,10 +7566,10 @@ body.has-pages #stripGrip { display: block; }
       if (state.tool === "move") {
         var sq = selectedPic(), sk = !!sq && onKnob(sq, p), hk = sq && !sk ? picHandle(sq, p) : -1, tq = takePicked();
         canvas.style.cursor = spaceDown || sk ? "grab" : hk >= 0 ? picCursor(sq, hk) : h ? hitCursor(h)
-          : tq && takeCorner(tq, p, false) ? "crosshair" : picAt(p) || takeAt(p, false) || takeAt(p, true) ? "move" : "default";
+          : tq && takeCorner(tq, p, false) ? "crosshair" : cellUnder(p) ? "text" : picAt(p) || takeAt(p, false) || takeAt(p, true) ? "move" : "default";
         return;
       }
-      canvas.style.cursor = spaceDown ? "grab" : h ? hitCursor(h) : "crosshair";
+      canvas.style.cursor = spaceDown ? "grab" : h ? hitCursor(h) : state.tool === "text" && cellUnder(p) ? "text" : "crosshair";
       return;
     }
     if (drag.part === "pan") {
@@ -7926,6 +7920,7 @@ body.has-pages #stripGrip { display: block; }
   function endDrag(cancelled) {
     if (!drag) return;
     var d = drag; drag = null;
+    if (d.part === "cellClick") { if (!cancelled) { selectPic(d.cell.q); sync(); render(); openCell(d.cell); } return; }
     if (d.part === "wheel") {
       // let go of the wheel button: after moving out to a tool, that tool; after a plain click the wheel stays open
       if (!wheelOpen) return;
@@ -7940,7 +7935,11 @@ body.has-pages #stripGrip { display: block; }
       canvas.style.cursor = spaceDown ? "grab" : "crosshair";
       if (d.moved || cancelled === true) return;
       // a finger's tap rather than a drag: with Move, select the picture tapped or let go; with Text, words there
-      if (d.tap) { if (d.tapPic) selectPic(d.tapPic); else if (d.tapTake) selectTake(d.tapTake); else { selectPic(null); select(-1); } sync(); render(); }
+      if (d.tap) {
+        if (d.tapPic) selectPic(d.tapPic); else if (d.tapTake) selectTake(d.tapTake); else { selectPic(null); select(-1); }
+        sync(); render();
+        if (d.tapPic && d.tapAt) openCell(legendCell(d.tapPic, d.tapAt));      // a table's cell: typed in at once
+      }
       var ta = d.textAt;
       if (ta && ta.x >= 0 && ta.y >= 0 && ta.x <= state.w && ta.y <= state.h) addNote(ta.x, ta.y, false, textNote(ta.x, ta.y));
       return;
@@ -7979,7 +7978,11 @@ body.has-pages #stripGrip { display: block; }
         // a copy let go where it began goes again: there is no copy for a mere click
         if (!d.moved) { var ci = state.pics.indexOf(d.pic); if (ci >= 0) state.pics.splice(ci, 1); history.pop(); selectPic(null); }
         else status("A copy of the picture, picked: the first one stays where it was.");
-      } else if (!d.moved) history.pop();
+      } else if (!d.moved) {
+        history.pop();
+        // a click on a table, not a drag: the cell under it to type in, as in a table
+        if (d.part === "picMove" && d.pic.kind === "legend") { var lc = legendCell(d.pic, { x: d.sx, y: d.sy }); if (lc) { sync(); render(); openCell(lc); return; } }
+      }
       sync(); render();
       return;
     }
