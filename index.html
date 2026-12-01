@@ -302,7 +302,8 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel .lt { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .panel .lrow.stk { flex-direction: column; align-items: stretch; gap: 0; height: auto; padding: 8px; }
 .panel .lrow.stk .l1 { display: flex; align-items: center; gap: 8px; min-width: 0; height: 22px; }
-.panel .lrow.stk .l2 { display: block; text-align: right; white-space: nowrap; }
+/* a row's figures under its name, lined up with the name (past the swatch and its gap), not to the right */
+.panel .lrow.stk .l2 { display: block; text-align: left; white-space: nowrap; padding-left: 30px; }
 .panel .badge { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px;
   background: var(--k, #111214); color: var(--k-ink, #ffffff); box-shadow: inset 0 0 0 1px var(--chip-edge); }
 .panel .sw { display: block; flex: none; width: 22px; height: 22px; }
@@ -343,6 +344,7 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
    lettering under More (#allNotes, moved in from the Notes panel; only the Notes panel has the case row) */
 #takeSw { display: contents; }
 #takeList .der { display: block; }
+#takeCap { text-align: left; padding-left: 38px; }      /* Page · All, over the figures, lined up with them */
 #takeHint { white-space: pre-line; }
 #measLetter:empty { display: none; }
 #measLetter > #allNotes.section { padding: 0; border: 0; border-radius: 0; background: none; gap: var(--gap); }
@@ -1086,10 +1088,9 @@ body.has-pages #stripGrip { display: block; }
     </div>
     <div class="rule"></div>
     <div class="list" id="noteListBox">
-      <div class="lhead"><h3 class="lname">Notes</h3></div>
+      <div class="lhead"><h3 class="lname">Notes</h3><button type="button" class="cmd" id="grammar" aria-label="Check grammar" title="Check grammar · LanguageTool; only the words are sent, and you see each fix first"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="9" r="3"/><path d="M8 6v6M12 3v9"/><circle cx="15" cy="9" r="3"/><path d="M27.24 7a3 3 0 1 0 0 4"/><path d="M14 18l3.5 3.5L27 14"/></svg></button></div>
       <ul class="rows" id="list" title="Lower in the list is in front: drag a note up or down · Shift-click selects a range · Ctrl/Cmd-click adds or removes one · Ctrl/Cmd+A selects all"></ul>
       <p class="empty" id="listEmpty">No notes · right-drag to add</p>
-      <div class="lfoot"><button type="button" class="cmd" id="grammar" aria-label="Check grammar" title="Check grammar · LanguageTool; only the words are sent, and you see each fix first"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="9" r="3"/><path d="M8 6v6M12 3v9"/><circle cx="15" cy="9" r="3"/><path d="M27.24 7a3 3 0 1 0 0 4"/><path d="M14 18l3.5 3.5L27 14"/></svg></button></div>
     </div>
     </section>
     <section class="panel" id="textPanel" aria-labelledby="editorTitle" hidden>
