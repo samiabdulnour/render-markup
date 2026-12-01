@@ -304,6 +304,8 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel .lrow.stk .l1 { display: flex; align-items: center; gap: 8px; min-width: 0; height: 22px; }
 /* a row's figures under its name, lined up with the name (past the swatch and its gap), not to the right */
 .panel .lrow.stk .l2 { display: block; text-align: left; white-space: nowrap; padding-left: 30px; }
+/* a group's name typed over in its row (a double-click on it) */
+.panel #takeList input.gname { flex: 1 1 auto; min-width: 0; height: 22px; margin-left: -4px; padding: 0 4px; border: 0; border-radius: 4px; background: #ffffff; color: #111214; font: inherit; outline: none; }
 .panel .badge { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px;
   background: var(--k, #111214); color: var(--k-ink, #ffffff); box-shadow: inset 0 0 0 1px var(--chip-edge); }
 .panel .sw { display: block; flex: none; width: 22px; height: 22px; }
@@ -6262,12 +6264,16 @@ body.has-pages #stripGrip { display: block; }
     var row = function (g, t) {
       t = t || { page: 0, all: 0, noScale: [], dPage: 0, dAll: 0 };
       t.noScale.forEach(function (n) { if (noScale.indexOf(n) < 0) noScale.push(n); });
-      var li = document.createElement("li"), b = document.createElement("button"), l1 = document.createElement("span");
-      b.type = "button"; b.className = "lrow stk";
+      // a double-click on the row types over its name, in place
+      var editing = !!g && !g.gone && g.id === grpEditing;
+      var li = document.createElement("li"), b = document.createElement(editing ? "div" : "button"), l1 = document.createElement("span");
+      if (!editing) b.type = "button";
+      b.className = "lrow stk";
       b.setAttribute("aria-pressed", String(!!g && !g.gone && g.id === state.takeSel[mode]));
+      if (g && !g.gone) { li.setAttribute("data-g", g.id); if (!editing) b.title = "Double-click to rename"; }
       l1.className = "l1"; l1.innerHTML = groupSwatch(g, mode);
-      var name = document.createElement("span"); name.className = "lt txt"; name.textContent = g ? g.name || "(no name)" : "(deleted group)";
-      l1.appendChild(name);
+      if (editing) l1.appendChild(groupNameBox(g));
+      else { var name = document.createElement("span"); name.className = "lt txt"; name.textContent = g ? g.name || "(no name)" : "(deleted group)"; l1.appendChild(name); }
       // this page, and with more than one page all pages; a dash where a page has no scale
       var pageCell = t.noScale.indexOf(here) >= 0 ? "—" : fig(t.page), allCell = t.noScale.length ? "—" : fig(t.all);
       var qty = document.createElement("span"); qty.className = "l2 qty"; qty.textContent = (many ? pageCell + " · " + allCell : pageCell) + " " + TAKE_UNITS[mode];
@@ -6289,7 +6295,7 @@ body.has-pages #stripGrip { display: block; }
       }
       b.addEventListener("click", function () { if (!g || g.gone) return; state.takeSel[mode] = g.id; sync(); });
       li.appendChild(b);
-      rowsNow.push({ li: li, key: b.innerHTML + b.getAttribute("aria-pressed") + qty.title });
+      rowsNow.push({ li: li, key: (editing ? "edit " : "") + b.innerHTML + b.getAttribute("aria-pressed") + qty.title });
       // the picked group's figure on this page, for the screen
       if (g && g.id === state.takeSel[mode] && !g.gone && t.pItems) measQty = pageCell + (mode === "count" ? "" : " " + TAKE_UNITS[mode]) + (der ? " · " + dPage + " " + TAKE_DER[mode] : "");
     };
@@ -6298,7 +6304,8 @@ body.has-pages #stripGrip { display: block; }
     if (tot["?" + mode]) row(null, tot["?" + mode]);
     // put in afresh only when something in it has changed, so a click on a row is not lost to a redraw under it
     var listKey = mode + rowsNow.map(function (r) { return r.key; }).join("|");
-    if (ul.getAttribute("data-key") !== listKey) {
+    var typing = grpEditing && ul.contains(document.activeElement) && document.activeElement.tagName === "INPUT";      // a name being typed
+    if (!typing && ul.getAttribute("data-key") !== listKey) {
       ul.innerHTML = "";
       rowsNow.forEach(function (r) { ul.appendChild(r.li); });
       ul.setAttribute("data-key", listKey);
@@ -6336,6 +6343,38 @@ body.has-pages #stripGrip { display: block; }
     kitLight($("takeMark"), g.mark || "circle");
   }
   function takeChosen() { var g = groupOf(state.takeSel[state.measMode]); return g && !g.gone && g.kind === state.measMode ? g : null; }
+  // A group's name typed over in its row, after a double-click on it: the name changes everywhere as it is typed;
+  // Enter or a click elsewhere keeps it, Esc (or a name typed away to nothing) leaves it as it was. A setting, as the
+  // name under More is.
+  var grpEditing = null;
+  function groupNameBox(g) {
+    var inp = document.createElement("input"), orig = g.name, done = false;
+    inp.type = "text"; inp.className = "gname"; inp.value = g.name; inp.maxLength = 60; inp.autocomplete = "off"; inp.spellcheck = false;
+    inp.setAttribute("aria-label", "Group name"); inp.title = "The group's name · Enter keeps it, Esc leaves it";
+    var finish = function (keep) {
+      if (done) return; done = true; grpEditing = null;
+      var v = inp.value.trim().slice(0, 60);
+      g.name = keep && v ? v : orig;
+      saveSettings(); sync(); render();
+    };
+    inp.addEventListener("input", function () { g.name = inp.value.slice(0, 60); sync(); render(); });
+    inp.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); finish(true); }
+      else if (e.key === "Escape") { e.preventDefault(); finish(false); }
+      e.stopPropagation();
+    });
+    inp.addEventListener("blur", function () { finish(true); });
+    inp.addEventListener("dblclick", function (e) { e.stopPropagation(); });
+    setTimeout(function () { if (inp.isConnected) { inp.focus({ preventScroll: true }); inp.select(); } }, 0);
+    return inp;
+  }
+  $("takeList").addEventListener("dblclick", function (e) {
+    var li = e.target.closest ? e.target.closest("li[data-g]") : null, g = li && groupOf(li.getAttribute("data-g"));
+    if (!g || g.gone || g.kind !== state.measMode) return;
+    e.preventDefault();
+    state.takeSel[state.measMode] = g.id; grpEditing = g.id;
+    sync();
+  });
   // A group's name, colour and marker are settings, not steps to undo; they show on every page at once
   $("takeName").addEventListener("input", function (e) { var g = takeChosen(); if (!g) return; g.name = e.target.value.slice(0, 60); sync(); render(); });
   $("takeName").addEventListener("change", function (e) {
