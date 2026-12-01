@@ -245,7 +245,7 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel .fly { position: absolute; top: calc(var(--key) + 4px); left: -8px; z-index: 5; display: flex; flex-wrap: wrap; gap: var(--gap);
   width: calc(var(--grid) + 16px); padding: 8px; border-radius: 8px; background: var(--card); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.2); }
 .panel .fly[hidden] { display: none; }
-#txtCols, #eraserSize, #txtAlign { display: contents; }
+#txtCols, #eraserSize, #txtAlign, #totScope, #picScope { display: contents; }
 /* a column's name typed in the Totals card; a table's cell typed in on the drawing */
 .panel #colList input { width: 100%; height: var(--key); padding: 0 8px; border: none; border-radius: 6px; background: var(--fill); color: var(--ink); font: inherit; }
 #cellEdit { position: fixed; z-index: 6; margin: 0; padding: 0; border: 0; border-radius: 0; background: #fff07a; color: #111214; box-sizing: border-box; outline: none; transform-origin: center; }
@@ -845,13 +845,17 @@ body.has-pages #stripGrip { display: block; }
         <ul class="rows" id="takeList" aria-labelledby="takeHead"></ul>
         <p class="ro" id="takeHint" hidden></p>
       </div>
-      <!-- the totals table: Place table and Copy totals in its head; whether it adds up this page or every page (the
-           tables on this page, and the next placed) -->
+      <!-- the totals table: whether it adds up this page or every page (the tables on this page, and the next placed),
+           Place table and Copy totals, in one row -->
       <div class="list" id="totBox" hidden>
-        <div class="lhead"><h3 class="lname" id="totHead">Totals</h3><span class="lkeys"><button type="button" class="cmd" id="takePlace" aria-label="Place table" title="Place table: a table of the take-offs, on the page"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9.5h18M3 14.75h18M9.5 9.5V20" stroke-width="1.5"/></svg></button><button type="button" class="cmd pro-mark" id="takeCopy" aria-label="Copy totals" title="Copy totals: each group's total and its figure on each page, to paste into Excel or an email"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8V3h13v13h-3"/><rect x="3" y="8" width="15" height="13" rx="1"/><path d="M3 12.5h15M3 16.75h15M8 12.5V21" stroke-width="1.5"/></svg></button></span></div>
-        <div class="keys" id="totScope" role="group" aria-label="Adds up">
+        <div class="lhead"><h3 class="lname" id="totHead">Totals</h3></div>
+        <!-- one row: what the tables add up (this page, all pages), then Place table and Copy totals -->
+        <div class="keys" id="totRow" role="group" aria-label="Totals">
+          <span class="sub" id="totScope" role="group" aria-label="Adds up">
           <button type="button" class="key" data-v="page" aria-pressed="true" aria-label="This page" title="This page: the table adds up the take-offs of its own page"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg></button>
           <button type="button" class="key" data-v="doc" aria-pressed="false" aria-label="All pages" title="All pages: the table adds up the take-offs of every page"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h6l3 3v12h-9z"/><path d="M16 6v3h3"/><path d="M7 18V3h6"/></svg></button>
+          </span>
+          <button type="button" class="cmd" id="takePlace" aria-label="Place table" title="Place table: a table of the take-offs, on the page"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9.5h18M3 14.75h18M9.5 9.5V20" stroke-width="1.5"/></svg></button><button type="button" class="cmd pro-mark" id="takeCopy" aria-label="Copy totals" title="Copy totals: each group's total and its figure on each page, to paste into Excel or an email"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8V3h13v13h-3"/><rect x="3" y="8" width="15" height="13" rx="1"/><path d="M3 12.5h15M3 16.75h15M8 12.5V21" stroke-width="1.5"/></svg></button>
         </div>
         <div class="lhead"><h3 class="lname" id="colHead">Columns</h3><span class="lkeys"><button type="button" class="cmd" id="colAdd" aria-label="Add column" title="Add column: your own, such as No. or Surface; double-click its cell in a table, with Move, to type in it"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span></div>
         <ul class="rows" id="colList" aria-labelledby="colHead" title="Click to show or hide · right-click to rename, move or delete"></ul>
@@ -901,37 +905,33 @@ body.has-pages #stripGrip { display: block; }
           <h2 class="tname" id="picEdTitle">Picture</h2>
           <button type="button" class="cmd" id="delPic" aria-label="Delete picture" title="Delete picture"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16M9.5 6.5V4h5v2.5M6 6.5l1 14h10l1-14M10 10.5V17M14 10.5V17"/></svg></button>
         </div>
-        <div class="keys" id="picScope" role="group" aria-label="Totals of" hidden>
-          <button type="button" class="key" data-v="page" data-scope="page" aria-pressed="true" aria-label="Page" title="This page's take-offs">Page</button>
-          <button type="button" class="key" data-v="doc" data-scope="doc" aria-pressed="false" aria-label="All" title="The take-offs of every page">All</button>
-        </div>
         <!-- a totals table's look: its lines, their weight, its lettering and size, its fills; its columns' widths are
              dragged on the table itself -->
+        <!-- a totals table: what it adds up, and its look in four rows (lines and their weight, size and the words'
+             colour as menus); its columns' widths are dragged on the table itself -->
         <div class="blk" id="legLook" hidden>
-          <div class="keys" id="legLines" role="group" aria-label="Lines">
-            <button type="button" class="key" data-v="rows" aria-label="Lines between rows" title="Lines between the rows"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18" stroke-width="1.5"/></svg></button>
-            <button type="button" class="key" data-v="grid" aria-label="Full grid" title="Full grid: a line round every cell"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1" stroke-width="1.5"/><path d="M3 9.5h18M3 14.75h18M9.5 4v16M15 4v16" stroke-width="1.5"/></svg></button>
-            <button type="button" class="key" data-v="none" aria-label="No lines" title="No lines inside the table"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h4M12 8h7M5 12h4M12 12h7M5 16h4M12 16h7"/></svg></button>
+          <div class="keys" id="legRow1" role="group" aria-label="Adds up and lines">
+            <span class="sub" id="picScope" role="group" aria-label="Totals of"><button type="button" class="key" data-v="page" data-scope="page" aria-pressed="true" aria-label="Page" title="This page's take-offs">Page</button>
+          <button type="button" class="key" data-v="doc" data-scope="doc" aria-pressed="false" aria-label="All" title="The take-offs of every page">All</button></span>
+            <button type="button" class="key opens" id="legLines" aria-haspopup="true" aria-expanded="false" aria-label="Lines" title="Lines · Between rows"></button>
             <button type="button" class="key" id="legFrame" aria-pressed="true" aria-label="Frame" title="Frame: a line round the table"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1"/></svg></button>
           </div>
-          <div class="keys" id="legWeight" role="group" aria-label="Line weight">
-            <button type="button" class="key" data-v="thin" aria-label="Thin lines" title="Thin lines"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16" stroke-width="1"/></svg></button>
-            <button type="button" class="key" data-v="medium" aria-label="Medium lines" title="Medium lines"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16" stroke-width="2"/></svg></button>
-            <button type="button" class="key" data-v="thick" aria-label="Thick lines" title="Thick lines"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16" stroke-width="4"/></svg></button>
+          <div class="keys" id="legRow2" role="group" aria-label="Weight, size and words">
+            <button type="button" class="key opens" id="legWeight" aria-haspopup="true" aria-expanded="false" aria-label="Line weight" title="Line weight · Medium"></button>
             <button type="button" class="key" id="legBold" aria-pressed="false" aria-label="Bold headings" title="Bold headings"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5h6a3.5 3.5 0 0 1 0 7H7zM7 11.5h7a3.75 3.75 0 0 1 0 7.5H7z" stroke-width="3"/></svg></button>
+            <button type="button" class="key opens" id="legSize" aria-haspopup="true" aria-expanded="false" aria-label="Size" title="Size"></button>
+            <button type="button" class="key opens" id="legInk" aria-haspopup="true" aria-expanded="false" aria-label="Words colour" title="Words colour · Black"></button>
           </div>
           <div class="row" id="legFontRow">
             <select id="legFont" class="menu-f" aria-label="Typeface" title="Typeface · the table's own"></select>
-            <button type="button" class="key opens" id="legInk" aria-haspopup="true" aria-expanded="false" aria-label="Words colour" title="Words colour · Black"></button>
+            <button type="button" class="key opens" id="legBg" aria-haspopup="true" aria-expanded="false" aria-label="Background" title="Background · White"></button>
           </div>
-          <div class="keys" id="legSize" role="group" aria-label="Size" title="The size of the table's words on paper; a corner dragged sets any size"></div>
           <div class="keys" id="legFills" role="group" aria-label="Fills">
             <button type="button" class="key opens" id="legHead" aria-haspopup="true" aria-expanded="false" aria-label="Heading fill" title="Heading fill · None"></button>
             <button type="button" class="key" id="legBand" aria-pressed="false" aria-label="Rows tinted in turn" title="Rows tinted in turn"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1" stroke-width="1.5"/><path d="M3 9.5h18v5.25H3z" fill="currentColor" fill-opacity=".3" stroke="none"/></svg></button>
             <button type="button" class="key" id="legSwatch" aria-pressed="true" aria-label="Swatches" title="Swatches: each group's colour before its name"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="8.5" width="7" height="7" rx="1" fill="currentColor" fill-opacity=".3"/><path d="M14 12h7"/></svg></button>
-            <button type="button" class="key opens" id="legBg" aria-haspopup="true" aria-expanded="false" aria-label="Background" title="Background · White"></button>
+            <button type="button" class="cmd" id="legFitCols" aria-label="Fit columns to words" title="Fit columns to words: the columns as wide as their words again"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v14M20 5v14M12 5v14"/><path d="M7 12h3M8.5 10.5 10 12l-1.5 1.5M17 12h-3M15.5 10.5 14 12l1.5 1.5" stroke-width="1.5"/></svg></button>
           </div>
-          <button type="button" class="wcmd" id="legFitCols" hidden title="The columns as wide as their words again">Fit columns to words</button>
         </div>
         <div class="blk" id="stampFields" hidden>
           <label class="fld" for="stText"><span class="fn">Text</span><input id="stText" type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
@@ -1300,14 +1300,15 @@ body.has-pages #stripGrip { display: block; }
     return c;
   }
   // Forms: freehand, two shapes dragged from corner to corner, then the slot's: an arrow and a straight line (dragged
-  // from end to end), a curve and a polyline (clicked out point by point), a rounded rectangle and a pill. A form other
+  // from end to end), a curve and a polyline (clicked out point by point: their points little white squares, as they
+  // are while one is clicked out), a rounded rectangle and a pill. A form other
   // than freehand and the straight line is the stroke's shape (s.shape), as the Shape tool drew it.
   var FORMS = {
     free:    { name: "Freehand", title: "Freehand · Shift for a straight line", svg: '<path d="M5 16C8 7 12 6 15 11S22 18 27 8"/>' },
     rect:    { name: "Rectangle", title: "Rectangle · Shift keeps it square", svg: '<rect x="5" y="5" width="22" height="14"/>', closed: true },
     ellipse: { name: "Circle", title: "Circle · Shift keeps it round", svg: '<circle cx="16" cy="12" r="8"/>', closed: true },
-    curve:   { name: "Curve", title: "Curve · click points, double-click or Enter ends", touch: "Curve · tap points, double-tap ends", svg: '<path d="M5 17C9 7 12 9 16 12S23 17 27 7"/><circle cx="5" cy="17" r="1.6" fill="currentColor"/><circle cx="16" cy="12" r="1.6" fill="currentColor"/><circle cx="27" cy="7" r="1.6" fill="currentColor"/>' },
-    poly:    { name: "Polyline", title: "Polyline · click points, double-click or Enter ends", touch: "Polyline · tap points, double-tap ends", svg: '<path d="M5 17 16 6 27 16"/><circle cx="5" cy="17" r="1.6" fill="currentColor"/><circle cx="16" cy="6" r="1.6" fill="currentColor"/><circle cx="27" cy="16" r="1.6" fill="currentColor"/>' },
+    curve:   { name: "Curve", title: "Curve · click points, double-click or Enter ends", touch: "Curve · tap points, double-tap ends", svg: '<path d="M5 17C9 7 12 9 16 12S23 17 27 7"/><rect x="3" y="15" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/><rect x="14" y="10" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/><rect x="25" y="5" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/>' },
+    poly:    { name: "Polyline", title: "Polyline · click points, double-click or Enter ends", touch: "Polyline · tap points, double-tap ends", svg: '<path d="M5 17 16 6 27 16"/><rect x="3" y="15" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/><rect x="14" y="4" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/><rect x="25" y="14" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/>' },
     round:   { name: "Rounded rectangle", title: "Rounded rectangle · Shift keeps it square", svg: '<rect x="5" y="5" width="22" height="14" rx="4"/>', closed: true },
     pill:    { name: "Pill", title: "Pill", svg: '<rect x="5" y="5" width="22" height="14" rx="7"/>', closed: true }
   };
@@ -3509,7 +3510,9 @@ body.has-pages #stripGrip { display: block; }
       return { k: c.k, head: head };
     });
     if (!cols.length) cols = [{ k: "name", head: "Name" }];
-    return { head: "TAKE-OFFS · " + (all ? "ALL PAGES" : "PAGE " + (q.page || no)), rows: rows, cols: cols, heads: cols.some(function (c) { return tcolOwn(c.k); }),
+    // its heading: the name typed over it (q.title), or else what it adds up (TAKE-OFFS · PAGE 3, or ALL PAGES)
+    var auto = "TAKE-OFFS · " + (all ? "ALL PAGES" : "PAGE " + (q.page || no));
+    return { head: q.title || auto, auto: auto, rows: rows, cols: cols, heads: cols.some(function (c) { return tcolOwn(c.k); }),
              look: legendLook(q), colw: q.colw || {} };
   }
   // A table's look, its own (q.look), each part as it began if not set: its lines (between the rows, a full grid or
@@ -3637,12 +3640,13 @@ body.has-pages #stripGrip { display: block; }
     c.restore();
   }
   // The cell of a table under p (on the page): its row (a group's) and column, and its box in the table's own frame;
-  // or null. Only a group's name and its own columns are typed in; the figures are worked out.
+  // or null. Only the heading (the table's name), a group's name and its own columns are typed in; the figures are
+  // worked out.
   function legendCell(q, p) {
     if (!q || q.kind !== "legend") return null;
-    var D = legendData(q); if (!D.rows.length) return null;
-    var L = legendLayout(ctx, D), Fr = legendFrame(q, L, D), fs = Fr.fs, l = toPicLocal(q, p);
+    var D = legendData(q), L = legendLayout(ctx, D), Fr = legendFrame(q, L, D), fs = Fr.fs, l = toPicLocal(q, p);
     var lx = l.x - (q.x + q.w / 2), ly = l.y - (q.y + q.h / 2), i = Math.floor((ly - Fr.rows) / (LEG.row * fs));
+    if (ly >= Fr.y0 && ly < Fr.ry - 0.2 * fs && lx >= Fr.x0 && lx <= -Fr.x0) return legendCellAt(q, -1, 0);
     if (i < 0 || i >= D.rows.length) return null;
     for (var j = 0; j < L.cols.length; j++) {
       var col = L.cols[j], cx = Fr.X + col.x * fs, end = cx + col.w * fs + (j < L.cols.length - 1 ? LEG.col * fs : LEG.pad * fs);
@@ -3652,6 +3656,12 @@ body.has-pages #stripGrip { display: block; }
   }
   // ---------- a table's look, set in the Move panel; its columns' widths dragged on it ----------
   var LEG_MM = [2.5, 3.5, 5, 7], LEG_SIZES = ["Small", "Medium", "Large", "Extra large"];
+  var LEG_LINES = {
+    rows: { name: "Between rows", title: "Lines between the rows", svg: '<path d="M3 7h18M3 12h18M3 17h18" stroke-width="1.5"/>' },
+    grid: { name: "Full grid", title: "Full grid: a line round every cell", svg: '<rect x="3" y="4" width="18" height="16" rx="1" stroke-width="1.5"/><path d="M3 9.5h18M3 14.75h18M9.5 4v16M15 4v16" stroke-width="1.5"/>' },
+    none: { name: "No lines", title: "No lines inside the table", svg: '<path d="M5 8h4M12 8h7M5 12h4M12 12h7M5 16h4M12 16h7"/>' }
+  };
+  var LEG_WEIGHT = { thin: { name: "Thin", w: 1 }, medium: { name: "Medium", w: 2 }, thick: { name: "Thick", w: 4 } };
   // a change to the look, one step to undo; the box grows or shrinks with what it holds, so the words keep their size
   function setLegLook(q, patch) {
     var D0 = legendData(q), L0 = legendLayout(ctx, D0);
@@ -3675,29 +3685,29 @@ body.has-pages #stripGrip { display: block; }
   function inkItem(c) { var d = colorDef(c, "black"); return { name: kitColourName(c), svg: kitSvg('<path d="M7.5 17 12 5l4.5 12M9.1 13h5.8"/><path d="M5 20.5h14" stroke="' + d.fill + '" stroke-width="3"/>') }; }
   function syncLegLook(q) {
     var l = legendLook(q), mm = legFs(q) * paperMmPerPx();
-    kitLight($("legLines"), l.lines); $("legFrame").setAttribute("aria-pressed", String(l.frame));
-    kitLight($("legWeight"), l.weight); $("legBold").setAttribute("aria-pressed", String(l.bold));
+    $("legFrame").setAttribute("aria-pressed", String(l.frame)); $("legBold").setAttribute("aria-pressed", String(l.bold));
+    kitMenuKey($("legLines"), { value: l.lines, title: "Lines · " + LEG_LINES[l.lines].name, options: LOOK_LINES, flyLabel: "Lines",
+      item: function (v) { return { name: LEG_LINES[v].name, title: LEG_LINES[v].title, svg: kitSvg(LEG_LINES[v].svg) }; },
+      ids: { rows: "legLinesRows", grid: "legLinesGrid", none: "legLinesNone" }, pick: function (v) { setLegLook(q, { lines: v }); } });
+    kitMenuKey($("legWeight"), { value: l.weight, title: "Line weight · " + LEG_WEIGHT[l.weight].name, options: ["thin", "medium", "thick"], flyLabel: "Line weight",
+      item: function (v) { return { name: LEG_WEIGHT[v].name, svg: kitSvg('<path d="M4 12h16" stroke-width="' + LEG_WEIGHT[v].w + '"/>') }; },
+      ids: { thin: "legThin", medium: "legMedium", thick: "legThick" }, pick: function (v) { setLegLook(q, { weight: v }); } });
     if (document.activeElement !== $("legFont")) $("legFont").value = l.font;
     $("legFont").style.fontFamily = FONTS[l.font || state.font].family;
     var ink = l.ink || "black";
     kitMenuKey($("legInk"), { value: ink, title: "Words colour · " + kitColourName(ink), kind: "colour", own: true, options: Object.keys(COLORS), item: inkItem, flyLabel: "Words colour",
       pick: function (c) { setLegLook(q, { ink: c === "black" ? "" : c }); } });
-    kitRow($("legSize"), { sig: "legsize", kind: "key", fixed: [0, 1, 2, 3], value: LEG_MM.map(function (v, k) { return Math.abs(mm - v) / v < 0.03 ? k : -1; }).filter(function (k) { return k >= 0; })[0],
-      item: function (k) { return { name: LEG_SIZES[k], title: "Size · " + LEG_SIZES[k] + " · " + LEG_MM[k] + " mm words on paper", svg: kitSizeSvg(SIZE_PX[k]) }; },
-      pick: function (k) { setLegSize(q, +k); } });
+    var sk = LEG_MM.map(function (v, k) { return Math.abs(mm - v) / v < 0.03 ? k : -1; }).filter(function (k) { return k >= 0; })[0];
+    var sizeItem = function (k) { return k == null || k < 0 ? { name: "Own size", svg: kitSizeSvg(SIZE_PX[1]) } : { name: LEG_SIZES[k], title: "Size · " + LEG_SIZES[k] + " · " + LEG_MM[k] + " mm words on paper", svg: kitSizeSvg(SIZE_PX[k]) }; };
+    kitMenuKey($("legSize"), { value: sk == null ? -1 : sk, title: "Size · " + (sk == null ? "between the presets (a corner dragged)" : LEG_SIZES[sk] + " · " + LEG_MM[sk] + " mm words on paper"), options: [0, 1, 2, 3], flyLabel: "Size",
+      item: sizeItem, ids: { 0: "legSize0", 1: "legSize1", 2: "legSize2", 3: "legSize3" }, pick: function (k) { setLegSize(q, +k); } });
     kitMenuKey($("legHead"), { value: l.head, title: "Heading fill · " + bgItem(l.head).name, kind: "colour", own: true, options: [""].concat(Object.keys(COLORS)), item: bgItem, flyLabel: "Heading fill",
       pick: function (c) { setLegLook(q, { head: c }); } });
     $("legBand").setAttribute("aria-pressed", String(l.band)); $("legSwatch").setAttribute("aria-pressed", String(l.swatch));
     kitMenuKey($("legBg"), { value: l.bg, title: "Background · " + bgItem(l.bg).name, kind: "colour", own: true, options: [""].concat(Object.keys(COLORS)), item: bgItem, flyLabel: "Background",
       pick: function (c) { setLegLook(q, { bg: c }); } });
-    $("legFitCols").hidden = !(q.colw && Object.keys(q.colw).length);
+    $("legFitCols").disabled = !(q.colw && Object.keys(q.colw).length);
   }
-  Array.prototype.forEach.call($("legLines").querySelectorAll("[data-v]"), function (b) {
-    b.addEventListener("click", function () { var q = selectedPic(); if (q && q.kind === "legend") setLegLook(q, { lines: b.getAttribute("data-v") }); });
-  });
-  Array.prototype.forEach.call($("legWeight").querySelectorAll("[data-v]"), function (b) {
-    b.addEventListener("click", function () { var q = selectedPic(); if (q && q.kind === "legend") setLegLook(q, { weight: b.getAttribute("data-v") }); });
-  });
   [["legFrame", "frame"], ["legBold", "bold"], ["legBand", "band"], ["legSwatch", "swatch"]].forEach(function (a) {
     $(a[0]).addEventListener("click", function () { var q = selectedPic(); if (q && q.kind === "legend") { var o = {}; o[a[1]] = !legendLook(q)[a[1]]; setLegLook(q, o); } });
   });
@@ -3729,9 +3739,12 @@ body.has-pages #stripGrip { display: block; }
   }
   // the cell to type in under p, in the table on top there (none under another picture)
   function cellUnder(p) { var q = picAt(p); return q && q.kind === "legend" ? legendCell(q, p) : null; }
-  // the cell of row i and column j, if it is one to type in (a group's name or one of its own columns)
+  // the cell of row i and column j, if it is one to type in (a group's name or one of its own columns); row -1 is
+  // the heading, across the table
   function legendCellAt(q, i, j) {
     var D = legendData(q), L = legendLayout(ctx, D), Fr = legendFrame(q, L, D), fs = Fr.fs, col = L.cols[j], r = D.rows[i];
+    if (i === -1) return j ? null : { q: q, g: null, k: "title", row: -1, col: 0, rows: D.rows.length, cols: L.cols.length,
+                                      box: { x: Fr.X, y: Fr.top, w: q.w - 2 * LEG.pad * fs, h: LEG.head * fs }, fs: fs };
     if (!col || !r || !r.g || (col.k !== "name" && !tcolOwn(col.k))) return null;
     var cx = Fr.X + col.x * fs, nx = col.k === "name" ? cx + L.chip * fs : cx;
     return { q: q, g: r.g, k: col.k, row: i, col: j, rows: D.rows.length, cols: L.cols.length,
@@ -3742,9 +3755,11 @@ body.has-pages #stripGrip { display: block; }
   // elsewhere keeps it. What a group's name cell says renames the group (never to nothing); its own columns' words
   // are kept with the group, as settings, so every table and the totals copied show them.
   var cellEd = null;
-  // the words of a cell, put in the group as they are typed (live), or as kept
+  // the words of a cell, put in the group as they are typed (live), or as kept; the heading's in the table (none, or
+  // what it says of itself: the heading it had, which follows its page)
   function setCell(e, v) {
     var g = e.g;
+    if (e.k === "title") { if (v && v !== legendData(e.q).auto) e.q.title = v; else delete e.q.title; return; }
     if (e.k === "name") { g.name = v; return; }
     g.vals = g.vals || {};
     if (v) g.vals[e.k] = v; else delete g.vals[e.k];
@@ -3763,17 +3778,18 @@ body.has-pages #stripGrip { display: block; }
     inp.style.left = (r.left + view.ox + gx * view.s - w / 2) + "px"; inp.style.top = (r.top + view.oy + gy * view.s - h / 2) + "px";
     inp.style.width = w + "px"; inp.style.height = h + "px";
     inp.style.transform = a ? "rotate(" + a + "rad)" : "";
-    inp.style.font = fontStr(e.fs * view.s);
+    inp.style.font = legendFont(legendLook(q), e.fs * view.s, e.k === "title");
     inp.hidden = false;
   }
   function openCell(e) {
     if (cellEd) closeCell(true);
     if (!e) return;
-    e.orig = e.k === "name" ? e.g.name || "" : e.g.vals && e.g.vals[e.k] || "";
+    e.orig = e.k === "title" ? e.q.title || "" : e.k === "name" ? e.g.name || "" : e.g.vals && e.g.vals[e.k] || "";
     cellEd = e;
     var inp = $("cellEdit");
-    inp.value = e.orig;
-    inp.maxLength = e.k === "name" ? 60 : 120;
+    inp.value = e.k === "title" ? legendData(e.q).head : e.orig;
+    inp.maxLength = e.k === "name" || e.k === "title" ? 60 : 120;
+    inp.setAttribute("aria-label", e.k === "title" ? "Table's name" : "Table cell");
     placeCell();
     inp.focus({ preventScroll: true }); inp.select();
   }
@@ -3784,6 +3800,13 @@ body.has-pages #stripGrip { display: block; }
     var v = inp.value.trim();
     // Esc, or a name typed away to nothing: as it was
     if (!keep || (e.k === "name" && !v)) { setCell(e, e.orig); render(); return; }
+    // the table's name, one step to take back (typed away to nothing: its heading as it began)
+    if (e.k === "title") {
+      setCell(e, e.orig); var was = e.q.title || "";
+      setCell(e, v.slice(0, 60));
+      if ((e.q.title || "") !== was) { var now = e.q.title; setCell(e, e.orig); snapshot(); if (now) e.q.title = now; else delete e.q.title; }
+      sync(); render(); return;
+    }
     setCell(e, e.k === "name" ? v.slice(0, 60) : v.slice(0, 120));
     Object.keys(picThumb).forEach(function (id) { if (state.pics.some(function (x) { return x.id === id && x.kind === "legend"; })) delete picThumb[id]; });
     saveSettings(); sync(); render();
@@ -3793,10 +3816,11 @@ body.has-pages #stripGrip { display: block; }
     var e = cellEd; if (!e) return;
     var q = e.q, i = e.row, j = e.col;
     closeCell(true);
+    if (i === -1 && di > 0) { i = 0; j = -1; di = 0; dj = 1; }       // from the heading on to the first cell to type in
     for (var n = 0; n < 200; n++) {
       if (dj) { j += dj; if (j >= e.cols) { j = 0; i++; } else if (j < 0) { j = e.cols - 1; i--; } }
-      else i += di;
-      if (i < 0 || i >= e.rows) return;
+      else { i += di; if (i === -1) j = 0; }
+      if (i < -1 || i >= e.rows) return;
       var c = legendCellAt(q, i, j);
       if (c) { openCell(c); return; }
       if (di) return;
@@ -3835,7 +3859,9 @@ body.has-pages #stripGrip { display: block; }
     comment:  { text: "FOR COMMENT", color: "blue", name: "For comment" },
     draft:    { text: "DRAFT", color: "black", name: "Draft" },
     void:     { text: "VOID", color: "red", name: "Void" },
-    prelim:   { text: "PRELIMINARY", color: "magenta", name: "Preliminary" }
+    prelim:   { text: "PRELIMINARY", color: "magenta", name: "Preliminary" },
+    // the day it is placed as its words (written in then, so it keeps that day), with no second line
+    date:     { text: "", color: "blue", name: "Date", date: true }
   };
   // the colour rows of a stamp and of a picture's outline: two fixed colours and two slots (kept, as settings)
   var STAMP_FIXED = ["red", "green"], LINE_COL_FIXED = ["black", "white"];
@@ -3913,7 +3939,7 @@ body.has-pages #stripGrip { display: block; }
   // Place a stamp in the middle of the view, Move on and the stamp selected. Its second line is written in now and
   // kept, so a stamp keeps its day.
   function placeStamp(st, text, color) {
-    var at = Date.now(), q = madeBy({ id: picId(), kind: "stamp", st: st, text: text, sub: subLine(stampDay(at), state.office.initials), color: color, at: at });
+    var at = Date.now(), q = madeBy({ id: picId(), kind: "stamp", st: st, text: st === "date" ? stampDay(at) : text, sub: st === "date" ? "" : subLine(stampDay(at), state.office.initials), color: color, at: at });
     var b = stampBox(q), o = placePic(q, b.w, b.h);
     iniFresh = String(state.office.initials || "").trim() ? null : { id: o.id, top: history[history.length - 1] };
     status("Stamp placed, and Move is on: drag it into place, or a corner to resize it. Its words, date and colour are in the panel.");
@@ -5102,31 +5128,80 @@ body.has-pages #stripGrip { display: block; }
     // has to fit the screen: the line no more than a little under half the room, the head no longer than the room.
     var ends = !FORMS[f].closed && (HEADS.indexOf(look.end) > 0 || HEADS.indexOf(look.start) > 0), room = Math.min(h - 10, 0.76 * h - 6);
     if (ends) t = Math.max(1, Math.min(t, room / 2.4));
-    var k = t / lw, m = 6 + t / 2, s = { color: look.color, width: look.width, hi: !!look.hi, tip: look.tip };
-    if (ends) s.headMax = room / k;
-    var P = function (x, y) { return [x / k, y / k]; };
-    if (look.dash) s.dash = look.dash;
-    if (f === "rect" || f === "round" || f === "pill" || f === "ellipse") {
-      var bh = Math.max(4, h - 8 - t), bw = f === "ellipse" ? bh : Math.min(w - 2 * m, bh * 3.5);
-      s.shape = f; s.points = [P(w / 2 - bw / 2, h / 2 - bh / 2), P(w / 2 + bw / 2, h / 2 + bh / 2)];
-    } else if (f === "free" && look.ortho) {
-      // Ortho: a freehand line is straight, here level
-      s.points = [P(14, h / 2), P(w - 14, h / 2)];
-      s.straight = true;
-    } else if (f === "curve" || f === "poly") {
-      s.shape = f; s.points = ends ? [P(14, h * 0.62), P(w * 0.36, m), P(w * 0.64, h - m), P(w - 14, h * 0.38)] : [P(14, h - m), P(w * 0.36, m), P(w * 0.64, h - m), P(w - 14, m)];
-    } else {
-      // freehand: the S the boards draw, as a run of points
-      s.points = [];
-      for (var i = 0; i <= 24; i++) {
-        var u = i / 24, v = 1 - u, x = v * v * v * 14 + 3 * v * v * u * (w * 0.32) + 3 * v * u * u * (w * 0.62) + u * u * u * (w - 14);
-        var y = v * v * v * (h * 0.62) + 3 * v * v * u * (h * 0.22) + 3 * v * u * u * (h * 0.82) + u * u * u * (h * 0.38);
-        s.points.push(P(x, clamp(y, m - 2, h - m + 2)));
+    // the line laid out on the screen t px wide, in units of k screen px
+    var lay = function (t) {
+      var k = t / lw, m = 6 + t / 2, s = { color: look.color, width: look.width, hi: !!look.hi, tip: look.tip };
+      if (ends) s.headMax = room / k;
+      var P = function (x, y) { return [x / k, y / k]; };
+      if (look.dash) s.dash = look.dash;
+      if (f === "rect" || f === "round" || f === "pill" || f === "ellipse") {
+        var bh = Math.max(4, h - 8 - t), bw = f === "ellipse" ? bh : Math.min(w - 2 * m, bh * 3.5);
+        s.shape = f; s.points = [P(w / 2 - bw / 2, h / 2 - bh / 2), P(w / 2 + bw / 2, h / 2 + bh / 2)];
+      } else if (f === "free" && look.ortho) {
+        // Ortho: a freehand line is straight, here level
+        s.points = [P(14, h / 2), P(w - 14, h / 2)];
+        s.straight = true;
+      } else if (f === "curve" || f === "poly") {
+        s.shape = f; s.points = ends ? [P(14, h * 0.62), P(w * 0.36, m), P(w * 0.64, h - m), P(w - 14, h * 0.38)] : [P(14, h - m), P(w * 0.36, m), P(w * 0.64, h - m), P(w - 14, m)];
+      } else {
+        // freehand: the S the boards draw, as a run of points
+        s.points = [];
+        for (var i = 0; i <= 24; i++) {
+          var u = i / 24, v = 1 - u, x = v * v * v * 14 + 3 * v * v * u * (w * 0.32) + 3 * v * u * u * (w * 0.62) + u * u * u * (w - 14);
+          var y = v * v * v * (h * 0.62) + 3 * v * v * u * (h * 0.22) + 3 * v * u * u * (h * 0.82) + u * u * u * (h * 0.38);
+          s.points.push(P(x, clamp(y, m - 2, h - m + 2)));
+        }
       }
+      if (!FORMS[f].closed) { if (look.end) s.end = look.end; if (look.start) s.start = look.start; }
+      return { s: s, k: k };
+    };
+    // All of it on the screen. A line whose drawing reaches out past it (a wide highlighter's cloud, its scallops as
+    // big as it is wide, a break line's zigzag) is shown thinner, till its scallops or zigzag fit; what still does not
+    // fit is drawn smaller, in the middle.
+    // (a curve's or a polyline's points, their squares, as part of it)
+    var box = function (L) {
+      var b = kitBounds(L.s, L.k, w, h);
+      if (b && byPoints(L.s)) L.s.points.forEach(function (q) {
+        b = [Math.min(b[0], q[0] * L.k - 4), Math.min(b[1], q[1] * L.k - 4), Math.max(b[2], q[0] * L.k + 4), Math.max(b[3], q[1] * L.k + 4)];
+      });
+      return b;
+    };
+    var L = lay(t), bx = box(L);
+    for (var n = 0; n < 6 && bx && t > 1 && !kitInside(bx, w, h); n++) {
+      t = Math.max(1, t / clamp(1.05 * Math.max((bx[2] - bx[0]) / w, (bx[3] - bx[1]) / h), 1.25, 3));
+      L = lay(t); bx = box(L);
     }
-    if (!FORMS[f].closed) { if (look.end) s.end = look.end; if (look.start) s.start = look.start; }
-    c.scale(k, k);
+    var s = L.s, k = L.k, fit = { f: 1, x: 0, y: 0 };
+    if (bx && !kitInside(bx, w, h)) {
+      fit.f = Math.min(1, (w - 8) / (bx[2] - bx[0]), (h - 6) / (bx[3] - bx[1]));
+      fit.x = w / 2 - fit.f * (bx[0] + bx[2]) / 2; fit.y = h / 2 - fit.f * (bx[1] + bx[3]) / 2;
+    }
+    c.translate(fit.x, fit.y); c.scale(k * fit.f, k * fit.f);
     drawLine(c, s);
+    // a curve's or a polyline's points: little white squares, as they are while one is clicked out
+    if (byPoints(s)) {
+      var hs = 3 / (k * fit.f);
+      c.lineWidth = 1.25 / (k * fit.f); c.fillStyle = "#ffffff"; c.strokeStyle = "#1f1f1f";
+      s.points.forEach(function (q) { c.fillRect(q[0] - hs, q[1] - hs, hs * 2, hs * 2); c.strokeRect(q[0] - hs, q[1] - hs, hs * 2, hs * 2); });
+    }
+  }
+  function kitInside(b, w, h) { return b[0] >= 1 && b[1] >= 1 && b[2] <= w - 1 && b[3] <= h - 1; }
+  // The box (screen px: left, top, right, bottom) the drawing of line s, in units of k screen px, covers on a screen w
+  // by h, or null for none: drawn once off the screen, with room round it.
+  var kitFitCv = null;
+  function kitBounds(s, k, w, h) {
+    var m = 1, W = Math.ceil(w * 3 * m), H = Math.ceil(h * 5 * m);
+    kitFitCv = kitFitCv || document.createElement("canvas");
+    if (kitFitCv.width !== W || kitFitCv.height !== H) { kitFitCv.width = W; kitFitCv.height = H; }
+    var c = kitFitCv.getContext("2d", { willReadFrequently: true });
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
+    c.setTransform(m * k, 0, 0, m * k, w * m, h * 2 * m);
+    try { drawLine(c, s); } catch (e) { return null; }
+    var d = c.getImageData(0, 0, W, H).data, x0 = W, y0 = H, x1 = -1, y1 = -1, x, y;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 2) {
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    return x1 < 0 ? null : [x0 / m - w, y0 / m - 2 * h, (x1 + 1) / m - w, (y1 + 1) / m - 2 * h];
   }
   function kitLongPress(el, fn) {
     var timer = null, at = null;
@@ -6068,7 +6143,7 @@ body.has-pages #stripGrip { display: block; }
   // ---------- Measure's panel ----------
   // A panel of the panel kit (spec 4.3): the title bar (Cut-out for Area, More), the modes, the scale, then Dimension's
   // colour (two fixed and two slots) or the take-off groups of the mode (Add group in their head), and the Totals card
-  // (Place table and Copy totals in its head, This page / All pages); under More the group picked (its name, colour, depth or height, or a count's marker), the screen with the
+  // (one row: This page, All pages, Place table, Copy totals); under More the group picked (its name, colour, depth or height, or a count's marker), the screen with the
   // label size presets, the labels, the unit, where the paper size comes from (and an image's resolution), and the
   // lettering, moved in from the Notes panel while Measure is on. The totals are worked out only while the list shows.
   var DIM_FIXED = ["black", "red"], TAKE_FIXED = ["red", "blue"];
@@ -10912,7 +10987,7 @@ body.has-pages #stripGrip { display: block; }
   $("picDown").addEventListener("click", function () { stepPic(-1); });
   // what the Pictures list calls each one
   function picName(q) {
-    return q.kind === "legend" ? "Totals" : q.kind === "stamp" ? "Stamp: " + stampWords(q) : q.kind === "title" ? "Title block" : "Picture " + (q.n || state.pics.indexOf(q) + 1);
+    return q.kind === "legend" ? "Totals" + (q.title ? ": " + q.title : "") : q.kind === "stamp" ? "Stamp: " + stampWords(q) : q.kind === "title" ? "Title block" : "Picture " + (q.n || state.pics.indexOf(q) + 1);
   }
 
   // ---------- the Library: stamps and the title block, in the Move panel ----------
@@ -10960,13 +11035,13 @@ body.has-pages #stripGrip { display: block; }
   function syncLib() {
     var grid = $("libGrid"), kp = parseFloat(getComputedStyle(grid).getPropertyValue("--key")) || 36;
     tileSize = [Math.max(40, Math.floor(((grid.clientWidth || 156) - 4) / 2) - 8), kp - 8];
-    var bold = loadBold(), key = FONTS[state.font].family + (bold.done ? " 1 " : " 0 ") + JSON.stringify(state.ownStamps) + " " + (libEditing ? libEditing.i : "") + " " + (window.devicePixelRatio || 1) + " " + tileSize.join();
+    var bold = loadBold(), key = FONTS[state.font].family + (bold.done ? " 1 " : " 0 ") + stampDay(Date.now()) + JSON.stringify(state.ownStamps) + " " + (libEditing ? libEditing.i : "") + " " + (window.devicePixelRatio || 1) + " " + tileSize.join();
     if (key === libKey) return;
     libKey = key;
     grid.innerHTML = "";
     Object.keys(STAMPS).forEach(function (k) {
-      var s = STAMPS[k];
-      grid.appendChild(libTile(stampTile(s.text, s.color), s.name, function () { placeStamp(k, s.text, s.color); }));
+      var s = STAMPS[k], words = s.date ? stampDay(Date.now()) : s.text;
+      grid.appendChild(libTile(stampTile(words, s.color), s.date ? "Date: today's, as its words" : s.name, function () { placeStamp(k, words, s.color); }));
     });
     state.ownStamps.forEach(function (o, i) {
       if (libEditing && libEditing.i === i) { grid.appendChild(libEditor()); return; }
@@ -12328,6 +12403,7 @@ body.has-pages #stripGrip { display: block; }
     if (q.kind === "legend") {
       if (q.look) o.look = q.look;
       if (q.colw) o.colw = q.colw;
+      if (q.title) o.title = q.title;
       o.scope = q.scope === "doc" ? "doc" : "page";
       var no = q.page != null ? q.page : fix.page;
       if (o.scope === "page" && no != null) o.page = no;
@@ -12550,6 +12626,7 @@ body.has-pages #stripGrip { display: block; }
             Object.keys(cw).forEach(function (k) { if (k !== "name" && k !== "total" && k !== "der" && !tcolOwn(k)) bad(); co[k] = num(cw[k], 1.5, 60); });
             if (Object.keys(co).length) o.colw = co;
           }
+          if (has(q, "title")) { var tt = str(q.title, 60).trim(); if (tt) o.title = tt; }
           // the page number a table of its page read in the set the file's pages came from
           if (has(q, "page")) { if (o.scope !== "page") bad(); o.page = int(q.page, 1, 1e6); }
         }
@@ -12765,7 +12842,7 @@ body.has-pages #stripGrip { display: block; }
     pg.pics = mp.pics.map(function (q) {
       var id = picId(), o = { id: id, x: q.x * s, y: q.y * s, w: q.w * s, h: q.h * s };
       // one drawn by code takes what it says (read as kindData wrote it); a picture its pixels
-      if (q.kind) ["kind", "scope", "page", "st", "text", "sub", "color", "f", "sheet", "set", "look", "colw"].forEach(function (k) { if (q[k] !== undefined) o[k] = q[k]; });
+      if (q.kind) ["kind", "scope", "page", "st", "text", "sub", "color", "f", "sheet", "set", "look", "colw", "title"].forEach(function (k) { if (q[k] !== undefined) o[k] = q[k]; });
       else picStore[id] = m.imgs[q.img];
       if (q.n != null) o.n = q.n; if (q.rot != null) o.rot = q.rot; if (q.line) o.line = q.line;
       if (q.crop && !q.kind) o.crop = q.crop.slice();
