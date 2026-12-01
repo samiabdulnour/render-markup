@@ -7088,7 +7088,7 @@ body.has-pages #stripGrip { display: block; }
     if (isSizeKey(e)) {
       // Ctrl + left button: a drag resizes the line (with Measure on, the dimension text; for a finger on Notes,
       // the note); a click does nothing
-      drag = { part: "sizewait", sx: e.clientX, sy: e.clientY, last: [p.x, p.y], sizing: true, typing: wasTyping,
+      drag = { part: "sizewait", sx: e.clientX, sy: e.clientY, last: [p.x, p.y], sizing: true, typing: wasTyping, alt: e.altKey,
                tool: state.tool === "measure" ? "dim" : drawNow ? "pen" : "note" };
       canvas.setPointerCapture(e.pointerId);
       holdPointer(e);
@@ -7770,7 +7770,7 @@ body.has-pages #stripGrip { display: block; }
           : tq && takeCorner(tq, p, false) ? "crosshair" : legendColEdge(picAt(p), p) ? "col-resize" : cellUnder(p) ? "text" : picAt(p) || takeAt(p, false) || takeAt(p, true) ? "move" : "default";
         return;
       }
-      canvas.style.cursor = spaceDown ? "grab" : h ? hitCursor(h) : state.tool === "text" && cellUnder(p) ? "text" : "crosshair";
+      canvas.style.cursor = spaceDown ? "grab" : h ? hitCursor(h) : state.tool === "text" && cellUnder(p) ? "text" : state.tool === "draw" && e.altKey ? DROPPER : "crosshair";
       return;
     }
     if (drag.part === "pan") {
@@ -8033,6 +8033,32 @@ body.has-pages #stripGrip { display: block; }
     drag.moved = true;
     render();
   });
+  // ---------- Alt + click with the Pen or the Highlighter: pick the colour clicked on, as Photoshop's eyedropper ----------
+  // The colour is read from the drawing as it shows. Close to one of the colours (as it is, or as a highlighter lays
+  // it on white) it is that colour; anything else is a colour of one's own, exactly as clicked. It goes into the ink's
+  // row: chosen if the row has it, or else put in its last slot. Holding Alt over the drawing shows the eyedropper.
+  var DROPPER = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M4 20l1-4 9-9 3 3-9 9z" fill="#ffffff" stroke="#111214" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.6 6.4l2.1-2.1a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8l-2.1 2.1z" fill="#111214" stroke="#111214" stroke-width="1.2" stroke-linejoin="round"/></svg>') + '") 4 20, crosshair';
+  function rgbOf(hex) { var v = parseInt(String(hex).slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; }
+  function pickColourAt(cx, cy) {
+    var r = canvas.getBoundingClientRect(), x = Math.floor((cx - r.left) * canvas.width / r.width), y = Math.floor((cy - r.top) * canvas.height / r.height);
+    if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) return;
+    render();
+    var d = ctx.getImageData(x, y, 1, 1).data, best = null, bd = 42;
+    Object.keys(COLORS).forEach(function (k) {
+      var f = rgbOf(COLORS[k].fill), soft = f.map(function (v) { return Math.round(255 + (v - 255) * HI_ALPHA); });
+      [f, soft].forEach(function (t) { var dist = Math.hypot(d[0] - t[0], d[1] - t[1], d[2] - t[2]); if (dist < bd) { bd = dist; best = k; } });
+    });
+    var c = best || "#" + [d[0], d[1], d[2]].map(function (v) { return ("0" + v.toString(16)).slice(-2); }).join("");
+    var pen = state.pen, fixed = INKS[pen.hi ? "hi" : "pen"].fixed;
+    if (fixed.indexOf(c) < 0 && pen.slots.indexOf(c) < 0) pen.slots[pen.slots.length - 1] = c;
+    if (isHex(c)) state.ownColor = c;
+    pen.color = c;
+    sync(); render(); saveSettings();
+    status("Colour picked: " + kitColourName(c) + ".");
+  }
+  function dropperOn(on) { if (state.tool === "draw" && canvas.matches(":hover") && !drag) canvas.style.cursor = on ? DROPPER : "crosshair"; }
+  window.addEventListener("keydown", function (e) { if (e.key === "Alt" && state.tool === "draw" && canvas.matches(":hover")) { e.preventDefault(); dropperOn(true); } });
+  window.addEventListener("keyup", function (e) { if (e.key === "Alt") dropperOn(false); });
   // ---------- Ctrl + drag: change the size of the tool on that button, as in Photoshop ----------
   // Holding Ctrl and dragging with a mouse button resizes what that button does instead of using it:
   // the left button's line, the wheel button's eraser and the right button's note.
@@ -8158,6 +8184,8 @@ body.has-pages #stripGrip { display: block; }
     if (d.part === "idle") return;
     if (d.sizing) freePointer();             // the cursor comes back where it was held
     if (d.part === "sizewait") {
+      // Alt + click without moving, with the Pen or the Highlighter: the colour clicked on becomes the ink's
+      if (d.tool === "pen" && d.alt && state.tool === "draw" && cancelled !== true) { pickColourAt(d.sx, d.sy); return; }
       // Ctrl + click without moving. The note button still does its job; the drawing button does nothing.
       if (d.tool === "note" && cancelled !== true) {
         var at = { x: d.last[0], y: d.last[1] }, on = hit(at);
@@ -11342,6 +11370,7 @@ body.has-pages #stripGrip { display: block; }
         [k("Shift") + " + click", "A curve's or a polyline's next point at 15° steps from the last"],
         [k("F8"), "Ortho: everything drawn keeps level, upright or at 45°, as with Shift held"],
         [k("Ctrl") + " + drag", "Change the size of what that button does"],
+        [k("Alt") + " + click", "With the Pen or the Highlighter: pick the colour clicked on"],
         [k("Space") + " + drag", "Move the image, when zoomed in"],
         [k("Ctrl/Cmd") + " + wheel, or pinch", "Zoom at the pointer"],
         ["Wheel", "Scroll, when zoomed in; on a PDF, the next or previous page"]
