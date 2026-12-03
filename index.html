@@ -321,6 +321,13 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 #editor { display: flex; flex-direction: column; gap: var(--gap); }
 #editor > *, #editor > #textType > * { flex: none; width: var(--grid); }
 #editor > #textType:not([hidden]) { display: flex; flex-direction: column; gap: var(--gap); }
+#txtLayoutBox:not([hidden]) { display: flex; flex-direction: column; gap: var(--gap); }
+#txtLayoutBox > * { flex: none; width: var(--grid); }
+#txtLayout { justify-content: flex-start; gap: 6px; padding: 0 8px 0 10px; }
+#txtLayout .sum { display: flex; align-items: center; gap: 4px; margin-left: auto; color: var(--muted); font-size: 13px; }
+#txtLayout .sum svg { width: 16px; height: 16px; }
+#txtLayout .chev { display: flex; }
+#txtLayout[aria-expanded="true"] { background: var(--chosen-tint); }
 #noteOri, #noteFill, #noteEnd, #noteLead { display: contents; }
 .panel .screen.two { height: calc(2 * var(--key) + var(--gap)); }
 .panel .empty { min-height: var(--plh); margin: 0; padding: 0 8px; font: inherit; color: var(--ink); }
@@ -421,8 +428,8 @@ input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px var(
 #rulerY { width: 20px; height: 100%; box-shadow: inset -1px 0 0 var(--divider); }
 #rulerCorner { width: 20px; height: 20px; z-index: 3; box-shadow: inset -1px -1px 0 var(--divider); font: 600 9px/20px var(--font-body); text-align: center; color: var(--ink); }
 body.rulers #zoom { top: 32px; }
-@media (min-width: 761px) { body.rulers #zoom { left: 32px; } }
-@media (max-width: 760px) { body.rulers #tools { top: 32px; left: 32px; } body.rulers #dock { left: 32px; } }
+body.rulers #tools { top: 32px; left: 32px; }
+@media (max-width: 760px) { body.rulers #dock { left: 32px; } }
 /* Ortho, Snap and Options: a card of their own, at the bottom of the stage */
 #dock { position: absolute; left: 12px; bottom: 12px; z-index: 4; display: flex; gap: 4px; background: var(--card); border: 1px solid var(--divider); border-radius: 12px; padding: 4px; }
 #dock button { height: 36px; min-width: 36px; padding: 0 9px; gap: 6px; justify-content: center; border-color: transparent; background: transparent; white-space: nowrap; }
@@ -723,7 +730,7 @@ body.has-pages #stripGrip { display: block; }
   main { grid-template-columns: 1fr; }
   body.has-pages main { grid-template-columns: var(--strip, 132px) 1fr; }
   aside, aside:has(> .panel:not([hidden])) {
-    position: absolute; top: 12px; right: 12px; z-index: 4; width: var(--panel-w); max-height: calc(100% - 24px);
+    position: absolute; top: 12px; left: 12px; z-index: 4; width: var(--panel-w); max-height: calc(100% - 24px);
     padding: 0; gap: 8px; background: transparent; box-shadow: none; pointer-events: none;
   }
   aside > .panel { padding: 0; gap: 8px; background: transparent; pointer-events: none; }
@@ -734,15 +741,29 @@ body.has-pages #stripGrip { display: block; }
   aside .pcard > .rule { display: none; }
   aside .pcard:not(:has(> :not([hidden]):not(.rule))) { display: none; }
   aside > :not(.panel) { pointer-events: auto; }
-  /* the tools, four to a row, over the settings at the top right; Ortho, Snap and Options the last card of the same
-     column, right under the settings open (the script puts the card there); the zoom at the top left */
-  #tools { left: auto; right: 12px; width: var(--panel-w); box-sizing: border-box; display: grid; grid-template-columns: repeat(4, 36px);
+  /* the tools, four to a row, over the settings at the top left; Ortho, Snap and Options the last card of the same
+     column, right under the settings open (the script puts the card there); the zoom at the top right. The column
+     is beside the page strip when there is one, and clear of the rulers when they are on. */
+  #tools { width: var(--panel-w); box-sizing: border-box; display: grid; grid-template-columns: repeat(4, 36px);
     justify-content: space-between; gap: 4px; padding: 11px; }
   aside, aside:has(> .panel:not([hidden])) { top: 120px; max-height: calc(100% - 132px); }
+  body.has-pages aside, body.has-pages aside:has(> .panel:not([hidden])) { left: calc(var(--strip, 132px) + 12px); }
+  body.rulers aside, body.rulers aside:has(> .panel:not([hidden])) { top: 140px; left: 32px; max-height: calc(100% - 152px); }
+  body.rulers.has-pages aside, body.rulers.has-pages aside:has(> .panel:not([hidden])) { left: calc(var(--strip, 132px) + 32px); }
   aside > #dock { position: static; flex: none; width: 100%; box-sizing: border-box; display: grid; grid-template-columns: repeat(3, 1fr); }
   #dock button { flex-direction: column; height: 50px; padding: 0; gap: 2px; min-width: 0; }
-  #zoom { right: auto; left: 12px; }
+  /* Panels on the right (Options): the column down the right of the stage instead, the zoom at the top left */
+  body.side-right #tools { left: auto; right: 12px; }
+  body.side-right aside, body.side-right aside:has(> .panel:not([hidden])),
+  body.side-right.has-pages aside, body.side-right.has-pages aside:has(> .panel:not([hidden])),
+  body.side-right.rulers aside, body.side-right.rulers aside:has(> .panel:not([hidden])),
+  body.side-right.rulers.has-pages aside, body.side-right.rulers.has-pages aside:has(> .panel:not([hidden])) { left: auto; right: 12px; }
+  body.side-right #zoom { right: auto; left: 12px; }
+  body.side-right.rulers #zoom { left: 32px; }
 }
+/* the choice in Options: a name, and the choice at the far end of the row */
+.optrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.optrow .seg { flex: none; min-width: 168px; }
 </style>
 </head>
 <body>
@@ -887,7 +908,7 @@ body.has-pages #stripGrip { display: block; }
         <p class="ro" id="takeHint" hidden></p>
       </div>
       <!-- the totals table: whether it adds up this page or every page (the tables on this page, and the next placed),
-           Place table and Copy totals, in one row -->
+           Place table and Copy totals, in one row; its columns are with the table's own settings, as it is picked -->
       <div class="list" id="totBox" hidden>
         <div class="lhead"><h3 class="lname" id="totHead">Totals</h3></div>
         <!-- one row: what the tables add up (this page, all pages), then Place table and Copy totals -->
@@ -898,9 +919,9 @@ body.has-pages #stripGrip { display: block; }
           </span>
           <button type="button" class="cmd" id="takePlace" aria-label="Place table" title="Place table: a table of the take-offs, on the page"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9.5h18M3 14.75h18M9.5 9.5V20" stroke-width="1.5"/></svg></button><button type="button" class="cmd pro-mark" id="takeCopy" aria-label="Copy totals" title="Copy totals: each group's total and its figure on each page, to paste into Excel or an email"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8V3h13v13h-3"/><rect x="3" y="8" width="15" height="13" rx="1"/><path d="M3 12.5h15M3 16.75h15M8 12.5V21" stroke-width="1.5"/></svg></button>
         </div>
-        <div class="lhead"><h3 class="lname" id="colHead">Columns</h3><span class="lkeys"><button type="button" class="cmd" id="colAdd" aria-label="Add column" title="Add column: your own, such as No. or Surface; double-click its cell in a table, with Move, to type in it"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span></div>
-        <ul class="rows" id="colList" aria-labelledby="colHead" title="Click to show or hide · right-click to rename, move or delete"></ul>
       </div>
+      <!-- the totals table picked with Measure on: its settings (Move's, brought here while Measure is on) -->
+      <div class="list" id="measTableBox" hidden></div>
       <div class="fold" id="measFold" hidden>
         <div class="rule"></div>
         <div class="blk" id="takeEdit" hidden>
@@ -946,13 +967,15 @@ body.has-pages #stripGrip { display: block; }
           <h2 class="tname" id="picEdTitle">Picture</h2>
           <button type="button" class="cmd" id="delPic" aria-label="Delete picture" title="Delete picture"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16M9.5 6.5V4h5v2.5M6 6.5l1 14h10l1-14M10 10.5V17M14 10.5V17"/></svg></button>
         </div>
-        <!-- a totals table: what it adds up, then its look in named groups (Grid, Lettering, Fills); its columns' widths
-             are dragged on the table itself -->
+        <!-- a totals table: what it adds up and its columns (the same in every table), then its look in named groups
+             (Grid, Lettering, Fills); its columns' widths are dragged on the table itself -->
         <div class="blk" id="legLook" hidden>
           <p class="bhead"><span class="nm">Adds up</span></p>
           <div class="keys" id="legRow1" role="group" aria-label="Adds up">
             <span class="sub" id="picScope" role="group" aria-label="Totals of"><button type="button" class="key wide" data-v="page" data-scope="page" aria-pressed="true" aria-label="This page" title="This page's take-offs">This page</button><button type="button" class="key wide" data-v="doc" data-scope="doc" aria-pressed="false" aria-label="All pages" title="The take-offs of every page">All pages</button></span>
           </div>
+          <div class="lhead" id="colHeadRow"><h3 class="lname" id="colHead">Columns</h3><span class="lkeys"><button type="button" class="cmd" id="colAdd" aria-label="Add column" title="Add column: your own, such as No. or Surface; double-click its cell in the table to type in it"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span></div>
+          <ul class="rows" id="colList" aria-labelledby="colHead" title="Click to show or hide · right-click to rename, move or delete"></ul>
           <p class="bhead"><span class="nm">Grid</span></p>
           <div class="keys" id="legGrid" role="group" aria-label="Grid">
             <button type="button" class="key opens" id="legLines" aria-haspopup="true" aria-expanded="false" aria-label="Lines" title="Lines · Between rows"></button>
@@ -1072,6 +1095,9 @@ body.has-pages #stripGrip { display: block; }
           <button type="button" class="key" id="txtU" aria-pressed="false" aria-label="Underline" title="Underline · Ctrl+U"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v7a5 5 0 0 0 10 0V4M5 20.5h14"/></svg></button>
           <button type="button" class="key" id="txtS" aria-pressed="false" aria-label="Strikethrough" title="Strikethrough"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"/><path d="M17 6.5c-1-1.5-2.8-2-4.8-2-2.6 0-4.7 1.3-4.7 3.5 0 4.6 10 2.6 10 8 0 2.3-2.2 3.6-5 3.6-2.3 0-4.3-.8-5.4-2.4"/></svg></button>
         </div>
+        <!-- Layout: one key with what is set on it (align, case, a list, columns), the four rows folded under it -->
+        <button type="button" class="key" id="txtLayout" aria-expanded="false" aria-controls="txtLayoutBox" aria-label="Layout" title="Layout · case, align, lists and columns"><span class="nm">Layout</span><span class="sum" aria-hidden="true"></span><span class="chev" aria-hidden="true"></span></button>
+        <div id="txtLayoutBox" hidden>
         <div class="keys" id="txtCase" role="group" aria-label="Case">
           <button type="button" class="key" id="txtAs" data-v="" aria-pressed="true" aria-label="As typed" title="As typed">Aa</button>
           <button type="button" class="key" id="txtUp" data-v="upper" aria-pressed="false" aria-label="Capitals" title="Capitals · what you typed is kept">AA</button>
@@ -1094,6 +1120,7 @@ body.has-pages #stripGrip { display: block; }
         <div class="keys" id="txtColRow" role="group" aria-label="Columns">
           <span class="sub" id="txtCols"></span>
           <button type="button" class="key opens" id="txtGap" aria-haspopup="true" aria-expanded="false" aria-label="Gutter" title="Gutter · Normal"></button>
+        </div>
         </div>
       </div>
     </div>
@@ -1182,8 +1209,15 @@ body.has-pages #stripGrip { display: block; }
   <div class="box setbox">
     <h3 id="setTitle">Options</h3>
     <div class="optwrap">
+      <div class="optrow"><span id="sideName">Panels</span><div class="seg" id="sidePick" role="group" aria-labelledby="sideName">
+        <button type="button" data-side="left" aria-pressed="true" title="The tools and their settings down the left of the drawing">Left</button>
+        <button type="button" data-side="right" aria-pressed="false" title="The tools and their settings down the right of the drawing">Right</button>
+      </div></div>
+      <p class="note">Where the tools and their settings sit on a computer: down the left of the drawing or the right. The zoom goes to the other top corner.</p>
       <label class="check" for="rulers">Rulers<input type="checkbox" role="switch" id="rulers"></label>
       <p class="note">Along the top and left of the drawing: in its units once it has a scale, in pixels before.</p>
+      <label class="check" for="stripOne">Pages for one page<input type="checkbox" role="switch" id="stripOne"></label>
+      <p class="note">The page strip with a one-page PDF too, so its page shows there and more can be added from it.</p>
       <label class="check" for="wheelErase">Legacy controls<input type="checkbox" role="switch" id="wheelErase"></label>
       <p class="note">On: wheel erases, right-drag adds a note. Off: wheel opens the tool wheel, the left button uses the tool.</p>
     </div>
@@ -1338,7 +1372,7 @@ body.has-pages #stripGrip { display: block; }
     hi:  { name: "Highlighter", fixed: ["yellow", "green"], widths: [[3, "Narrow"], [6, "Medium"], [12, "Wide"], [20, "Extra wide"]],
            def: { color: "yellow", width: 6, tip: "round", dash: "", end: "", start: "", form: "free", forms: ["rect", "ellipse", "curve"], lineSlot: "dot", slots: ["magenta", "blue"], fold: false } },
     shape: { name: "Shapes", fixed: ["black", "red"], widths: [[0.5, "Thin"], [1, "Medium"], [2, "Thick"], [4, "Heavy"]],
-           def: { color: "red", width: 1, tip: "round", dash: "", end: "", start: "", form: "rect", forms: ["round"], lineSlot: "dot", slots: ["blue", "green"], fold: false, fill: "" } }
+           def: { color: "red", width: 1, tip: "round", dash: "", end: "", start: "", form: "rect", forms: ["round", "tri"], lineSlot: "dot", slots: ["blue", "green"], fold: false, fill: "" } }
   };
   var INK_KEYS = ["color", "width", "tip", "dash", "end", "start", "form", "forms", "lineSlot", "slots", "fold", "fill"];
   // an ink's settings, copied (its slots too), with its kind (pen, hi, shape) when it is the live one (state.pen):
@@ -1361,9 +1395,13 @@ body.has-pages #stripGrip { display: block; }
     poly:    { name: "Polyline", title: "Polyline · click points, double-click or Enter ends", touch: "Polyline · tap points, double-tap ends", svg: '<path d="M5 17 16 6 27 16"/><rect x="3" y="15" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/><rect x="14" y="4" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/><rect x="25" y="14" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/>' },
     round:   { name: "Rounded rectangle", title: "Rounded rectangle · Shift keeps it square", svg: '<rect x="5" y="5" width="22" height="14" rx="4"/>', closed: true },
     pill:    { name: "Pill", title: "Pill", svg: '<rect x="5" y="5" width="22" height="14" rx="7"/>', closed: true },
-    // the Shapes tool's own: a straight line dragged from end to end (with the line ends set), a polygon clicked out
-    // as a polyline is and closed when it is finished, and a block arrow dragged from its tail to its tip
-    line:    { name: "Line", title: "Line · drag from end to end; Shift keeps it level, upright or at 45°", svg: '<path d="M5 18 27 6"/>' },
+    // the Shapes tool's own: the regular polygons, dragged from corner to corner and staying regular as they are, a
+    // polygon clicked out as a polyline is and closed when it is finished, and a block arrow dragged from its tail to
+    // its tip
+    tri:     { name: "Triangle", title: "Triangle · drag from corner to corner; it stays regular", svg: '<path d="M16 4 25 19.5H7z"/>', closed: true },
+    pent:    { name: "Pentagon", title: "Pentagon · drag from corner to corner; it stays regular", svg: '<path d="M16 4 24.2 9.9 21.1 19.6H10.9L7.8 9.9z"/>', closed: true },
+    hex:     { name: "Hexagon", title: "Hexagon · drag from corner to corner; it stays regular", svg: '<path d="M7 12 11.5 4.2h9L25 12l-4.5 7.8h-9z"/>', closed: true },
+    oct:     { name: "Octagon", title: "Octagon · drag from corner to corner; it stays regular", svg: '<path d="M12.7 4.05h6.6l4.65 4.65v6.6l-4.65 4.65h-6.6L8.05 15.3V8.7z"/>', closed: true },
     polygon: { name: "Polygon", title: "Polygon · click corners, double-click or Enter closes it", touch: "Polygon · tap corners, double-tap closes it", closed: true,
                svg: '<path d="M5 17 10 5 25 7 27 18z"/><rect x="3" y="15" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/><rect x="8" y="3" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/><rect x="23" y="5" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/><rect x="25" y="16" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/>' },
     barrow:  { name: "Block arrow", title: "Block arrow · drag from its tail to its tip", svg: '<path d="M4 9.5h13V4.5L28 12 17 19.5v-5H4z" stroke-linejoin="miter"/>', closed: true }
@@ -1373,12 +1411,13 @@ body.has-pages #stripGrip { display: block; }
   var FORM_FIXED = ["free"], FORM_GROUPS = [["rect", "round"], ["ellipse", "pill"], ["curve", "poly"]];
   var FORM_OTHERS = ["Rectangle or rounded rectangle", "Circle or pill", "Curve or polyline"];
   function formGroup(f) { for (var g = 0; g < FORM_GROUPS.length; g++) if (FORM_GROUPS[g].indexOf(f) >= 0) return g; return -1; }
-  // The Shapes tool's rows of shapes, four to a row: Line, Rectangle, a slot holding Rounded rectangle or Pill, Circle;
-  // Polyline, Polygon, Curve, Block arrow. The Pen is freehand only (Shift for a straight line); the Highlighter keeps
-  // its form row.
-  var SHAPE_FIXED = ["line", "rect", "ellipse", "poly", "polygon", "curve", "barrow"], SHAPE_GROUPS = [["round", "pill"]], SHAPE_SLOT_AT = [2];
-  var SHAPE_OTHERS = ["Rounded rectangle or pill"];
-  function shapeForms() { return SHAPE_FIXED.concat(SHAPE_GROUPS[0]); }
+  // The Shapes tool's rows of shapes, four to a row: Rectangle, a slot holding Rounded rectangle or Pill, Circle, a
+  // slot holding a regular polygon (Triangle, Pentagon, Hexagon or Octagon); Polyline, Polygon, Curve, Block arrow.
+  // The Pen is freehand only (Shift for a straight line); the Highlighter keeps its form row.
+  var SHAPE_FIXED = ["rect", "ellipse", "poly", "polygon", "curve", "barrow"], SHAPE_GROUPS = [["round", "pill"], ["tri", "pent", "hex", "oct"]], SHAPE_SLOT_AT = [1, 3];
+  var SHAPE_OTHERS = ["Rounded rectangle or pill", "Regular polygon"];
+  function shapeForms() { return SHAPE_FIXED.concat.apply(SHAPE_FIXED, SHAPE_GROUPS); }
+  function shapeGroup(f) { for (var g = 0; g < SHAPE_GROUPS.length; g++) if (SHAPE_GROUPS[g].indexOf(f) >= 0) return g; return -1; }
   // A shape's fill (s.fill): none, its colour see-through, its colour, or white. Only a closed shape is filled.
   var FILLS = {
     "":    { name: "No fill", svg: '<rect x="5" y="5" width="22" height="14"/><path d="M8 17 24 7" stroke-width="1.5"/>' },
@@ -1469,7 +1508,7 @@ body.has-pages #stripGrip { display: block; }
                 // ratio: the scale the drawings are at (100 for 1:100), or null. One for every page and drawing, kept
                 // for next time; with the paper size of a page, or an image's dpi, it gives the length of a pixel.
                 eraserTip: "round",     // the eraser's shape: round, or an upright square
-                ratio: null, pageRatio: null, dpi: 96, dpiRead: false, unit: "mm", dim: { color: "red", size: 1, slots: ["blue", "green"] }, showLen: true, ortho: false, snap: true, rulers: false, wheelErase: false,
+                ratio: null, pageRatio: null, dpi: 96, dpiRead: false, unit: "mm", dim: { color: "red", size: 1, slots: ["blue", "green"] }, showLen: true, ortho: false, snap: true, rulers: false, stripOne: false, side: "left", wheelErase: false,
                 // what every title block says (settings, kept for next time), the initials on a stamp and the office's
                 // name, and the office's own stamps
                 title: { project: "", client: "", status: "", date: "", drawn: "", checked: "" }, office: { initials: "", name: "" }, ownStamps: [],
@@ -2318,7 +2357,7 @@ body.has-pages #stripGrip { display: block; }
   // A stroke as the dense run of points it is actually drawn through (the pen smooths between its raw points).
   // What the Draw tool draws: a line (freehand), or a shape between where the button went down and where it is let go.
   // A curve and a polyline are clicked out point by point instead (see takeDown), through as many points as wanted.
-  var SHAPE_KINDS = ["", "arrow", "rect", "round", "pill", "ellipse", "curve", "poly", "barrow"];
+  var SHAPE_KINDS = ["", "arrow", "rect", "round", "pill", "ellipse", "curve", "poly", "barrow", "tri", "pent", "hex", "oct"];
   function byPoints(s) { return s.shape === "curve" || s.shape === "poly"; }
   // a shape with an inside, which a fill can fill: one dragged from corner to corner, a block arrow, a curve or a
   // polyline closed on its first point (not the arrow, offered before, nor a line)
@@ -2332,6 +2371,28 @@ body.has-pages #stripGrip { display: block; }
     return [[a[0] + nx * sw, a[1] + ny * sw], [bx + nx * sw, by + ny * sw], [bx + nx * hw, by + ny * hw], [b[0], b[1]],
             [bx - nx * hw, by - ny * hw], [bx - nx * sw, by - ny * sw], [a[0] - nx * sw, a[1] - ny * sw]];
   }
+  // The regular polygons: [sides, the angle of the first corner]. A triangle and a pentagon point up, a hexagon and an
+  // octagon lie on a side; the corners go round from the top (from the left end of the top side, for those two).
+  var NGONS = { tri: [3, -Math.PI / 2], pent: [5, -Math.PI / 2], hex: [6, -Math.PI * 2 / 3], oct: [8, -Math.PI * 5 / 8] }, ngonMemo = {};
+  // a regular polygon's corners and middle in a box from 0 to 1 each way, and the box's width over its height
+  function ngonUnit(kind) {
+    if (ngonMemo[kind]) return ngonMemo[kind];
+    var g = NGONS[kind], raw = [], x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, k;
+    for (k = 0; k < g[0]; k++) {
+      var t = g[1] + k * 2 * Math.PI / g[0], q = [Math.cos(t), Math.sin(t)];
+      raw.push(q); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]);
+    }
+    var fit = function (q) { return [(q[0] - x0) / (x1 - x0), (q[1] - y0) / (y1 - y0)]; };
+    return (ngonMemo[kind] = { pts: raw.map(fit), mid: fit([0, 0]), ratio: (x1 - x0) / (y1 - y0) });
+  }
+  // ... in the box between corners a and b: its corners, or with mid its middle
+  function ngonPts(kind, a, b, mid) {
+    var u = ngonUnit(kind), x0 = Math.min(a[0], b[0]), y0 = Math.min(a[1], b[1]), w = Math.abs(b[0] - a[0]), h = Math.abs(b[1] - a[1]);
+    var at = function (q) { return [x0 + q[0] * w, y0 + q[1] * h]; };
+    return mid ? at(u.mid) : u.pts.map(at);
+  }
+  // the corners of a shape with straight sides between two points: a block arrow's or a regular polygon's (else null)
+  function shapeCorners(s, a, b) { return s.shape === "barrow" ? barrowPts(a, b) : own(NGONS, s.shape) ? ngonPts(s.shape, a, b) : null; }
   // A curve goes through every point it was given as a centripetal Catmull-Rom spline: the pull towards each point
   // goes with the square root of the distance to it, so where the points are unevenly spaced the curve neither
   // overshoots nor makes a loop or a cusp, as an even pull does. Each span from one point to the next is a cubic
@@ -2405,9 +2466,9 @@ body.has-pages #stripGrip { display: block; }
   function shapeOutline(s, step) {
     var a = s.points[0], b = s.points[1], x0 = Math.min(a[0], b[0]), y0 = Math.min(a[1], b[1]), x1 = Math.max(a[0], b[0]), y1 = Math.max(a[1], b[1]);
     var gap = step || Math.max(1, 1.5 / view.s), out = [], i, n;
-    if (s.shape === "barrow") {
-      // round its seven corners, back to the first
-      var bp = barrowPts(a, b);
+    var bp = shapeCorners(s, a, b);
+    if (bp) {
+      // a block arrow or a regular polygon: round its corners, back to the first
       out.push([bp[0][0], bp[0][1]]);
       for (var bk = 1; bk <= bp.length; bk++) {
         var p0 = bp[bk - 1], p1 = bp[bk % bp.length];
@@ -2888,7 +2949,11 @@ body.has-pages #stripGrip { display: block; }
     if (s.shape === "rect" || s.shape === "round" || s.shape === "pill") {
       var bw = Math.abs(sp[1][0] - sp[0][0]), bh = Math.abs(sp[1][1] - sp[0][1]);
       at = Math.max(0, bw - 2 * shapeRadius(s, bw, bh)) / 2;          // the outline starts at the top left, going right
-    } else if (s.shape === "ellipse") at = 0;                          // ...an ellipse's at its top
+    } else if (s.shape === "ellipse" || s.shape === "tri" || s.shape === "pent") at = 0;   // ...an ellipse's at its top, as a triangle's or a pentagon's
+    else if (s.shape === "hex" || s.shape === "oct") {                // ...a hexagon's or an octagon's at its top side's left end
+      var nc = ngonPts(s.shape, sp[0], sp[1]);
+      at = Math.hypot(nc[1][0] - nc[0][0], nc[1][1] - nc[0][1]) / 2;
+    }
     else if (s.shape === "poly") {
       var walked = 0, best = -1;
       for (k = 0; k < (s.closed ? sp.length : sp.length - 1); k++) {
@@ -3206,15 +3271,16 @@ body.has-pages #stripGrip { display: block; }
     c.fill();
     c.restore();
   }
-  // the path of a shape between two points: a rectangle, a rounded one or a pill, a block arrow, or an ellipse
+  // the path of a shape between two points: a rectangle, a rounded one or a pill, a block arrow, a regular polygon, or
+  // an ellipse
   function shapePath(c, s, a0, b0) {
     var rx0 = Math.min(a0[0], b0[0]), ry0 = Math.min(a0[1], b0[1]), rw = Math.abs(b0[0] - a0[0]), rh = Math.abs(b0[1] - a0[1]);
     if (s.shape === "rect") c.rect(rx0, ry0, rw, rh);
     else if (s.shape === "round" || s.shape === "pill") {
       var rr = shapeRadius(s, rw, rh);
       if (c.roundRect) c.roundRect(rx0, ry0, rw, rh, rr); else c.rect(rx0, ry0, rw, rh);
-    } else if (s.shape === "barrow") {
-      var bp = barrowPts(a0, b0);
+    } else if (shapeCorners(s, a0, b0)) {
+      var bp = shapeCorners(s, a0, b0);
       c.moveTo(bp[0][0], bp[0][1]);
       for (var i = 1; i < bp.length; i++) c.lineTo(bp[i][0], bp[i][1]);
       c.closePath();
@@ -3962,8 +4028,9 @@ body.has-pages #stripGrip { display: block; }
   function placeTotals() {
     var q = { id: picId(), kind: "legend", scope: state.totScope === "doc" ? "doc" : "page", at: Date.now() };
     var L = legendLayout(ctx, legendData(q)), w = Math.min(state.w, state.h) * 0.45, h = Math.min(state.h * 0.9, w * L.h / L.w);
-    placePic(q, h < w * L.h / L.w ? h * L.w / L.h : w, h);
-    status("Table placed, and Move is on: drag it into place, or a corner to resize it.");
+    var meas = state.tool === "measure";
+    placePic(q, h < w * L.h / L.w ? h * L.w / L.h : w, h, null, meas);
+    status(meas ? "Table placed: drag it into place, or a corner to resize it. Its settings are under Totals." : "Table placed, and Move is on: drag it into place, or a corner to resize it.");
   }
   // ---------- stamps and title blocks ----------
   // Two more pictures drawn by code, placed from the Library in the Move panel. A stamp ({ kind: "stamp", st, text,
@@ -4220,16 +4287,31 @@ body.has-pages #stripGrip { display: block; }
   // Move comes on with it selected. Numbered as added, so its name stays put when the layer order changes. Pictures
   // from a file and pictures drawn by code (q.kind) both come in this way. at: its top left corner, instead of the
   // middle of the view (a title block goes in the corner of the page).
-  function placePic(q, w, h, at) {
+  function placePic(q, w, h, at, stay) {
     var cx = at ? at.x + w / 2 : clamp(view.cx, w / 2, state.w - w / 2), cy = at ? at.y + h / 2 : clamp(view.cy, h / 2, state.h - h / 2);
     var o = { id: q.id, n: state.pics.reduce(function (m, x) { return Math.max(m, x.n || 0); }, 0) + 1, x: cx - w / 2, y: cy - h / 2, w: w, h: h };
     Object.keys(q).forEach(function (k) { if (!own(o, k)) o[k] = q[k]; });
     snapshot();
     state.pics = state.pics.concat([o]);
-    setTool("move");
+    if (!stay) setTool("move");
     selectPic(o);
     sync(); render();
     return o;
+  }
+  // The picked picture's settings: in the Move panel, or with Measure on (a totals table) in the Measure panel's card
+  // for it. Its place in the Move panel is taken the first time it leaves.
+  var picEdHome = null;
+  function seatPicEditor(meas) {
+    var ed = $("picEditor");
+    if (!picEdHome) picEdHome = { parent: ed.parentNode, next: ed.nextSibling };
+    if (meas) { if (ed.parentNode !== $("measTableBox")) $("measTableBox").appendChild(ed); }
+    else if (ed.parentNode !== picEdHome.parent) picEdHome.parent.insertBefore(ed, picEdHome.next);
+  }
+  // with Measure on, a totals table under p (or the corners and handle of the one picked): it is picked and moved there
+  function tableUnder(p) {
+    var sp = selectedPic();
+    if (sp && sp.kind === "legend" && (onKnob(sp, p) || picHandle(sp, p) >= 0)) return true;
+    var q = picAt(p); return !!q && q.kind === "legend";
   }
   // Select a picture (or none); the Move panel lists them
   function selectPic(q) {
@@ -4348,11 +4430,16 @@ body.has-pages #stripGrip { display: block; }
   }
 
   // ---------- zoom and pan ----------
-  // the image is fitted in the stage to the right of the floating tools
-  // (the tools at the left, as on a phone, or the rulers when they are on)
+  // the image is fitted in the stage to the right of the floating tools and settings at its left (the column on a
+  // computer, the tools alone on a phone), or of the rulers when they are on
   function padL() {
-    var t = $("tools"), w = $("stage").clientWidth;
-    return t && t.offsetWidth && t.offsetLeft + t.offsetWidth / 2 < w / 2 ? t.offsetLeft + t.offsetWidth + 12 : PAD + rulerRoom();
+    var sr = $("stage").getBoundingClientRect(), right = -Infinity;
+    [document.querySelector("aside"), $("tools")].forEach(function (el) {
+      if (!el || !el.offsetWidth || getComputedStyle(el).position !== "absolute") return;
+      var r = el.getBoundingClientRect();
+      if (r.left + r.width / 2 < sr.left + sr.width / 2) right = Math.max(right, r.right);
+    });
+    return Math.max(PAD + rulerRoom(), right === -Infinity ? 0 : right - sr.left + 12);
   }
   // the room at the top: the margin, and the ruler when it is on
   function padT() { return PAD + rulerRoom(); }
@@ -4653,7 +4740,7 @@ body.has-pages #stripGrip { display: block; }
     if (editing && doc && editing.pg === doc.pages[doc.cur]) { drawEditing(ctx); placeTxtEdit(); }
     if (taking || (takeIdle && state.tool === "measure" && !drag)) drawTaking(ctx);
     if (drag && drag.snapAt) drawSnapMark(ctx, drag.snapAt);
-    if (cellEd) { if (state.pics.indexOf(cellEd.q) < 0 || (state.tool !== "move" && state.tool !== "text")) closeCell(true); else placeCell(); }
+    if (cellEd) { if (state.pics.indexOf(cellEd.q) < 0 || (state.tool !== "move" && state.tool !== "text" && state.tool !== "measure")) closeCell(true); else placeCell(); }
     // Previews while a size is being changed by Ctrl + drag. Text and eraser sizes get a label with the number; the
     // pen tip is shown at its real size and needs none.
     var sizing = drag && drag.part === "size" ? drag.what : null, hud = null;
@@ -4964,7 +5051,9 @@ body.has-pages #stripGrip { display: block; }
       state.picks = state.picks.filter(function (i) { return panelOf(state.notes[i]) === t; });
       if (state.picks.indexOf(state.sel) < 0) state.sel = state.picks.length ? state.picks[state.picks.length - 1] : -1;
     }
-    if (t !== "move") { picSel = null; takePick = null; }   // a picture, or a take-off, is picked up and changed with Move
+    // a picture, or a take-off, is picked up and changed with Move; a totals table with Measure too
+    if (t !== "move") { var kp = selectedPic(); if (!(t === "measure" && kp && kp.kind === "legend")) picSel = null; takePick = null; }
+    seatPicEditor(t === "measure");
     $("toolMove").setAttribute("aria-pressed", String(t === "move"));
     $("toolNote").setAttribute("aria-pressed", String(t === "note"));
     $("toolText").setAttribute("aria-pressed", String(t === "text"));
@@ -5283,6 +5372,10 @@ body.has-pages #stripGrip { display: block; }
       if (f === "rect" || f === "round" || f === "pill" || f === "ellipse") {
         var bh = Math.max(4, h - 8 - t), bw = f === "ellipse" ? bh : Math.min(w - 2 * m, bh * 3.5);
         s.shape = f; s.points = [P(w / 2 - bw / 2, h / 2 - bh / 2), P(w / 2 + bw / 2, h / 2 + bh / 2)];
+      } else if (own(NGONS, f)) {
+        // as tall as a circle is, in its own proportions
+        var gh = Math.max(4, h - 8 - t), gw = gh * ngonUnit(f).ratio;
+        s.shape = f; s.points = [P(w / 2 - gw / 2, h / 2 - gh / 2), P(w / 2 + gw / 2, h / 2 + gh / 2)];
       } else if (f === "barrow") {
         // as long as the screen lets it be, its head as tall as the screen
         var al = Math.min(w - 2 * m, (h - 2 * m) / 0.5);
@@ -5290,9 +5383,6 @@ body.has-pages #stripGrip { display: block; }
       } else if (f === "polygon") {
         s.shape = "poly"; s.closed = true;
         s.points = [P(w * 0.22, h - m), P(w * 0.3, m), P(w * 0.7, m + (h - 2 * m) * 0.18), P(w * 0.8, h - m)];
-      } else if (f === "line") {
-        s.points = [P(14, h * 0.62), P(w - 14, h * 0.38)];
-        s.straight = true;
       } else if (f === "free" && look.ortho) {
         // Ortho: a freehand line is straight, here level
         s.points = [P(14, h / 2), P(w - 14, h / 2)];
@@ -5381,15 +5471,16 @@ body.has-pages #stripGrip { display: block; }
   function penPreview(o) { penLook = o; paintPen(); }
   function inkKind() { return state.pen.kind || (state.pen.hi ? "hi" : "pen"); }
   // the Shapes tool's shapes in the order of its rows, the slot's one in its place
-  function shapeOrder(forms) { var r = SHAPE_FIXED.slice(); r.splice(SHAPE_SLOT_AT[0], 0, forms[0]); return r; }
+  function shapeOrder(forms) { var r = SHAPE_FIXED.slice(); forms.forEach(function (f, k) { r.splice(SHAPE_SLOT_AT[k], 0, f); }); return r; }
   // An ink's settings made to fit its rows: its colour is one of the two fixed or a slot, its form and line the fixed
   // ones or what the slot holds (one that is neither goes into the slot). The Pen is freehand; Shapes has a shape.
   function fitInk(ink, kind) {
     if (INKS[kind].fixed.indexOf(ink.color) < 0 && ink.slots.indexOf(ink.color) < 0) ink.slots[0] = ink.color;
     if (kind === "shape") {
+      // (a Line, which Shapes no longer has, becomes a Rectangle; a slot that holds none of its shapes, its first)
       if (shapeForms().indexOf(ink.form) < 0) ink.form = INKS.shape.def.form;
-      if (SHAPE_GROUPS[0].indexOf(ink.forms[0]) < 0) ink.forms = INKS.shape.def.forms.slice();
-      if (SHAPE_GROUPS[0].indexOf(ink.form) >= 0) ink.forms[0] = ink.form;
+      ink.forms = SHAPE_GROUPS.map(function (g, k) { return g.indexOf(ink.forms[k]) >= 0 ? ink.forms[k] : INKS.shape.def.forms[k]; });
+      var sg = shapeGroup(ink.form); if (sg >= 0) ink.forms[sg] = ink.form;
     } else {
       if (kind === "pen") ink.form = "free";
       var fg = formGroup(ink.form); if (fg >= 0) ink.forms[fg] = ink.form;
@@ -5426,7 +5517,7 @@ body.has-pages #stripGrip { display: block; }
     // to the image for Enter, Backspace and Esc; any other form ends it
     if (sketching(taking) && own(SKETCH_NAMES, f)) { taking.kind = f; takeBar(); render(); canvas.focus({ preventScroll: true }); } else takeEnd();
     state.pen.form = f;
-    if (inkKind() === "shape") { if (SHAPE_GROUPS[0].indexOf(f) >= 0) state.pen.forms[0] = f; }
+    if (inkKind() === "shape") { var sg = shapeGroup(f); if (sg >= 0) state.pen.forms[sg] = f; }
     else { var fg = formGroup(f); if (fg >= 0) state.pen.forms[fg] = f; }
     sync(); render();
   }
@@ -5498,10 +5589,11 @@ body.has-pages #stripGrip { display: block; }
     // A fill: for those, and a curve or a polyline closed on its first point; not for a line.
     var noEnd = !!FORMS[p.form].closed, en = endsOf(p);
     $("lineEndArrow").disabled = noEnd;
-    if (kind === "shape") Array.prototype.forEach.call($("penFill").querySelectorAll("button"), function (b) { b.disabled = p.form === "line"; });
     $("orthoBtn").setAttribute("aria-pressed", String(!!state.ortho));
     $("snapBtn").setAttribute("aria-pressed", String(!!state.snap));
     $("rulers").checked = !!state.rulers;
+    $("stripOne").checked = !!state.stripOne;
+    syncSide();
     $("lenScaleWrap").hidden = !state.showLen;
     $("clearDraw").disabled = state.strokes.length === 0;
     // the screen: what the next line will look like; for a screen reader, the same in words
@@ -5542,6 +5634,27 @@ body.has-pages #stripGrip { display: block; }
   $("rulers").addEventListener("change", function (e) {
     state.rulers = e.target.checked; saveSettings(); render();
     status(state.rulers ? "Rulers on." : "Rulers off.");
+  });
+  // Panels: the column of the tools and their settings down the left of the stage or the right (on a computer; on a
+  // phone the settings are under the drawing either way). The drawing is fitted again clear of it.
+  function syncSide() {
+    var right = state.side === "right";
+    document.body.classList.toggle("side-right", right);
+    Array.prototype.forEach.call($("sidePick").querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-side") === state.side)); });
+  }
+  Array.prototype.forEach.call($("sidePick").querySelectorAll("button"), function (b) {
+    b.addEventListener("click", function () {
+      var side = b.getAttribute("data-side");
+      if (side === state.side) return;
+      state.side = side; syncSide(); saveSettings(); fitView();
+      status(side === "right" ? "The panels sit on the right." : "The panels sit on the left.");
+    });
+  });
+  // Pages for one page: the page strip shows with a document of one page too (not with a lone image or the blank
+  // canvas, which are not documents until a page is added)
+  $("stripOne").addEventListener("change", function (e) {
+    state.stripOne = e.target.checked; saveSettings(); drawPageList();
+    status(state.stripOne ? "The page strip shows with one page too." : "The page strip shows with two pages or more.");
   });
   function drawRulers() {
     var on = !!state.rulers && !!state.img;
@@ -5874,6 +5987,7 @@ body.has-pages #stripGrip { display: block; }
       item: gapItem, flyLabel: "Gutter", ids: { 1: "gapNarrow", 1.5: "gapNormal", 3: "gapWide" },
       pick: function (v) { setType(function (m) { m.gap = v; }); }, preview: function (v) { edPreview(v != null ? { gap: v } : null); } });
     $("txtGap").disabled = t.cols === 1;
+    syncLayoutKey(t);
     kitMenuKey($("txtBg"), { value: t.bg, title: "Background · " + bgItem(t.bg).name, kind: "colour", own: true, options: [""].concat(Object.keys(COLORS)), item: bgItem,
       flyLabel: "Background", pick: function (c) { setType(function (m) { m.bg = c; }); },
       preview: function (c) { edPreview(c != null ? { bg: c } : null); } });
@@ -5890,6 +6004,23 @@ body.has-pages #stripGrip { display: block; }
     $("txtAutoW").hidden = !(state.picks.length === 1 && fn && shapeOf(fn) === "text" && (frameW(fn) != null || frameH(fn) != null));
     if (document.activeElement !== $("txtPt")) { $("txtPt").value = String(Math.round(t.size * ptPerSize() * 10) / 10); $("txtPt").removeAttribute("aria-invalid"); }
   }
+  // The Layout key: what is set in the four rows folded under it, as their keys show it (the align, the case, then a
+  // list and the columns when there are any), and the chevron of the fold
+  var txtLayoutOpen = false;
+  function syncLayoutKey(t) {
+    var on = function (id) { return Array.prototype.filter.call($(id).querySelectorAll('.key[aria-pressed="true"]'), function (b) { return !b.closest(".fly"); })[0]; };
+    var keys = [on("txtAlign"), on("txtCase"), t.list ? on("txtList") : null, t.cols > 1 ? on("txtCols") : null].filter(Boolean);
+    var btn = $("txtLayout"), sig = keys.map(function (k) { return k.getAttribute("aria-label"); }).join("|") + "|" + txtLayoutOpen;
+    if (btn._sig !== sig) {
+      btn._sig = sig;
+      btn.querySelector(".sum").innerHTML = keys.map(function (k) { return k.querySelector("svg") ? k.innerHTML : "<span>" + k.textContent + "</span>"; }).join("");
+      btn.querySelector(".chev").innerHTML = txtLayoutOpen ? CHEVRON.up : CHEVRON.down;
+      btn.title = "Layout · " + keys.map(function (k) { return k.getAttribute("aria-label"); }).join(", ") + (t.list ? "" : ", no list") + " · " + (txtLayoutOpen ? "fold away" : "case, align, lists and columns");
+    }
+    btn.setAttribute("aria-expanded", String(txtLayoutOpen));
+    $("txtLayoutBox").hidden = !txtLayoutOpen;
+  }
+  $("txtLayout").addEventListener("click", function () { txtLayoutOpen = !txtLayoutOpen; sync(); });
   // The form row's four lone keys: each switches what it names on or off (key in the look: its value on, and off) for
   // the picked notes, or the next note; hovered, the screen shows it switched.
   function noteSwitch(id, key, yes, no, fn) {
@@ -6065,7 +6196,8 @@ body.has-pages #stripGrip { display: block; }
     $("picScope").hidden = pk !== "legend";
     if (pk === "legend") kitLight($("picScope"), spic.scope === "doc" ? "doc" : "page");
     $("legLook").hidden = pk !== "legend";
-    if (pk === "legend") syncLegLook(spic);
+    if (pk === "legend") { syncLegLook(spic); syncCols(); }
+    $("measTableBox").hidden = !(state.tool === "measure" && pk === "legend");
     $("delPic").setAttribute("aria-label", delWord(spic)); $("delPic").title = delWord(spic);
     syncStampFields(spic);
     if (state.tool === "move") syncLib();
@@ -6484,7 +6616,6 @@ body.has-pages #stripGrip { display: block; }
     $("takeOpts").hidden = !take;
     $("totBox").hidden = !take;
     kitLight($("totScope"), totScopeNow());
-    if (take) syncCols();
     if (DIM_FIXED.indexOf(d.color) < 0 && d.slots.indexOf(d.color) < 0) d.slots[0] = d.color;
     kitRow($("dimColors"), { sig: d.slots.join(), kind: "colour", fixed: DIM_FIXED, slots: d.slots, options: Object.keys(COLORS), value: d.color,
       other: "Other colour", flyLabel: "Colour for this slot", own: true,
@@ -7003,13 +7134,13 @@ body.has-pages #stripGrip { display: block; }
       // tool drew them. A curve or a polyline is clicked out instead (see takeDown); a drag that gets here with one
       // set (the left button with Notes on) draws freehand.
       var f = own(SKETCH_NAMES, state.pen.form) ? "free" : state.pen.form;
-      // (freehand with Ortho on, or Shift held: a straight line, level, upright or at 45°; the Shapes tool's Line always)
-      var s = { color: state.pen.color, width: state.pen.width, hi: state.pen.hi, tip: tipOk(state.pen.tip), points: [[p.x, p.y]], straight: !!(o.shift || state.ortho || f === "line") };
+      // (freehand with Ortho on, or Shift held: a straight line, level, upright or at 45°)
+      var s = { color: state.pen.color, width: state.pen.width, hi: state.pen.hi, tip: tipOk(state.pen.tip), points: [[p.x, p.y]], straight: !!(o.shift || state.ortho) };
       // (a straight line or a shape starts on a snap point close by)
       if (s.straight || f !== "free") { var s0 = snapAt(p.x, p.y); if (s0) s.points = [s0]; }
       if (dashOk(state.pen.dash)) s.dash = state.pen.dash;
       if (s.tip === "pencil") s.seed = newSeed();
-      if (f !== "free" && f !== "line") { s.shape = f; if (inkKind() === "shape" && fillOk(state.pen.fill)) s.fill = state.pen.fill; }
+      if (f !== "free") { s.shape = f; if (inkKind() === "shape" && fillOk(state.pen.fill)) s.fill = state.pen.fill; }
       else penEnds(s);
       state.strokes.push(s);
       drag = { part: "stroke", stroke: s };
@@ -7420,10 +7551,12 @@ body.has-pages #stripGrip { display: block; }
     }
     // Alt (or Ctrl) held on a picture: a drag takes a copy of it, and leaves it where it was
     var copyKey = (e.altKey || e.ctrlKey || e.metaKey) && !e.shiftKey;
-    if (state.tool === "move" && e.button === 0 && !rightBtn && (!isSizeKey(e) || (copyKey && picAt(p)))) {
+    // with Measure on, a totals table is picked, dragged, resized and typed in as with Move, and Measure stays on
+    var measTab = state.tool === "measure" && e.button === 0 && !rightBtn && !taking && !isSizeKey(e) && tableUnder(p);
+    if ((state.tool === "move" || measTab) && e.button === 0 && !rightBtn && (!isSizeKey(e) || (copyKey && picAt(p)))) {
       var sp = selectedPic(), knob = !!sp && onKnob(sp, p), corner = sp && !knob ? picHandle(sp, p) : -1, mq = knob || corner >= 0 ? sp : null;
-      if (!mq && hit(p)) { if (beginTool(p, true, { shift: e.shiftKey, sx: e.clientX, sy: e.clientY })) canvas.setPointerCapture(e.pointerId); return; }
-      if (!mq && takePress(e, p, !!picAt(p))) { canvas.setPointerCapture(e.pointerId); return; }
+      if (!measTab && !mq && hit(p)) { if (beginTool(p, true, { shift: e.shiftKey, sx: e.clientX, sy: e.clientY })) canvas.setPointerCapture(e.pointerId); return; }
+      if (!measTab && !mq && takePress(e, p, !!picAt(p))) { canvas.setPointerCapture(e.pointerId); return; }
       mq = mq || picAt(p);
       // a finger on a picture not yet selected moves the view; a tap selects it, and then it can be dragged
       var byFinger = e.pointerType === "touch";
@@ -7507,6 +7640,8 @@ body.has-pages #stripGrip { display: block; }
       holdPointer(e);
       return;
     }
+    // a table picked with Measure on: a press off it lets it go, and measures as ever
+    if (state.tool === "measure" && !taking && selectedPic()) { selectPic(null); sync(); render(); }
     if (state.tool === "measure" && (taking || state.measMode !== "dim")) { if (takeDown(p, e)) canvas.setPointerCapture(e.pointerId); return; }
     if (state.tool === "measure") { if (startDim(p)) canvas.setPointerCapture(e.pointerId); return; }
     // a curve or a polyline is clicked out point by point, as a length is; a press on a note before its first point
@@ -7597,23 +7732,25 @@ body.has-pages #stripGrip { display: block; }
       if (s.shape === "rect") return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
       if (s.shape === "ellipse") return [[cx, y0], [x1, cy], [cx, y1], [x0, cy], [cx, cy]];
       if (s.shape === "round" || s.shape === "pill") return [[cx, y0], [x1, cy], [cx, y1], [x0, cy]];
+      if (own(NGONS, s.shape)) return ngonPts(s.shape, a, b).concat([ngonPts(s.shape, a, b, true)]);
       return [a, b];
     }
     return [p[0], p[p.length - 1]];
   }
-  // Where a click at p puts the next corner: with Shift, on the side at 0, 45 or 90 degrees from the last corner;
-  // otherwise on a corner of another take-off or a dimension's end close by (snap, with Snap on), or with the gentle
-  // snap a dimension has. Snap (F3) turns the snap to corners off.
+  // Where a click at p puts the next corner: on a corner of another take-off or a dimension's end close by (snap,
+  // with Snap on), Shift or not; otherwise with Shift on the side at 0, 45 or 90 degrees from the last corner, or with
+  // the gentle snap a dimension has. Snap (F3) turns the snap to corners off.
   function takePoint(p, shift) {
     var x = clamp(p.x, 0, state.w), y = clamp(p.y, 0, state.h), last = taking && taking.pts.length ? taking.pts[taking.pts.length - 1] : null;
-    // a curve's or a polyline's point goes where it is put; with Shift on a line at 15° steps from the last
+    // a curve's or a polyline's point goes on a snap point close by, or where it is put; with Shift on a line at 15°
+    // steps from the last
     if (sketching(taking)) {
-      if (last && shift) return { pt: snap15(last, x, y) };
       var sc = cornerNear(x, y);
       if (sc) return { pt: sc, snap: true };
+      if (last && shift) return { pt: snap15(last, x, y) };
       return { pt: last && state.ortho ? orthoSnap(last, x, y) : [x, y] };
     }
-    if (last && shift) return lineUp(snapNote(last, x, y), last, true);
+    if (last && shift) { var cs = cornerNear(x, y); return cs ? { pt: cs, snap: true } : lineUp(snapNote(last, x, y), last, true); }
     var on = last && state.ortho ? orthoNear(last, x, y) : null;
     if (on) return lineUp(on, last, true);
     var c = cornerNear(x, y);
@@ -8124,10 +8261,11 @@ body.has-pages #stripGrip { display: block; }
     if (d.part === "takeLab") { s.lab = [keep(p.x + d.off[0], d.at[0], state.w), keep(p.y + d.off[1], d.at[1], state.h)]; render(); return; }
     if (d.part === "takeCorner") {
       var ring = d.r === 0 ? s.points : s.holes[d.r - 1], x = keep(p.x, d.from[0], state.w), y = keep(p.y, d.from[1], state.h);
-      // Shift: level, upright or 45° from the corner before; otherwise onto a corner of another take-off close by. A
-      // curve's or a polyline's point goes at 15° steps from the one before with Shift, and otherwise where it is put.
+      // Onto a corner of another take-off close by, Shift or not; otherwise with Shift level, upright or 45° from the
+      // corner before. A curve's or a polyline's point goes at 15° steps from the one before with Shift, and otherwise
+      // where it is put.
       if (byPoints(s)) ring[d.k] = e.shiftKey && d.prev ? snap15(d.prev, x, y) : state.ortho && d.prev ? orthoSnap(d.prev, x, y) : [x, y];
-      else ring[d.k] = e.shiftKey && d.prev ? snapNote(d.prev, x, y) : (state.ortho && d.prev && orthoNear(d.prev, x, y)) || cornerNear(x, y, s) || [x, y];
+      else ring[d.k] = e.shiftKey && d.prev ? cornerNear(x, y, s) || snapNote(d.prev, x, y) : (state.ortho && d.prev && orthoNear(d.prev, x, y)) || cornerNear(x, y, s) || [x, y];
       render();
       return;
     }
@@ -8200,6 +8338,12 @@ body.has-pages #stripGrip { display: block; }
       var ts = textHandle(p, e.pointerType === "touch"), tk = ts || spaceDown || e.pointerType === "touch" ? null : tickUnder(p);
       if (tk) { canvas.style.cursor = TICK_CURSOR; return; }
       if (ts) { canvas.style.cursor = ts.k === 8 ? "grab" : picCursor({ rot: ts.L.ang }, ts.k); return; }
+      if (state.tool === "measure" && !taking && tableUnder(p)) {
+        // a totals table with Measure on: moved, resized and typed in as with Move
+        var mt = selectedPic(), mk = !!mt && mt.kind === "legend" && onKnob(mt, p), mh = mt && mt.kind === "legend" && !mk ? picHandle(mt, p) : -1;
+        canvas.style.cursor = spaceDown || mk ? "grab" : mh >= 0 ? picCursor(mt, mh) : legendColEdge(picAt(p), p) ? "col-resize" : cellUnder(p) ? "text" : "move";
+        return;
+      }
       if (state.tool === "measure" && (taking || state.measMode === "area" || state.measMode === "len")) { takeHover(p, e); return; }
       if (state.tool === "draw" && taking) { takeHover(p, e); return; }
       if (state.tool === "erase") {
@@ -8400,11 +8544,12 @@ body.has-pages #stripGrip { display: block; }
     }
     var x = clamp(p.x, 0, state.w), y = clamp(p.y, 0, state.h);
     if (drag.part === "dim") {
-      // close to level, upright or 45 degrees it snaps there; with Shift it always does
+      // on a snap point close by, Shift or not; otherwise close to level, upright or 45 degrees it snaps there, and
+      // with Shift it always does
       var d0 = drag.stroke.points[0];
-      var ds = e.shiftKey ? null : snapAt(x, y, drag.stroke);
+      var ds = snapAt(x, y, drag.stroke);
       drag.snapAt = ds;
-      drag.stroke.points[1] = e.shiftKey ? snapNote(d0, x, y) : ds || (state.ortho && orthoNear(d0, x, y)) || snapLine(d0, { x: x, y: y });
+      drag.stroke.points[1] = ds || (e.shiftKey ? snapNote(d0, x, y) : (state.ortho && orthoNear(d0, x, y)) || snapLine(d0, { x: x, y: y }));
       render();
       return;
     }
@@ -8415,19 +8560,25 @@ body.has-pages #stripGrip { display: block; }
         render();
         return;
       }
-      var ss = !e.shiftKey && (s.shape || s.straight) ? snapAt(x, y, s) : null;
+      // a snap point close by wins over Shift and Ortho, as an object snap does in CAD
+      var ss = s.shape || s.straight || e.shiftKey ? snapAt(x, y, s) : null;
       drag.snapAt = ss;
       if (s.shape === "barrow") {
         // from its tail to its tip: with Shift (or near it, with Ortho on) level, upright or at 45°; or on a snap point
         var t0 = s.points[0];
-        s.points = [t0, e.shiftKey ? snapNote(t0, x, y) : ss || (state.ortho ? orthoSnap(t0, x, y) : [x, y])];
+        s.points = [t0, ss || (e.shiftKey ? snapNote(t0, x, y) : state.ortho ? orthoSnap(t0, x, y) : [x, y])];
         render();
         return;
       }
       if (s.shape) {
-        // a shape, from the corner where the button went down; with Shift a square or a true circle
+        // a shape, from the corner where the button went down; with Shift a square or a true circle, unless its corner
+        // is on a snap point
         var o0 = s.points[0], ex = (ss ? ss[0] : x) - o0[0], ey = (ss ? ss[1] : y) - o0[1];
-        if (e.shiftKey) { var m = Math.max(Math.abs(ex), Math.abs(ey)); ex = (ex < 0 ? -1 : 1) * m; ey = (ey < 0 ? -1 : 1) * m; }
+        if (own(NGONS, s.shape)) {
+          // a regular polygon keeps its own proportions, as big as the drag reaches either way
+          var gr = ngonUnit(s.shape).ratio, gh = Math.max(Math.abs(ey), Math.abs(ex) / gr);
+          ex = (ex < 0 ? -1 : 1) * gh * gr; ey = (ey < 0 ? -1 : 1) * gh;
+        } else if (e.shiftKey && !ss) { var m = Math.max(Math.abs(ex), Math.abs(ey)); ex = (ex < 0 ? -1 : 1) * m; ey = (ey < 0 ? -1 : 1) * m; }
         s.points = [o0, [o0[0] + ex, o0[1] + ey]];
         render();
         return;
@@ -10611,7 +10762,11 @@ body.has-pages #stripGrip { display: block; }
   }
   function buildPageList() {
     touchDoc();     // pages added, moved, deleted, turned or cropped: a change to save
-    var nav = $("pages"), list = $("pageList"), many = !!doc && doc.pages.length > 1;
+    drawPageList();
+  }
+  // the strip: with two pages or more, or one with Pages for one page on in Options
+  function drawPageList() {
+    var nav = $("pages"), list = $("pageList"), many = !!doc && (doc.pages.length > 1 || (!!state.stripOne && doc.pages.length === 1));
     list.innerHTML = "";
     nav.hidden = !many;
     document.body.classList.toggle("has-pages", many);
@@ -11858,8 +12013,8 @@ body.has-pages #stripGrip { display: block; }
     $("keysGrid").innerHTML = html.join("");
   }
   // the gear opens Options with the shortcuts folded away; ? opens them unfolded
-  function openKeys(unfold) { writeKeys(); proHome(false); proAsk = null; syncPro(); $("keysBox").open = !!unfold; openModal("setModal", unfold ? "setClose" : "rulers"); }
-  function openModal(id, focus) { $(id).classList.add("open"); if (focus) $(focus).focus(); }
+  function openKeys(unfold) { writeKeys(); proHome(false); proAsk = null; syncPro(); $("keysBox").open = !!unfold; openModal("setModal", unfold ? "setClose" : document.querySelector('#sidePick [aria-pressed="true"]')); }
+  function openModal(id, focus) { $(id).classList.add("open"); if (focus) (typeof focus === "string" ? $(focus) : focus).focus(); }
   function closeModal(id) {
     if (id === "proModal") proAsk = null;        // what asked for Pro does not go on by itself later
     if ($(id).classList.contains("open")) { $(id).classList.remove("open"); canvas.focus({ preventScroll: true }); }
@@ -13640,7 +13795,7 @@ body.has-pages #stripGrip { display: block; }
     var groups = liveGroups().map(function (g) { var o = { id: g.id, name: g.name, kind: g.kind, color: g.color }; if (g.kind === "count") o.mark = g.mark || "circle"; else if (g.h > 0) o.h = g.h; if (cleanVals(g.vals)) o.vals = cleanVals(g.vals); return o; });
     var text = JSON.stringify({ v: 6, ink: inkKind(), inks: inks, eraser: state.eraser,
                                 title: state.title, office: { initials: state.office.initials, name: state.office.name }, ownStamps: state.ownStamps,
-                                style: withUi(state.style, state.noteUi), textStyle: withUi(state.textStyle, state.textUi), font: state.font, bold: !!state.bold, caps: state.caps, dim: state.dim, unit: state.unit, showLen: !!state.showLen, ortho: !!state.ortho, snap: state.snap !== false, rulers: !!state.rulers,
+                                style: withUi(state.style, state.noteUi), textStyle: withUi(state.textStyle, state.textUi), font: state.font, bold: !!state.bold, caps: state.caps, dim: state.dim, unit: state.unit, showLen: !!state.showLen, ortho: !!state.ortho, snap: state.snap !== false, rulers: !!state.rulers, stripOne: !!state.stripOne, side: state.side === "right" ? "right" : "left",
                                 ratio: state.ratio, eraserTip: state.eraserTip, wheelErase: !!state.wheelErase, own: state.ownColor || "", strip: state.stripW || 0, stripFolded: !!state.stripFolded,
                                 measMode: state.measMode, groups: groups, groupSeq: state.groupSeq, tcols: tcols(), tcolSeq: state.tcolSeq, takeSel: state.takeSel, takeLab: state.takeLab, takeSlots: state.takeSlots,
                                 measFold: !!state.measFold, totScope: state.totScope === "doc" ? "doc" : "page", stampSlots: state.stampSlots, lineSlots: state.lineSlots, csv: state.csv || "" });
@@ -13658,11 +13813,11 @@ body.has-pages #stripGrip { display: block; }
       var dflt = INKS[kind].def, sl = Array.isArray(o.slots) ? o.slots : [];
       // The Arrow and Straight line forms, offered before: freehand now (with Ortho, or Shift, a line is straight), an
       // arrow with its arrow end on. A slot that held one holds a curve.
-      // (Shapes has a Line of its own)
+      // (a Line kept for Shapes, which no longer has one, becomes a Rectangle: see fitInk)
       var arrow = o.form === "arrow" && kind !== "shape", gone = arrow || (o.form === "line" && kind !== "shape");
       return fitInk({ color: validColor(o.color, dflt.color), width: num(o.width, PEN_MIN, PEN_MAX, dflt.width),
                tip: tipOk(o.tip), dash: dashOk(o.dash), end: HEADS.indexOf(o.end) > 0 ? o.end : arrow ? "arrow" : "", start: HEADS.indexOf(o.start) > 0 ? o.start : "",
-               form: gone ? "free" : own(FORMS, o.form) ? o.form : dflt.form, forms: kind === "shape" ? (Array.isArray(o.forms) ? o.forms.slice(0, 1) : dflt.forms.slice()) : inkForms(o, dflt),
+               form: gone ? "free" : own(FORMS, o.form) ? o.form : dflt.form, forms: kind === "shape" ? (Array.isArray(o.forms) ? o.forms.slice(0, SHAPE_GROUPS.length) : dflt.forms.slice()) : inkForms(o, dflt),
                lineSlot: LINE_SLOT.indexOf(o.lineSlot) >= 0 ? o.lineSlot : dflt.lineSlot,
                slots: [validColor(sl[0], dflt.slots[0]), validColor(sl[1], dflt.slots[1])], fold: o.fold === true, fill: fillOk(o.fill) }, kind);
     };
@@ -13727,6 +13882,8 @@ body.has-pages #stripGrip { display: block; }
     if (typeof d.ortho === "boolean") state.ortho = d.ortho;
     if (typeof d.snap === "boolean") state.snap = d.snap;
     if (typeof d.rulers === "boolean") state.rulers = d.rulers;
+    if (typeof d.stripOne === "boolean") state.stripOne = d.stripOne;
+    if (d.side === "left" || d.side === "right") state.side = d.side;
     // kept from version 4 on: before that it was always written as off, which was only the old default
     // Legacy controls is off to begin with; a switch saved since version 4 is kept as it was set
     if (d.v >= 4 && typeof d.wheelErase === "boolean") state.wheelErase = d.wheelErase;
