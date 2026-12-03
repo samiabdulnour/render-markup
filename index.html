@@ -270,7 +270,8 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel .fold[hidden] { display: none; }
 .panel .rule { height: 1px; margin: 4px 0; background: var(--divider); }
 .panel .blk + .blk { margin-top: 8px; }
-#penEnd { display: contents; }   /* wraps the Arrow end key, which sits in the Stroke row beside Brush */
+#penEnd { display: contents; }
+#penFill { display: contents; }  /* the fill keys, in the Fill row beside the fill colour key */   /* wraps the Arrow end key, which sits in the Stroke row beside Brush */
 .panel .bhead { min-height: var(--plh); }
 .panel .bhead .nm, .panel .lname { font-weight: 600; }
 /* fields, and a typeface menu: 3 cells beside a key, or the row */
@@ -424,6 +425,10 @@ input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px var(
 /* The rulers, along the top and left of the stage (Options), over the drawing and under the tools */
 .ruler { position: absolute; left: 0; top: 0; z-index: 3; display: block; pointer-events: none; background: var(--card); }
 .ruler[hidden] { display: none; }
+/* a guide is dragged out of a ruler (see guides): the two rulers take the pointer, the corner does not */
+#rulerX, #rulerY { pointer-events: auto; touch-action: none; }
+#rulerX { cursor: row-resize; }
+#rulerY { cursor: col-resize; }
 #rulerX { width: 100%; height: 20px; box-shadow: inset 0 -1px 0 var(--divider); }
 #rulerY { width: 20px; height: 100%; box-shadow: inset -1px 0 0 var(--divider); }
 #rulerCorner { width: 20px; height: 20px; z-index: 3; box-shadow: inset -1px -1px 0 var(--divider); font: 600 9px/20px var(--font-body); text-align: center; color: var(--ink); }
@@ -860,7 +865,7 @@ body.has-pages #stripGrip { display: block; }
       <canvas class="screen" id="penScreen" role="img" aria-label="Preview"></canvas>
       <div class="pal" id="penColors" role="group" aria-label="Colour"></div>
       <div class="keys" id="penWidth" role="group" aria-label="Width"></div>
-      <div class="keys" id="penFill" role="group" aria-label="Fill" hidden></div>
+      <div class="keys" id="penFillRow" hidden><span id="penFill" role="group" aria-label="Fill"></span><button type="button" class="key opens" id="penFillc" aria-haspopup="true" aria-expanded="false" aria-label="Fill colour" title="Fill colour · As the line"></button></div>
       <div class="keys" id="penShape" role="group" aria-label="Form"></div>
       <div class="keys" id="penDash" role="group" aria-label="Line"></div>
       <div class="fold" id="penFold" hidden>
@@ -1370,16 +1375,16 @@ body.has-pages #stripGrip { display: block; }
     pen: { name: "Pen", fixed: ["black", "red"], widths: [[0.5, "Thin"], [1, "Medium"], [2, "Thick"], [4, "Heavy"]],
            def: { color: "red", width: 1, tip: "round", dash: "", end: "", start: "", form: "free", forms: ["rect", "ellipse", "curve"], lineSlot: "dot", slots: ["blue", "green"], fold: false } },
     hi:  { name: "Highlighter", fixed: ["yellow", "green"], widths: [[3, "Narrow"], [6, "Medium"], [12, "Wide"], [20, "Extra wide"]],
-           def: { color: "yellow", width: 6, tip: "round", dash: "", end: "", start: "", form: "free", forms: ["rect", "ellipse", "curve"], lineSlot: "dot", slots: ["magenta", "blue"], fold: false } },
+           def: { color: "yellow", width: 6, tip: "round", dash: "", end: "", start: "", form: "free", forms: ["rect", "ellipse", "curve"], lineSlot: "dot", slots: ["magenta", "blue"], fold: false, fill: "", fillc: "" } },
     shape: { name: "Shapes", fixed: ["black", "red"], widths: [[0.5, "Thin"], [1, "Medium"], [2, "Thick"], [4, "Heavy"]],
-           def: { color: "red", width: 1, tip: "round", dash: "", end: "", start: "", form: "rect", forms: ["round", "tri"], lineSlot: "dot", slots: ["blue", "green"], fold: false, fill: "" } }
+           def: { color: "red", width: 1, tip: "round", dash: "", end: "", start: "", form: "rect", forms: ["round", "tri"], lineSlot: "dot", slots: ["blue", "green"], fold: false, fill: "", fillc: "" } }
   };
-  var INK_KEYS = ["color", "width", "tip", "dash", "end", "start", "form", "forms", "lineSlot", "slots", "fold", "fill"];
+  var INK_KEYS = ["color", "width", "tip", "dash", "end", "start", "form", "forms", "lineSlot", "slots", "fold", "fill", "fillc"];
   // an ink's settings, copied (its slots too), with its kind (pen, hi, shape) when it is the live one (state.pen):
   // hi is true for the Highlighter's
   function inkCopy(o, kind) {
     var c = {};
-    INK_KEYS.forEach(function (k) { c[k] = k === "slots" || k === "forms" ? o[k].slice() : k === "fill" ? o[k] || "" : o[k]; });
+    INK_KEYS.forEach(function (k) { c[k] = k === "slots" || k === "forms" ? o[k].slice() : k === "fill" || k === "fillc" ? o[k] || "" : o[k]; });
     if (kind !== undefined) { c.kind = kind; c.hi = kind === "hi"; }
     return c;
   }
@@ -1418,15 +1423,22 @@ body.has-pages #stripGrip { display: block; }
   var SHAPE_OTHERS = ["Rounded rectangle or pill", "Regular polygon"];
   function shapeForms() { return SHAPE_FIXED.concat.apply(SHAPE_FIXED, SHAPE_GROUPS); }
   function shapeGroup(f) { for (var g = 0; g < SHAPE_GROUPS.length; g++) if (SHAPE_GROUPS[g].indexOf(f) >= 0) return g; return -1; }
-  // A shape's fill (s.fill): none, its colour see-through, its colour, or white. Only a closed shape is filled.
+  // A shape's fill (s.fill): none, see-through or solid; in the line's colour, or in one of its own (s.fillc: a white
+  // fill, before, was s.fill "white"). Only a closed shape is filled, drawn with Shapes or the Highlighter.
   var FILLS = {
     "":    { name: "No fill", svg: '<rect x="5" y="5" width="22" height="14"/><path d="M8 17 24 7" stroke-width="1.5"/>' },
     tint:  { name: "See-through fill", svg: '<rect x="5" y="5" width="22" height="14" fill="currentColor" fill-opacity=".3"/>' },
-    solid: { name: "Solid fill", svg: '<rect x="5" y="5" width="22" height="14" fill="currentColor"/>' },
-    white: { name: "White fill", svg: '<path d="M3 3h26v18H3z" fill="currentColor" fill-opacity=".45" stroke="none"/><rect x="7" y="7" width="18" height="10" fill="#fff"/>' }
+    solid: { name: "Solid fill", svg: '<rect x="5" y="5" width="22" height="14" fill="currentColor"/>' }
   };
-  var FILL_KEYS = ["", "tint", "solid", "white"], FILL_TINT = 0.25;
+  var FILL_KEYS = ["", "tint", "solid"], FILL_TINT = 0.25;
   function fillOk(v) { return v && own(FILLS, v) ? v : ""; }
+  // a closed shape drawn with Shapes or the Highlighter takes the ink's fill, and its fill colour when it has one
+  function fillFrom(s) {
+    var k = inkKind();
+    if ((k === "shape" || k === "hi") && fillOk(state.pen.fill)) { s.fill = state.pen.fill; if (state.pen.fillc) s.fillc = state.pen.fillc; }
+  }
+  // how a fill reads: "solid fill", "see-through fill in blue"
+  function fillWords(fill, fillc) { return FILLS[fillOk(fill)].name.toLowerCase() + (fillc ? " in " + kitColourName(fillc).toLowerCase() : ""); }
   // Line ends: what a pen or highlighter line has at its end (s.end) and at its start (s.start): nothing, a solid
   // arrowhead, an open one (two strokes) or a dot. One key under More, its flyout holding the eight pairs offered.
   var HEADS = ["", "arrow", "open", "dot"];
@@ -1499,7 +1511,7 @@ body.has-pages #stripGrip { display: block; }
     text:   { name: "Text",    title: "Text: the words alone, with no shape round them", icon: '<path d="M5 1.5h12v2.4h-4.7V11H9.7V3.9H5z"/>' }
   };
   function shapeOf(n) { return SHAPES[n.shape] ? n.shape : "pill"; }
-  var state = { img: null, blank: false, w: 0, h: 0, name: "markup", notes: [], strokes: [], pics: [], edits: [], pg: null, sel: -1, picks: [], font: "arimo", bold: false, caps: "", style: null,
+  var state = { img: null, blank: false, w: 0, h: 0, name: "markup", notes: [], strokes: [], pics: [], edits: [], guides: [], pg: null, sel: -1, picks: [], font: "arimo", bold: false, caps: "", style: null,
                 tool: "draw", pen: inkCopy(INKS.pen.def, "pen"), eraser: 50, nextId: 1,
                 // the Notes and the Text panels' own: what their colour slots hold, and whether their More is open
                 noteUi: { slots: ["blue", "green"], fold: false }, textUi: { slots: ["blue", "green"], fold: false, alignSlot: "right" },
@@ -3258,12 +3270,14 @@ body.has-pages #stripGrip { display: block; }
     for (k = 1; k < v.length; k++) P.lineTo(v[k][0], v[k][1]);
     P.closePath();
   }
-  // A closed shape's fill, under its outline: its colour see-through or solid, or white. On the ink's layer, so the
-  // eraser rubs it out as it does the line.
+  // A closed shape's fill, under its outline: in its own colour or the line's, see-through or solid. A highlighter's
+  // lets the drawing show through either way: solid, as its line does. On the ink's layer, so the eraser rubs it out
+  // as it does the line.
   function drawFill(c, s) {
-    var pts = s.points, col = s.fill === "white" ? "#ffffff" : colorDef(s.color, "red").fill;
+    var pts = s.points, col = s.fill === "white" ? "#ffffff" : colorDef(s.fillc || s.color, "red").fill;
     c.save();
-    if (s.fill === "tint") c.globalAlpha *= FILL_TINT;
+    if (s.hi) c.globalAlpha *= s.fill === "tint" ? FILL_TINT : HI_ALPHA;
+    else if (s.fill === "tint") c.globalAlpha *= FILL_TINT;
     c.fillStyle = col;
     c.beginPath();
     if (byPoints(s)) tracePath(c, s);
@@ -4739,6 +4753,7 @@ body.has-pages #stripGrip { display: block; }
     if (comparing && doc) drawCompare(ctx);
     if (editing && doc && editing.pg === doc.pages[doc.cur]) { drawEditing(ctx); placeTxtEdit(); }
     if (taking || (takeIdle && state.tool === "measure" && !drag)) drawTaking(ctx);
+    drawGuides(ctx);
     if (drag && drag.snapAt) drawSnapMark(ctx, drag.snapAt);
     if (cellEd) { if (state.pics.indexOf(cellEd.q) < 0 || (state.tool !== "move" && state.tool !== "text" && state.tool !== "measure")) closeCell(true); else placeCell(); }
     // Previews while a size is being changed by Ctrl + drag. Text and eraser sizes get a label with the number; the
@@ -4792,6 +4807,7 @@ body.has-pages #stripGrip { display: block; }
     }
     // an outline being drawn: what it measures with the pointer as its next corner, beside the pointer
     var soFar = !hud && taking && taking.hover ? takeSoFar(true) : "";
+    if (!hud && drag && drag.part === "guide" && drag.moved && !drag.out) hud = { text: guideLabel(drag.g), at: drag.hudAt, r: 10 / view.s };
     if (soFar) hud = { text: soFar, at: taking.hover.pt, r: 6 / view.s };
     var ls = drag && drag.part === "stroke" && state.showLen && drag.stroke.straight && !drag.stroke.shape ? drag.stroke : null;
     if (ls && ls.points.length === 2) writeLength(ctx, ls.points[0], ls.points[1], colorDef(ls.color, "red"), 15 / view.s, penPx(ls) / 2 + 6 / view.s);
@@ -4812,12 +4828,12 @@ body.has-pages #stripGrip { display: block; }
 
   // ---------- state helpers ----------
   var future = [];
-  function current() { return JSON.stringify({ notes: state.notes, strokes: state.strokes, pics: state.pics, edits: state.edits, sel: state.sel, picks: state.picks, dpi: state.dpi }); }
+  function current() { return JSON.stringify({ notes: state.notes, strokes: state.strokes, pics: state.pics, edits: state.edits, guides: state.guides, sel: state.sel, picks: state.picks, dpi: state.dpi }); }
   function restore(s) {
     stillStale();
     if (picCropping) { picCropping = null; $("picCropBar").hidden = true; }
     var o = JSON.parse(s);
-    state.notes = o.notes; state.strokes = o.strokes || []; state.pics = o.pics || []; state.edits = o.edits || []; state.sel = Math.min(o.sel, state.notes.length - 1);
+    state.notes = o.notes; state.strokes = o.strokes || []; state.pics = o.pics || []; state.edits = o.edits || []; state.guides = o.guides || []; state.sel = Math.min(o.sel, state.notes.length - 1);
     if (typeof o.dpi === "number") state.dpi = o.dpi;
     state.strokes.forEach(function (st) { var g = st.take && groupOf(st.g); if (g && g.gone) delete g.gone; });
     // the take-off (or curve) selected stays selected, as a picture does: found again by its kind and when it was made
@@ -5399,7 +5415,7 @@ body.has-pages #stripGrip { display: block; }
         }
       }
       if (!FORMS[f].closed) { if (look.end) s.end = look.end; if (look.start) s.start = look.start; }
-      else if (look.fill) s.fill = look.fill;
+      else if (look.fill) { s.fill = look.fill; if (look.fillc) s.fillc = look.fillc; }
       return { s: s, k: k };
     };
     // All of it on the screen. A line whose drawing reaches out past it (a wide highlighter's cloud, its scallops as
@@ -5485,7 +5501,7 @@ body.has-pages #stripGrip { display: block; }
       if (kind === "pen") ink.form = "free";
       var fg = formGroup(ink.form); if (fg >= 0) ink.forms[fg] = ink.form;
     }
-    ink.fill = fillOk(ink.fill);
+    ink.fill = fillOk(ink.fill); ink.fillc = validColor(ink.fillc, "");
     if (LINE_FIXED.indexOf(ink.dash) < 0) ink.lineSlot = ink.dash;
     return ink;
   }
@@ -5542,10 +5558,21 @@ body.has-pages #stripGrip { display: block; }
       other: "Other form", others: FORM_OTHERS, flyLabel: "Form for this slot", item: formItem,
       pick: setForm, fill: function (k, f) { state.pen.forms[k] = f; },
       preview: function (f) { penPreview(f ? { form: f } : null); } });
-    if (kind === "shape") kitRow($("penFill"), { sig: "fill", kind: "key", fixed: FILL_KEYS, value: p.fill || "",
-      item: function (v) { return { name: FILLS[v].name, title: FILLS[v].name + (v ? " · for closed shapes" : ""), svg: kitSvg(FILLS[v].svg, true) }; },
-      pick: function (v) { state.pen.fill = v; sync(); },
-      preview: function (v) { penPreview(v != null ? { fill: v } : null); } });
+    if (kind === "shape" || kind === "hi") {
+      kitRow($("penFill"), { sig: "fill", kind: "key", fixed: FILL_KEYS, value: p.fill || "",
+        item: function (v) { return { name: FILLS[v].name, title: FILLS[v].name + (v ? " · for closed shapes" : ""), svg: kitSvg(FILLS[v].svg, true) }; },
+        pick: function (v) { state.pen.fill = v; sync(); },
+        preview: function (v) { penPreview(v != null ? { fill: v } : null); } });
+      var lc = colorDef(p.color, "red").fill, fk = $("penFillc"), fcv = p.fillc || "";
+      var fcItem = function (v) {
+        if (!v) return { name: "As the line", fill: lc, svg: kitSvg('<rect x="4" y="6" width="16" height="12" rx="1.5" fill="' + lc + '" fill-opacity=".5" stroke="' + lc + '"/>') };
+        return { name: kitColourName(v), svg: kitSvg('<rect x="4" y="6" width="16" height="12" rx="1.5" fill="' + colorDef(v, "white").fill + '" stroke="' + lc + '"/>') };
+      };
+      if (fk._lc !== lc) { fk._lc = lc; fk._v = undefined; }      // (its key shows the line's colour round the fill's)
+      kitMenuKey(fk, { value: fcv, title: "Fill colour · " + fcItem(fcv).name, kind: "colour", own: true, options: [""].concat(Object.keys(COLORS)), item: fcItem, flyLabel: "Fill colour",
+        pick: function (v) { state.pen.fillc = v || ""; if (v && !fillOk(state.pen.fill)) state.pen.fill = "solid"; sync(); },
+        preview: function (v) { penPreview(v != null ? { fillc: v, fill: fillOk(p.fill) || "solid" } : null); } });
+    }
     var lineItem = function (d) { return { name: LINES[d].name, title: LINES[d].title, svg: kitSvg(LINES[d].svg, true) }; };
     kitRow($("penDash"), { sig: kind + "|" + p.lineSlot, kind: "key", fixed: LINE_FIXED, slots: [p.lineSlot], options: LINE_SLOT, value: p.dash || "",
       other: "Other line", flyLabel: "Line for this slot", item: lineItem,
@@ -5566,7 +5593,7 @@ body.has-pages #stripGrip { display: block; }
   function paintPen() {
     kitScreen($("penScreen"), function (c, w, h) {
       var p = state.pen, o = penLook || {}, look = {};
-      ["color", "width", "tip", "dash", "end", "start", "form", "fill"].forEach(function (k) { look[k] = o[k] != null ? o[k] : p[k]; });
+      ["color", "width", "tip", "dash", "end", "start", "form", "fill", "fillc"].forEach(function (k) { look[k] = o[k] != null ? o[k] : p[k]; });
       look.hi = p.hi; look.ortho = !!state.ortho;
       kitMark(c, w, h, look);
     });
@@ -5578,8 +5605,8 @@ body.has-pages #stripGrip { display: block; }
     // its form row after the widths
     var sh = $("penShape");
     sh.hidden = kind === "pen";
-    $("penFill").hidden = kind !== "shape";
-    var before = kind === "shape" ? $("penColors") : $("penDash");
+    $("penFillRow").hidden = kind !== "shape" && kind !== "hi";
+    var before = kind === "shape" ? $("penColors") : kind === "hi" ? $("penFillRow") : $("penDash");
     if (sh.nextElementSibling !== before) sh.parentNode.insertBefore(sh, before);
     sh.classList.toggle("shapes", kind === "shape");
     penRows();
@@ -5599,7 +5626,7 @@ body.has-pages #stripGrip { display: block; }
     // the screen: what the next line will look like; for a screen reader, the same in words
     var between = presets.indexOf(p.width) < 0;
     $("penScreen").title = between ? "A width between the presets · Ctrl+drag on the drawing sets any" : "Any width · Ctrl+drag on the drawing";
-    $("penScreen").setAttribute("aria-label", "Preview · " + [kitColourName(p.color), penLabel(p.width), FORMS[p.form].name].concat(kind === "shape" && p.fill && p.form !== "line" ? [FILLS[p.fill].name.toLowerCase()] : [], [LINES[p.dash || ""].name, BRUSHES[p.tip].name + " brush"]).join(" · ")
+    $("penScreen").setAttribute("aria-label", "Preview · " + [kitColourName(p.color), penLabel(p.width), FORMS[p.form].name].concat((kind === "shape" || (kind === "hi" && p.form !== "free")) && fillOk(p.fill) ? [fillWords(p.fill, p.fillc)] : [], [LINES[p.dash || ""].name, BRUSHES[p.tip].name + " brush"]).join(" · ")
       + (en && !noEnd ? " · " + LINE_ENDS[en].name.toLowerCase() : "") + (state.ortho && p.form === "free" ? " · ortho" : ""));
     if (!$("penPanel").hidden) paintPen();
   }
@@ -5695,6 +5722,109 @@ body.has-pages #stripGrip { display: block; }
     });
   }
   $("penScreen").addEventListener("pointerdown", function (e) { e.preventDefault(); });
+
+  // ---------- guides ----------
+  // As in InDesign: a guide is dragged out of a ruler, a level one from the top ruler and an upright one from the
+  // left, and let go over the drawing. Each page has its own (state.guides: { a: "x", upright at x, or "y", level at
+  // y; at: in image px }). They are drawn over the drawing, in cyan, across the stage, and are never exported; each
+  // is a step to undo; they go with the page into a PDF saved back. Points snap to them as they do to corners (Snap).
+  // With Move on a guide is dragged to move it, and back onto its ruler (or off the stage) to remove it; while one is
+  // dragged its place shows beside the pointer, Shift puts it on the ruler's ticks, and with Snap on it goes onto a
+  // corner or a line's end close by.
+  var GUIDE = "#00a2e8", GUIDE_ON = "#0062d1";
+  // the guide within 5 screen px of p, if any (the nearest)
+  function guideNear(p) {
+    var best = null, bd = 5 / view.s;
+    state.guides.forEach(function (g) { var d = Math.abs((g.a === "x" ? p.x : p.y) - g.at); if (d <= bd) { bd = d; best = g; } });
+    return best;
+  }
+  // a point close to a guide (8 screen px), put on it; close to two, on where they cross
+  function guideSnap(x, y) {
+    var gx = null, gy = null, dx = 8 / view.s, dy = dx;
+    state.guides.forEach(function (g) {
+      var d = Math.abs((g.a === "x" ? x : y) - g.at);
+      if (g.a === "x" && d <= dx) { dx = d; gx = g.at; } else if (g.a === "y" && d <= dy) { dy = d; gy = g.at; }
+    });
+    return gx === null && gy === null ? null : [gx === null ? x : gx, gy === null ? y : gy];
+  }
+  // where a guide at v along axis a goes with Snap on: onto the line of a corner or a line's end close by
+  function guideOnto(a, v) {
+    if (!state.snap) return v;
+    var bd = 8 / view.s, best = v, k = a === "x" ? 0 : 1;
+    state.strokes.forEach(function (st) { var pts = snapPts(st); if (pts) pts.forEach(function (q) { var d = Math.abs(q[k] - v); if (d <= bd) { bd = d; best = q[k]; } }); });
+    return best;
+  }
+  // the ruler's small ticks, in image px, and how a place along it reads: "Y 1250 mm"
+  function rulerUnit() { var mpp = mmPerPx(); return { per: mpp ? mpp / UNITS[state.unit] : 1, unit: mpp ? state.unit : "px" }; }
+  function rulerMinor() {
+    var u = rulerUnit(), raw = 60 * u.per / view.s, mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), f = raw / mag;
+    var lead = f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10;
+    return lead * mag / (lead === 2 ? 4 : 5) / u.per;
+  }
+  function guideLabel(g) {
+    var u = rulerUnit(), dec = { px: 0, mm: 0, cm: 1, m: 3 }[u.unit] || 0;
+    return (g.a === "x" ? "X " : "Y ") + (g.at * u.per).toFixed(dec) + " " + u.unit;
+  }
+  function drawGuides(c) {
+    var list = state.guides.slice(), dg = drag && drag.part === "guide" ? drag : null;
+    if (dg && dg.isNew) list.push(dg.g);
+    if (!list.length) return;
+    var w = canvas.width / view.dpr, h = canvas.height / view.dpr;
+    c.save(); c.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); c.lineWidth = 1;
+    list.forEach(function (g) {
+      if (dg && dg.g === g && (dg.out || (dg.isNew && !dg.moved))) return;   // over its ruler: it goes when let go
+      var at = Math.round((g.a === "x" ? view.ox : view.oy) + g.at * view.s) + 0.5;
+      c.strokeStyle = dg && dg.g === g ? GUIDE_ON : GUIDE;
+      c.beginPath();
+      if (g.a === "x") { c.moveTo(at, 0); c.lineTo(at, h); } else { c.moveTo(0, at); c.lineTo(w, at); }
+      c.stroke();
+    });
+    c.restore();
+  }
+  // a guide picked up (with Move on) or dragged out of a ruler (a new one, g.a its axis)
+  function guideGrab(e, g, el) {
+    drag = { part: "guide", g: g, isNew: !own(g, "at"), from: g.at, was: current(), out: false, moved: false, sx: e.clientX, sy: e.clientY };
+    if (drag.isNew) { g.at = 0; drag.out = true; }
+    el.setPointerCapture(e.pointerId);
+  }
+  function guideDragTo(e) {
+    var d = drag, g = d.g, p = toImg(e), r = stage.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+    if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 3) return;
+    d.moved = true;
+    var v = g.a === "x" ? p.x : p.y;
+    if (e.shiftKey) { var st = rulerMinor(); v = Math.round(v / st) * st; } else v = guideOnto(g.a, v);
+    g.at = v;
+    d.out = g.a === "x" ? sx < rulerRoom() || sx > r.width : sy < rulerRoom() || sy > r.height;
+    d.hudAt = [p.x, p.y];
+    render();
+  }
+  function guideDragEnd(d, cancelled) {
+    var g = d.g;
+    if (cancelled === true || !d.moved) { if (!d.isNew) g.at = d.from; render(); return; }
+    if (d.out) {
+      if (d.isNew) { render(); return; }
+      state.guides.splice(state.guides.indexOf(g), 1); snapshot(d.was);
+      status("Guide removed. Undo brings it back.");
+    } else if (d.isNew) {
+      state.guides.push(g); snapshot(d.was);
+      status("Guide at " + guideLabel(g) + ". With Move on, drag it to move it, or back onto its ruler to remove it.");
+    } else { snapshot(d.was); status("Guide moved to " + guideLabel(g) + "."); }
+    sync(); render();
+  }
+  function deleteGuide(g) { snapshot(); state.guides.splice(state.guides.indexOf(g), 1); render(); status("Guide deleted. Undo brings it back."); }
+  function clearGuides() { snapshot(); state.guides = []; render(); status("Guides deleted. Undo brings them back."); }
+  // out of the rulers: the top one a level guide, the left one an upright one
+  [["rulerX", "y"], ["rulerY", "x"]].forEach(function (rr) {
+    var el = $(rr[0]);
+    el.addEventListener("pointerdown", function (e) {
+      if (!state.img || drag || e.button > 0) return;
+      e.preventDefault(); closeMenu();
+      guideGrab(e, { a: rr[1] }, el);
+    });
+    el.addEventListener("pointermove", function (e) { if (drag && drag.part === "guide") guideDragTo(e); });
+    el.addEventListener("pointerup", function () { if (drag && drag.part === "guide") endDrag(false); });
+    el.addEventListener("pointercancel", function () { if (drag && drag.part === "guide") endDrag(true); });
+  });
 
   // ---------- the Eraser ----------
   // Its panel: the title bar, the screen (a line with the eraser's cut through it, at its size), the shape (Round,
@@ -6919,7 +7049,7 @@ body.has-pages #stripGrip { display: block; }
   });
   // An undo step for a page that is not on screen, in the shape current() gives, for a change made to it from here
   function pageSnap(pg) {
-    pg.history.push(JSON.stringify({ notes: pg.notes, strokes: pg.strokes, pics: pg.pics || [], edits: pg.edits || [], sel: pg.sel, picks: pg.picks, dpi: state.dpi }));
+    pg.history.push(JSON.stringify({ notes: pg.notes, strokes: pg.strokes, pics: pg.pics || [], edits: pg.edits || [], guides: pg.guides || [], sel: pg.sel, picks: pg.picks, dpi: state.dpi }));
     if (pg.history.length > 80) pg.history.shift();
     pg.future = [];
     touchDoc();     // a change to a page off screen (All pages, Fill down, a group deleted) is a change to save too
@@ -7140,7 +7270,7 @@ body.has-pages #stripGrip { display: block; }
       if (s.straight || f !== "free") { var s0 = snapAt(p.x, p.y); if (s0) s.points = [s0]; }
       if (dashOk(state.pen.dash)) s.dash = state.pen.dash;
       if (s.tip === "pencil") s.seed = newSeed();
-      if (f !== "free") { s.shape = f; if (inkKind() === "shape" && fillOk(state.pen.fill)) s.fill = state.pen.fill; }
+      if (f !== "free") { s.shape = f; fillFrom(s); }
       else penEnds(s);
       state.strokes.push(s);
       drag = { part: "stroke", stroke: s };
@@ -7595,6 +7725,9 @@ body.has-pages #stripGrip { display: block; }
         sync(); render();
         return;
       }
+      // a guide: dragged to move it, or back onto its ruler to remove it
+      var gd = !measTab ? guideNear(p) : null;
+      if (gd) { guideGrab(e, gd, canvas); render(); return; }
       // on nothing: a finger drags the view, as a hand tool does, and a tap lets go of what is selected; the mouse
       // lets go at once (Space+drag moves the view)
       if (byFinger) { drag = { part: "pan", sx: e.clientX, sy: e.clientY, cx: view.cx, cy: view.cy, tap: true, moved: false }; canvas.setPointerCapture(e.pointerId); return; }
@@ -7719,7 +7852,7 @@ body.has-pages #stripGrip { display: block; }
       var pts = snapPts(s);
       if (pts) pts.forEach(function (q) { var d = Math.hypot(q[0] - x, q[1] - y); if (d <= bd) { bd = d; best = [q[0], q[1]]; } });
     });
-    return best;
+    return best || guideSnap(x, y);
   }
   function snapPts(s) {
     var p = s.points;
@@ -7943,7 +8076,7 @@ body.has-pages #stripGrip { display: block; }
     var s = { color: state.pen.color, width: state.pen.width, hi: state.pen.hi, tip: tipOk(state.pen.tip), shape: sketchShape(t.kind), points: pts.map(function (q) { return [q[0], q[1]]; }), at: Date.now() };
     if (dashOk(state.pen.dash)) s.dash = state.pen.dash;
     if (s.tip === "pencil") s.seed = t.seed != null ? t.seed : newSeed();
-    if ((o.close || gon) && pts.length > 2) { s.closed = true; if (inkKind() === "shape" && fillOk(state.pen.fill)) s.fill = state.pen.fill; }
+    if ((o.close || gon) && pts.length > 2) { s.closed = true; fillFrom(s); }
     else penEnds(s);
     taking = null; takeBar();
     snapshot();
@@ -8060,7 +8193,7 @@ body.has-pages #stripGrip { display: block; }
       // (a pencil's grain as it will be when finished: the seed it will have, picked now)
       if (look.tip === "pencil") look.seed = t.seed != null ? t.seed : (t.seed = newSeed());
       // a polygon is shown closed as it is clicked out, back to its first corner
-      if (t.near || (t.kind === "polygon" && all.length > 2)) { look.closed = true; if (inkKind() === "shape" && fillOk(state.pen.fill)) look.fill = state.pen.fill; }
+      if (t.near || (t.kind === "polygon" && all.length > 2)) { look.closed = true; fillFrom(look); }
       else penEnds(look);
       drawLine(c, look);
     }
@@ -8156,7 +8289,7 @@ body.has-pages #stripGrip { display: block; }
   // The selected take-off's read-out in the Move panel: "12.40 m² · perimeter 14.20 m · 6 corners", "18.40 m · 4
   // points", "Doors · marker 7 of 12 on this page"
   function takeReadout(s) {
-    if (byPoints(s)) return (s.shape === "curve" ? "Curve" : s.closed ? "Polygon" : "Polyline") + " · " + s.points.length + (s.shape === "poly" && s.closed ? " corners" : " points") + (s.closed && s.shape === "curve" ? " · closed" : "") + (s.fill && closedShape(s) ? " · " + FILLS[fillOk(s.fill)].name.toLowerCase() : "");
+    if (byPoints(s)) return (s.shape === "curve" ? "Curve" : s.closed ? "Polygon" : "Polyline") + " · " + s.points.length + (s.shape === "poly" && s.closed ? " corners" : " points") + (s.closed && s.shape === "curve" ? " · closed" : "") + (s.fill && closedShape(s) ? " · " + fillWords(s.fill, s.fillc) : "");
     var q = takeQty(s, mmPerPx()), f = function (v, u) { return (v == null ? "—" : v.toFixed(2)) + " " + u; };
     var dv = takeDer(s), d = dv ? " · " + dv : "";
     if (s.take === "area") {
@@ -8356,12 +8489,14 @@ body.has-pages #stripGrip { display: block; }
       if (state.tool === "move") {
         var sq = selectedPic(), sk = !!sq && onKnob(sq, p), hk = sq && !sk ? picHandle(sq, p) : -1, tq = takePicked();
         canvas.style.cursor = spaceDown || sk ? "grab" : hk >= 0 ? picCursor(sq, hk) : h ? hitCursor(h)
-          : tq && takeCorner(tq, p, false) ? "crosshair" : legendColEdge(picAt(p), p) ? "col-resize" : cellUnder(p) ? "text" : picAt(p) || takeAt(p, false) || takeAt(p, true) ? "move" : "default";
+          : tq && takeCorner(tq, p, false) ? "crosshair" : legendColEdge(picAt(p), p) ? "col-resize" : cellUnder(p) ? "text" : picAt(p) || takeAt(p, false) || takeAt(p, true) ? "move"
+          : guideNear(p) ? (guideNear(p).a === "x" ? "col-resize" : "row-resize") : "default";
         return;
       }
       canvas.style.cursor = spaceDown ? "grab" : h ? hitCursor(h) : state.tool === "text" && cellUnder(p) ? "text" : state.tool === "draw" && e.altKey ? DROPPER : "crosshair";
       return;
     }
+    if (drag.part === "guide") { guideDragTo(e); return; }
     if (drag.part === "pan") {
       if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 10) drag.moved = true;
       view.cx = drag.cx - (e.clientX - drag.sx) / view.s; view.cy = drag.cy - (e.clientY - drag.sy) / view.s;
@@ -8769,6 +8904,7 @@ body.has-pages #stripGrip { display: block; }
   function endDrag(cancelled) {
     if (!drag) return;
     var d = drag; drag = null;
+    if (d.part === "guide") { guideDragEnd(d, cancelled); return; }
     if (d.part === "colw") { if (!d.moved) history.pop(); sync(); render(); return; }
     if (d.part === "cellClick") { if (!cancelled) { selectPic(d.cell.q); sync(); render(); openCell(d.cell); } return; }
     if (d.part === "wheel") {
@@ -9105,6 +9241,9 @@ body.has-pages #stripGrip { display: block; }
       add(menuItem("Undo", "Ctrl+Z", undo, { disabled: history.length === 0 }));
       add(menuItem("Redo", "Ctrl+Y", redo, { disabled: future.length === 0 }));
       add(menuItem("Clear drawing", "", function () { $("clearDraw").click(); }, { disabled: state.strokes.length === 0 }));
+      var gn = guideNear(p);
+      if (gn) add(menuItem("Delete guide", "", function () { deleteGuide(gn); }));
+      if (state.guides.length) add(menuItem("Delete all guides", "", clearGuides));
       rule();
       add(menuItem("Export…", "Ctrl+S", function () { $("export").click(); }, { disabled: !state.img }));
       add(menuItem(doc ? "Save this page as an image" : "Save image", "", savePng, { disabled: !state.img }));
@@ -9333,7 +9472,7 @@ body.has-pages #stripGrip { display: block; }
   function newPage(source, n, proxy, bw, bh, k) {
     var pg = { source: source, n: n, proxy: proxy || null, bw: bw, bh: bh, k: k, rot: 0, crop: null, gen: 0,
                img: null, rendering: null, used: 0, el: null, thumb: null,
-               notes: [], strokes: [], pics: [], edits: [], sel: -1, picks: [], history: [], future: [] };
+               notes: [], strokes: [], pics: [], edits: [], guides: [], sel: -1, picks: [], history: [], future: [] };
     sizePage(pg);
     pg.refW = pg.w; pg.refH = pg.h;           // markup sizes stay as they were when the page is turned or cropped
     return pg;
@@ -9483,7 +9622,7 @@ body.has-pages #stripGrip { display: block; }
                              : imageSource(state.img, state.file, state.dpi || 96, state.name);
     source.dpiRead = !!state.dpiRead;
     var pg = newPage(source, 1, null, state.w * 72 / source.dpi, state.h * 72 / source.dpi, source.dpi / 72);
-    pg.notes = state.notes; pg.strokes = state.strokes; pg.pics = state.pics; pg.sel = state.sel; pg.picks = state.picks; pg.edits = [];
+    pg.notes = state.notes; pg.strokes = state.strokes; pg.pics = state.pics; pg.sel = state.sel; pg.picks = state.picks; pg.edits = []; pg.guides = state.guides;
     pg.history = history; pg.future = future; pg.pageRatio = state.pageRatio;
     var label = state.blank ? "Blank page" : (state.file && state.file.name) || state.name;
     doc = { name: state.name, label: label, sources: [source], cur: 0, pages: [pg] };
@@ -9553,7 +9692,7 @@ body.has-pages #stripGrip { display: block; }
   function stashPage() {
     if (!doc) return;
     var pg = doc.pages[doc.cur];
-    pg.notes = state.notes; pg.strokes = state.strokes; pg.sel = state.sel; pg.picks = state.picks; pg.pageRatio = state.pageRatio; pg.pics = state.pics; pg.edits = state.edits;
+    pg.notes = state.notes; pg.strokes = state.strokes; pg.sel = state.sel; pg.picks = state.picks; pg.pageRatio = state.pageRatio; pg.pics = state.pics; pg.edits = state.edits; pg.guides = state.guides;
     pg.history = history; pg.future = future;
   }
   function showPage(i, first, said) {
@@ -9573,7 +9712,7 @@ body.has-pages #stripGrip { display: block; }
     doc.cur = i;
     var pg = doc.pages[i], total = doc.pages.length;
     state.notes = pg.notes; state.strokes = pg.strokes; state.sel = pg.sel; state.picks = pg.picks; state.pageRatio = pg.pageRatio != null ? pg.pageRatio : null;
-    state.pics = pg.pics || []; state.edits = pg.edits || []; state.pg = pg; picSel = null; takePick = null;
+    state.pics = pg.pics || []; state.edits = pg.edits || []; state.guides = pg.guides || []; state.pg = pg; picSel = null; takePick = null;
     closeAsk(true);
     history = pg.history; future = pg.future;
     state.w = pg.w; state.h = pg.h; state.refW = pg.refW; state.refH = pg.refH; state.img = pg.img || whitePage();
@@ -9689,14 +9828,14 @@ body.has-pages #stripGrip { display: block; }
     cp.rot = pg.rot; cp.crop = pg.crop ? { x: pg.crop.x, y: pg.crop.y, w: pg.crop.w, h: pg.crop.h } : null;
     sizePage(cp); cp.refW = pg.refW; cp.refH = pg.refH; cp.pageRatio = pg.pageRatio;
     if (pg.redact) cp.redact = pg.redact.map(function (r) { return { x: r.x, y: r.y, w: r.w, h: r.h }; });
-    var m = JSON.parse(JSON.stringify({ notes: pg.notes, strokes: pg.strokes, pics: pg.pics || [], edits: pg.edits || [] }));
+    var m = JSON.parse(JSON.stringify({ notes: pg.notes, strokes: pg.strokes, pics: pg.pics || [], edits: pg.edits || [], guides: pg.guides || [] }));
     m.notes.forEach(function (n) { n.id = state.nextId++; });
     m.pics.forEach(function (q) {   // the copy's pictures are pictures of their own, showing the same image
       var id = "pic" + (state.nextId++) + Date.now().toString(36);
       delete q.sheet; delete q.page;   // a title block or a totals table on it says the copy's own sheet and page
       picStore[id] = picStore[q.id]; if (picThumb[q.id]) picThumb[id] = picThumb[q.id]; q.id = id;
     });
-    cp.notes = m.notes; cp.strokes = m.strokes; cp.pics = m.pics; cp.edits = m.edits;
+    cp.notes = m.notes; cp.strokes = m.strokes; cp.pics = m.pics; cp.edits = m.edits; cp.guides = m.guides;
     doc.pages.splice(i + 1, 0, cp);
     buildPageList();
     showPage(i + 1, true, "Page " + (i + 1) + " duplicated, with its markup: the copy is page " + (i + 2) + " of " + doc.pages.length + ".");
@@ -9711,6 +9850,10 @@ body.has-pages #stripGrip { display: block; }
       if (st.left) st.left = st.left.map(function (run) { return run.map(pt); });
       if (st.holes) st.holes = st.holes.map(function (run) { return run.map(pt); });
       if (st.lab) st.lab = pt(st.lab);
+    });
+    (o.guides || []).forEach(function (g) {
+      var a = g.a === "x" ? fn(g.at, 0) : fn(0, g.at), b = g.a === "x" ? fn(g.at, 1000) : fn(1000, g.at);
+      if (Math.abs(a[0] - b[0]) < 1e-6) { g.a = "x"; g.at = a[0]; } else { g.a = "y"; g.at = a[1]; }
     });
     (o.pics || []).forEach(function (q) {
       var c = fn(q.x + q.w / 2, q.y + q.h / 2); q.x = c[0] - q.w / 2; q.y = c[1] - q.h / 2;
@@ -11472,7 +11615,7 @@ body.has-pages #stripGrip { display: block; }
       state.img = im; state.w = im.naturalWidth; state.h = im.naturalHeight; state.refW = state.w; state.refH = state.h; state.file = file;
       view.zoom = 1; view.cx = state.w / 2; view.cy = state.h / 2;
       state.name = (file.name || "render").replace(/\.[^.]+$/, "");
-      state.notes = []; state.strokes = []; state.pics = []; state.edits = []; state.pg = null; picSel = null; picStore = {}; picThumb = {}; state.dpi = 96; state.dpiRead = false; state.pageRatio = null; select(-1); history = []; future = [];
+      state.notes = []; state.strokes = []; state.pics = []; state.edits = []; state.guides = []; state.pg = null; picSel = null; picStore = {}; picThumb = {}; state.dpi = 96; state.dpiRead = false; state.pageRatio = null; select(-1); history = []; future = [];
       closeAsk(true);
       readDpi(file).then(function (d) { if (d && token === loadToken && !doc) { state.dpi = d; state.dpiRead = true; sync(); } });
       state.blank = false; stage.classList.add("has-image");
@@ -12528,7 +12671,7 @@ body.has-pages #stripGrip { display: block; }
     if (doc) { stashPage(); return { d: doc, pages: doc.pages.slice() }; }
     var source = state.blank ? { kind: "blank", label: "Blank page", dpi: 96 } : imageSource(state.img, state.file, state.dpi || 96, state.name);
     var pg = newPage(source, 1, null, state.w * 72 / source.dpi, state.h * 72 / source.dpi, source.dpi / 72);
-    pg.notes = state.notes; pg.strokes = state.strokes; pg.pics = state.pics; pg.edits = []; pg.pageRatio = state.pageRatio;
+    pg.notes = state.notes; pg.strokes = state.strokes; pg.pics = state.pics; pg.edits = []; pg.guides = state.guides; pg.pageRatio = state.pageRatio;
     pg.refW = state.refW || state.w; pg.refH = state.refH || state.h;
     return { d: { name: state.name, label: state.name, sources: [source], pages: [pg], cur: 0 }, pages: [pg] };
   }
@@ -12852,10 +12995,12 @@ body.has-pages #stripGrip { display: block; }
       var edits = (m.raster || []).map(function (ed) {
         return { x: ed.x, y: ed.y, size: ed.size, angle: ed.angle || 0, family: ed.family || "sans", bold: !!ed.bold, italic: !!ed.italic, color: isHex(ed.color) ? ed.color : "#111214", text: ed.text, src: typeof ed.src === "number" ? ed.src : null };
       });
-      var e = { pg: pg, ims: ims, page: null, points: 0, xo: m.xo || null, has: !!(pg.notes.length || pg.strokes.length || pics.length || edits.length) };
+      var guides = (pg.guides || []).map(function (g) { return { a: g.a, at: g.at }; });
+      var e = { pg: pg, ims: ims, page: null, points: 0, xo: m.xo || null, has: !!(pg.notes.length || pg.strokes.length || pics.length || edits.length || guides.length) };
       if (!whole || !e.has) return e;
       e.page = { w: pg.w, h: pg.h, wPt: pg.wPt, hPt: pg.hPt, k: pg.k, refW: pg.refW, refH: pg.refH, ratio: ratioOf(pg), xo: m.xo || null,
                  notes: pg.notes.map(noteData), strokes: withPage(pg, function () { return bakedStrokes(pg.strokes); }), pics: pics, edits: edits };
+      if (guides.length) e.page.guides = guides;
       // the page as the reader takes it, on its own (its pictures stood in for: they are checked once, below)
       var test = { app: top.app, v: top.v, images: ims.map(function () { return "data:image/png;base64,AAAA"; }), pages: [e.page] };
       if (readMarkup(test, [e.page])) e.points = pointsIn(e.page); else e.page = null;
@@ -13140,7 +13285,8 @@ body.has-pages #stripGrip { display: block; }
       if (has(s, "end")) o.end = oneOf(s.end, HEADS);
       if (has(s, "start")) o.start = oneOf(s.start, HEADS);
       if (has(s, "shape")) o.shape = oneOf(s.shape, SHAPE_KINDS);
-      if (has(s, "fill")) o.fill = oneOf(s.fill, FILL_KEYS.slice(1));
+      if (has(s, "fill")) { if (s.fill === "white") { o.fill = "solid"; o.fillc = "white"; } else o.fill = oneOf(s.fill, FILL_KEYS.slice(1)); }
+      if (has(s, "fillc")) o.fillc = color(s.fillc);
       // a curve or a polyline goes through two points or more, and one closed on its first point through three or more
       if (byPoints(o) && (o.points.length < 2 || (o.closed && o.points.length < 3))) bad();
       if (has(s, "left")) o.left = list(s.left, MK.points).map(function (r) { return run(r, 1); });
@@ -13249,6 +13395,7 @@ body.has-pages #stripGrip { display: block; }
         o.strokes = list(p.strokes, MK.strokes).map(readStroke);
         o.pics = list(p.pics, MK.pics).map(readPic);
         o.edits = list(has(p, "edits") ? p.edits : [], MK.edits).map(readEdit);
+        o.guides = list(has(p, "guides") ? p.guides : [], 1000).map(function (g) { obj(g); return { a: oneOf(g.a, ["x", "y"]), at: num(g.at, -1e7, 1e7) }; });
         return o;
       });
       return out;
@@ -13398,6 +13545,7 @@ body.has-pages #stripGrip { display: block; }
       return o;
     });
     pg.edits = pg.proxy ? mp.edits : [];
+    pg.guides = (mp.guides || []).map(function (g) { return { a: g.a, at: g.at * s }; });
     pg.refW = mp.refW * s; pg.refH = mp.refH * s;
     pg.pageRatio = mp.ratio;
   }
@@ -13497,7 +13645,7 @@ body.has-pages #stripGrip { display: block; }
     if (hasWork() && !window.confirm("Start a new markup?")) { status("Nothing changed."); return; }
     ++loadToken;
     closeDoc();
-    state.notes = []; state.strokes = []; state.pics = []; state.edits = []; state.pg = null; picSel = null; picStore = {}; picThumb = {};
+    state.notes = []; state.strokes = []; state.pics = []; state.edits = []; state.guides = []; state.pg = null; picSel = null; picStore = {}; picThumb = {};
     state.dpi = 96; state.dpiRead = false; state.pageRatio = null; select(-1); history = []; future = [];
     closeAsk(true);
     saveTo = null; markSaved();
@@ -13819,7 +13967,7 @@ body.has-pages #stripGrip { display: block; }
                tip: tipOk(o.tip), dash: dashOk(o.dash), end: HEADS.indexOf(o.end) > 0 ? o.end : arrow ? "arrow" : "", start: HEADS.indexOf(o.start) > 0 ? o.start : "",
                form: gone ? "free" : own(FORMS, o.form) ? o.form : dflt.form, forms: kind === "shape" ? (Array.isArray(o.forms) ? o.forms.slice(0, SHAPE_GROUPS.length) : dflt.forms.slice()) : inkForms(o, dflt),
                lineSlot: LINE_SLOT.indexOf(o.lineSlot) >= 0 ? o.lineSlot : dflt.lineSlot,
-               slots: [validColor(sl[0], dflt.slots[0]), validColor(sl[1], dflt.slots[1])], fold: o.fold === true, fill: fillOk(o.fill) }, kind);
+               slots: [validColor(sl[0], dflt.slots[0]), validColor(sl[1], dflt.slots[1])], fold: o.fold === true, fill: o.fill === "white" ? "solid" : fillOk(o.fill), fillc: o.fill === "white" ? "white" : validColor(o.fillc, "") }, kind);
     };
     // what an ink's three form slots hold: as kept, or from the one form slot kept before (whatever it held goes into
     // its own slot now)
