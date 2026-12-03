@@ -733,7 +733,7 @@ body.has-pages #stripGrip { display: block; }
   <div id="stripGrip" role="separator" aria-orientation="vertical" aria-label="Page strip width" tabindex="0" title="Drag to make the page strip wider or narrower"></div>
   <section id="stage" aria-label="Image stage">
     <input id="cellEdit" type="text" hidden autocomplete="off" spellcheck="false" aria-label="Table cell" title="Enter: the cell below · Tab: the next along · Esc: as it was">
-    <canvas id="view" tabindex="0" aria-label="Render with notes. The left button draws (or measures, with Measure on), the wheel button erases, dragging with the right button adds a note, a right-click opens a menu. D, N and M switch between Draw, Notes and Measure. Ctrl or Cmd+Z to undo."></canvas>
+    <canvas id="view" tabindex="0" aria-label="Render with notes. The left button uses the tool that is on, the wheel button opens the tool wheel (with Legacy controls on in Options it erases, and dragging with the right button adds a note), a right-click opens a menu. D, N and M switch between Draw, Notes and Measure. Ctrl or Cmd+Z to undo."></canvas>
     <div id="hint"></div>
     <div id="hud" hidden></div>
     <div id="status" role="status" aria-live="polite">Blank canvas. Open, drop or paste a render to mark it up instead.</div>
@@ -746,7 +746,7 @@ body.has-pages #stripGrip { display: block; }
       <button id="toolMeasure" aria-pressed="false" aria-label="Measure" title="Measure (M): dimensions, and areas, lengths and counts as its modes; M again for the next"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16.5L16.5 3 21 7.5 7.5 21z"/><path d="M7.2 12.3l2 2M10.2 9.3l2 2M13.2 6.3l2 2"/></svg></button>
       <button id="toolErase" aria-pressed="false" aria-label="Eraser" title="Eraser (E): the left button erases"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(-45 12 11)"><rect x="4" y="7" width="16" height="8" rx="2"/><rect x="4" y="7" width="6.5" height="8" rx="2" fill="currentColor"/></g><path d="M10 21h10"/></svg></button>
       <span class="sep" aria-hidden="true"></span>
-      <button id="orthoBtn" aria-pressed="false" aria-label="Ortho" title="Ortho (F8): lines, curves' and outlines' points, dimensions and leaders go level, upright or at 45°"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v15h15"/><path d="M5 19 16 8"/><path d="M5 15h4v4"/></svg></button>
+      <button id="orthoBtn" aria-pressed="false" aria-label="Ortho" title="Ortho (F8): lines, curves' and outlines' points, dimensions and leaders drawn near level, upright or 45° go onto it (Shift: always)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v15h15"/><path d="M5 19 16 8"/><path d="M5 15h4v4"/></svg></button>
       <button id="setBtn" aria-label="Options" title="Options: how the mouse works, and the shortcuts (?)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     </div>
     <div id="editBar" class="floatbar" role="group" aria-label="Edit text" hidden><span>Edit text: click words · click blank to add · drag to white out</span><button id="editDone" class="primary">Done</button></div>
@@ -1400,7 +1400,7 @@ body.has-pages #stripGrip { display: block; }
                 // ratio: the scale the drawings are at (100 for 1:100), or null. One for every page and drawing, kept
                 // for next time; with the paper size of a page, or an image's dpi, it gives the length of a pixel.
                 eraserTip: "round",     // the eraser's shape: round, or an upright square
-                ratio: null, pageRatio: null, dpi: 96, dpiRead: false, unit: "mm", dim: { color: "red", size: 1, slots: ["blue", "green"] }, showLen: true, ortho: false, wheelErase: true,
+                ratio: null, pageRatio: null, dpi: 96, dpiRead: false, unit: "mm", dim: { color: "red", size: 1, slots: ["blue", "green"] }, showLen: true, ortho: false, wheelErase: false,
                 // what every title block says (settings, kept for next time), the initials on a stamp and the office's
                 // name, and the office's own stamps
                 title: { project: "", client: "", status: "", date: "", drawn: "", checked: "" }, office: { initials: "", name: "" }, ownStamps: [],
@@ -5329,7 +5329,7 @@ body.has-pages #stripGrip { display: block; }
   // an outline's next point, a dimension and a note's leader (as Shift keeps them, while it is held)
   function setOrtho(on) {
     state.ortho = !!on; sync(); saveSettings();
-    status(state.ortho ? "Ortho on: lines go level, upright or at 45°." : "Ortho off.");
+    status(state.ortho ? "Ortho on: a line drawn near level, upright or 45° goes onto it; any other angle stays as drawn." : "Ortho off.");
   }
   $("orthoBtn").addEventListener("click", function () { setOrtho(!state.ortho); });
   $("penScreen").addEventListener("pointerdown", function (e) { e.preventDefault(); });
@@ -6621,6 +6621,27 @@ body.has-pages #stripGrip { display: block; }
     t = Math.max(t, 0);
     return [a[0] + ux * t, a[1] + uy * t];
   }
+  // Ortho: a line drawn close to level, upright or 45° from a (its end within ORTHO_PX of that line on the screen, and
+  // within ORTHO_ANG of its angle) is pulled onto it; drawn at any other angle, a gentle slope too, it stays as drawn.
+  // Shift keeps it on the nearest of the eight directions, wherever it is.
+  var ORTHO_PX = 10, ORTHO_ANG = 6 * Math.PI / 180;
+  function orthoNear(a, x, y) {
+    var dx = x - a[0], dy = y - a[1], len = Math.hypot(dx, dy);
+    if (!len) return null;
+    var ang = Math.atan2(dy, dx), off = Math.abs(ang - Math.round(ang / (Math.PI / 4)) * (Math.PI / 4));
+    if (off > ORTHO_ANG || len * Math.sin(off) * view.s > ORTHO_PX) return null;
+    return snapNote(a, x, y);
+  }
+  function orthoSnap(a, x, y) { return orthoNear(a, x, y) || [x, y]; }
+  // the same pull for a point q that Shift would put the pointer's [x, y] on: taken only when it is that close
+  function orthoPull(q, x, y) { return Math.hypot(q[0] - x, q[1] - y) * view.s <= ORTHO_PX ? q : [x, y]; }
+  // where a note's leader end being moved to [x, y] goes: forced straight with Shift, pulled straight with Ortho near it
+  function leadSnap(n, x, y, pill, shift) {
+    var fix = pill ? [n.tx, n.ty] : [n.px, n.py];
+    if (shift) return angledLead(n) ? (pill ? snapPill(n, x, y) : snapSpot(n, x, y)) : snapNote(fix, x, y);
+    if (!state.ortho) return [x, y];
+    return angledLead(n) ? orthoPull(pill ? snapPill(n, x, y) : snapSpot(n, x, y), x, y) : orthoSnap(fix, x, y);
+  }
   // Shift while clicking out a curve or a polyline (or moving one of its points): the point goes on the nearest line at
   // a multiple of 15° from the point before a, as far along it as the pointer is, and no further than the image's edge
   function snap15(a, x, y) {
@@ -6678,8 +6699,9 @@ body.has-pages #stripGrip { display: block; }
     var o = { x: n.tx - bx * c, y: n.ty - bx * si }, U = [-(k.u[0] * c - k.u[1] * si), -(k.u[0] * si + k.u[1] * c)], len = alongIn(o, U, Math.max(k.len, headLen(L)));
     return [clamp(o.x + U[0] * len, 0, state.w), clamp(o.y + U[1] * len, 0, state.h)];
   }
-  // The mouse always works the same way: the left button draws, the wheel button erases, and the right button
-  // adds a note when it is dragged and opens the pop-up menu on a plain click (a two-finger tap on a trackpad).
+  // With Legacy controls on the mouse always works the same way: the left button draws, the wheel button erases, and
+  // the right button adds a note when it is dragged and opens the pop-up menu on a plain click (a two-finger tap on a
+  // trackpad). Off (as it is to begin with), the left button uses the tool that is on and the wheel opens the tool wheel.
   // A finger or a stylus has only the one "button", so it does what the Draw / Notes switch says.
   // Pills and their dots can be picked up with the left or the right button.
   var IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || "");
@@ -7287,8 +7309,10 @@ body.has-pages #stripGrip { display: block; }
   function takePoint(p, shift) {
     var x = clamp(p.x, 0, state.w), y = clamp(p.y, 0, state.h), last = taking && taking.pts.length ? taking.pts[taking.pts.length - 1] : null;
     // a curve's or a polyline's point goes where it is put; with Shift on a line at 15° steps from the last
-    if (sketching(taking)) return { pt: last && shift ? snap15(last, x, y) : last && state.ortho ? snapNote(last, x, y) : [x, y] };
-    if (last && (shift || state.ortho)) return lineUp(snapNote(last, x, y), last, true);
+    if (sketching(taking)) return { pt: last && shift ? snap15(last, x, y) : last && state.ortho ? orthoSnap(last, x, y) : [x, y] };
+    if (last && shift) return lineUp(snapNote(last, x, y), last, true);
+    var on = last && state.ortho ? orthoNear(last, x, y) : null;
+    if (on) return lineUp(on, last, true);
     var c = cornerNear(x, y);
     if (c) return { pt: c, snap: true };
     return lineUp(last ? snapLine(last, { x: x, y: y }) : [x, y], last, false);
@@ -7795,8 +7819,8 @@ body.has-pages #stripGrip { display: block; }
       var ring = d.r === 0 ? s.points : s.holes[d.r - 1], x = keep(p.x, d.from[0], state.w), y = keep(p.y, d.from[1], state.h);
       // Shift: level, upright or 45° from the corner before; otherwise onto a corner of another take-off close by. A
       // curve's or a polyline's point goes at 15° steps from the one before with Shift, and otherwise where it is put.
-      if (byPoints(s)) ring[d.k] = e.shiftKey && d.prev ? snap15(d.prev, x, y) : state.ortho && d.prev ? snapNote(d.prev, x, y) : [x, y];
-      else ring[d.k] = (e.shiftKey || state.ortho) && d.prev ? snapNote(d.prev, x, y) : cornerNear(x, y, s) || [x, y];
+      if (byPoints(s)) ring[d.k] = e.shiftKey && d.prev ? snap15(d.prev, x, y) : state.ortho && d.prev ? orthoSnap(d.prev, x, y) : [x, y];
+      else ring[d.k] = e.shiftKey && d.prev ? snapNote(d.prev, x, y) : (state.ortho && d.prev && orthoNear(d.prev, x, y)) || cornerNear(x, y, s) || [x, y];
       render();
       return;
     }
@@ -8071,7 +8095,7 @@ body.has-pages #stripGrip { display: block; }
     if (drag.part === "dim") {
       // close to level, upright or 45 degrees it snaps there; with Shift it always does
       var d0 = drag.stroke.points[0];
-      drag.stroke.points[1] = e.shiftKey || state.ortho ? snapNote(d0, x, y) : snapLine(d0, { x: x, y: y });
+      drag.stroke.points[1] = e.shiftKey ? snapNote(d0, x, y) : (state.ortho && orthoNear(d0, x, y)) || snapLine(d0, { x: x, y: y });
       render();
       return;
     }
@@ -8092,7 +8116,7 @@ body.has-pages #stripGrip { display: block; }
       }
       if (e.shiftKey || s.straight) {
         s.straight = true;
-        s.points = [s.points[0], state.ortho ? snapNote(s.points[0], x, y) : snapLine(s.points[0], { x: x, y: y })];
+        s.points = [s.points[0], state.ortho ? (e.shiftKey ? snapNote(s.points[0], x, y) : orthoSnap(s.points[0], x, y)) : snapLine(s.points[0], { x: x, y: y })];
       } else {
         var last = s.points[s.points.length - 1];
         if (Math.hypot(x - last[0], y - last[1]) > 1.5 / view.s) s.points.push([x, y]);
@@ -8132,7 +8156,7 @@ body.has-pages #stripGrip { display: block; }
     if (drag.part === "create") {
       if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
       drag.moved = true;
-      var q = e.shiftKey || state.ortho ? (angledLead(n) ? snapPill(n, x, y) : snapNote([n.tx, n.ty], x, y)) : [x, y];
+      var q = leadSnap(n, x, y, true, e.shiftKey);
       n.px = q[0]; n.py = q[1];
       render();
       return;
@@ -8141,9 +8165,9 @@ body.has-pages #stripGrip { display: block; }
     // with Shift the end being dragged keeps the leader straight from the end that stays put (an angled one's
     // slanted part at a clean angle from its shoulder)
     if (drag.part === "pill") {
-      q = (e.shiftKey || state.ortho) && !drag.bare ? (angledLead(n) ? snapPill(n, x, y) : snapNote([n.tx, n.ty], x, y)) : [x, y]; n.px = q[0]; n.py = q[1];
+      q = drag.bare ? [x, y] : leadSnap(n, x, y, true, e.shiftKey); n.px = q[0]; n.py = q[1];
       if (drag.bare) dropArrow(n);                  // a plain comment keeps its dot under it
-    } else { q = e.shiftKey || state.ortho ? (angledLead(n) ? snapSpot(n, x, y) : snapNote([n.px, n.py], x, y)) : [x, y]; n.tx = q[0]; n.ty = q[1]; }
+    } else { q = leadSnap(n, x, y, false, e.shiftKey); n.tx = q[0]; n.ty = q[1]; }
     drag.moved = true;
     render();
   });
@@ -10980,7 +11004,8 @@ body.has-pages #stripGrip { display: block; }
       saveTo = null;               // a picture has no PDF to write into: its first Save is Save as
       sync(); render();
       markSaved();
-      status("Image loaded. Left-drag draws, the wheel button erases, right-drag adds a note.");
+      status(state.wheelErase ? "Image loaded. Left-drag draws, the wheel button erases, right-drag adds a note."
+        : "Image loaded. Left-drag uses the tool that is on; the wheel button opens the tool wheel.");
     };
     im.onerror = function () { status("That image could not be read. Try exporting it as PNG or JPG."); };
     im.src = url;
@@ -13375,6 +13400,7 @@ body.has-pages #stripGrip { display: block; }
     if (d.v >= 2 && typeof d.showLen === "boolean") state.showLen = d.showLen;
     if (typeof d.ortho === "boolean") state.ortho = d.ortho;
     // kept from version 4 on: before that it was always written as off, which was only the old default
+    // Legacy controls is off to begin with; a switch saved since version 4 is kept as it was set
     if (d.v >= 4 && typeof d.wheelErase === "boolean") state.wheelErase = d.wheelErase;
     if (typeof d.ratio === "number" && isFinite(d.ratio) && d.ratio > 0) state.ratio = d.ratio;
     // the eraser's own shape; before it had one it went with the pen's tip
