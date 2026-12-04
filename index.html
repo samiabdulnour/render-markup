@@ -14636,6 +14636,49 @@ body.has-pages #stripGrip { display: block; }
       whenBooted(function () { status("The shared file could not be opened."); });
     });
   }
+  // Handed a file by the page that opened this one. Site Analyst's EDIT opens the app in a new tab at ./?handoff=1
+  // and gives that tab the PDF it has just drawn, from one tab of the browser to the other: this page says it is
+  // ready (a message with nothing in it, so anyone may read it), the page that opened it answers with the file, and
+  // it opens as Open would open it. Nothing is fetched from an address and nothing is sent anywhere. A file is taken
+  // only from the window that opened this one, only from Site Analyst's own addresses (on a developer's machine,
+  // where both pages are local, from a local one), and only once: nothing else can put a file into the app. Opened
+  // on its own at ?handoff=1, with no page behind it, it is the app as ever. The address goes back to the app's own,
+  // so a reload starts on the blank canvas rather than waiting again.
+  var HANDOFF_FROM = ["https://site-analyst.com", "https://www.site-analyst.com"];
+  var LOCAL_PAGE = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+  function handsOver(origin) {
+    return HANDOFF_FROM.indexOf(origin) >= 0 || (LOCAL_PAGE.test(location.origin) && LOCAL_PAGE.test(origin));
+  }
+  if (/[?&]handoff=1(&|$)/.test(location.search)) {
+    try { window.history.replaceState(null, "", location.pathname + location.hash); } catch (err) { /* it keeps the query: harmless */ }
+    var behind = null;
+    try { behind = window.opener; } catch (err) { /* none it may reach */ }
+    if (behind) {
+      var handed = false, waiting = null;
+      window.addEventListener("message", function (e) {
+        var d = e.data;
+        if (handed || e.source !== behind || !handsOver(e.origin) || !d || d.drawingEditor !== "open") return;
+        var files = Array.prototype.filter.call(d.files || [], function (f) { return f instanceof File && f.size > 0; });
+        if (!files.length) return;
+        handed = true;
+        clearInterval(waiting);
+        whenBooted(function () { openMany(files); });
+        try { e.source.postMessage({ drawingEditor: "opened" }, e.origin); } catch (err) { /* it has gone: the file is here all the same */ }
+      });
+      behind.postMessage({ drawingEditor: "ready" }, "*");
+      // A large drawing takes a while to reach the page that hands it over, so the wait is said until it is here,
+      // and for two minutes at most: after that the page behind has gone, or has said on its own tab what went wrong.
+      whenBooted(function () {
+        var said = 0, wait = function () {
+          if (handed) return;
+          if (++said > 40) { clearInterval(waiting); status("The drawing did not arrive. Download its PDF and open it here."); return; }
+          status("Waiting for the drawing from Site Analyst…");
+        };
+        wait();
+        waiting = setInterval(wait, 3000);
+      });
+    }
+  }
   // Android puts a share in the app's one window, in place of what is open there. So in the installed app, a page
   // with markup on it tells the service worker as it is about to go, and the worker hands it the shared files
   // instead: the page stays, and opens them as Open does, asking first. It only tells; it never asks to stay, so a
