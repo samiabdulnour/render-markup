@@ -1850,6 +1850,58 @@ body.has-pages #stripGrip { display: block; }
       if (!bare(n)) return;
     }
   }
+  // ----- more arrows from one note -----
+  // A note can point at more than one spot. Its first arrow ends at tx, ty; n.tips holds the ends of the others, each
+  // [x, y], and a note with only the one has no tips. The others leave the pill as the first does (straight, or angled
+  // with the same shoulder) and end as it does, in the same weight and size. An end dragged onto its own pill comes off
+  // (the first one's place taken by the next), as the first one's does on a note with no others.
+  var TIPS_MAX = 50;
+  function tipsOf(n) { return n && Array.isArray(n.tips) ? n.tips : []; }
+  // the note as seen from its k-th other arrow: the same note, its spot that arrow's end, for drawing it and moving it
+  function tipNote(n, k) { var m = Object.create(n), t = n.tips[k]; m.tx = t[0]; m.ty = t[1]; return m; }
+  function underPill(n, L, x, y) { var t = toLocal(n, L, x, y); return outside(L, t.x, t.y) <= 0; }
+  // Where an arrow added with a click goes: the last one swung 30° round the middle of the pill, or the other way, or
+  // further round, the first of those on the page, clear of the pill and of the other ends
+  function fanTip(n) {
+    var L = layout(n, ctx), ts = tipsOf(n), last = ts.length ? ts[ts.length - 1] : [n.tx, n.ty];
+    var vx = last[0] - n.px, vy = last[1] - n.py, gap = Math.max(L.fs * 1.5, 14 / view.s);
+    var ends = [[n.tx, n.ty]].concat(ts), turns = [30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180];
+    for (var i = 0; i < turns.length; i++) {
+      var r = turns[i] * Math.PI / 180, x = n.px + vx * Math.cos(r) - vy * Math.sin(r), y = n.py + vx * Math.sin(r) + vy * Math.cos(r);
+      if (x < 0 || y < 0 || x > state.w || y > state.h || underPill(n, L, x, y)) continue;
+      if (ends.some(function (e) { return Math.hypot(e[0] - x, e[1] - y) < gap; })) continue;
+      return [x, y];
+    }
+    var r0 = Math.PI / 6;
+    return [clamp(n.px + vx * Math.cos(r0) - vy * Math.sin(r0), 0, state.w), clamp(n.py + vx * Math.sin(r0) + vy * Math.cos(r0), 0, state.h)];
+  }
+  // Another arrow for a note (its first back, for a plain comment): which it is (-1 the first, else its place in tips),
+  // or null when it cannot have one
+  function addTip(n) {
+    if (bare(n)) { giveArrow(n); return bare(n) ? null : -1; }
+    if (tipsOf(n).length >= TIPS_MAX) return null;
+    if (!n.tips) n.tips = [];
+    n.tips.push(fanTip(n));
+    return n.tips.length - 1;
+  }
+  // take one of a note's arrows off: k its place in tips, or -1 the first, whose place the next one takes
+  function dropTip(n, k) {
+    if (!tipsOf(n).length) { dropArrow(n); return; }
+    if (k < 0) { var t = n.tips.shift(); n.tx = t[0]; n.ty = t[1]; }
+    else n.tips.splice(k, 1);
+    if (!n.tips.length) delete n.tips;
+  }
+  // after a pill or an end has moved: an end left under the pill comes off, and a note left with no arrow at all keeps
+  // its dot in the middle of its pill (see tuck)
+  function tidyTips(n) {
+    if (n.tips) {
+      var L = layout(n, ctx);
+      n.tips = n.tips.filter(function (t) { return !underPill(n, L, t[0], t[1]); });
+      if (n.tips.length && bare(n, L)) { var t = n.tips.shift(); n.tx = t[0]; n.ty = t[1]; }
+      if (!n.tips.length) delete n.tips;
+    }
+    tuck(n);
+  }
   function leaderStart(n, L) {
     var t = toLocal(n, L, n.tx, n.ty);
     if (outside(L, t.x, t.y) <= 0) return null;
@@ -3473,8 +3525,9 @@ body.has-pages #stripGrip { display: block; }
     br.stroke(); c.restore();
   }
 
-  function drawNote(c, n, L) {
-    var col = colorOf(n);
+  // One of a note's leaders, from its pill to the spot n.tx, n.ty, with its end there (its other arrows are drawn as
+  // the note seen from each, see tipNote)
+  function drawLead(c, n, L, col) {
     var pts = leaderPts(n, L);
     if (pts) {
       // start: where it leaves the note; from: where its last (or only) part starts, which points the arrowhead
@@ -3500,6 +3553,11 @@ body.has-pages #stripGrip { display: block; }
       else if (end === "open") { c.beginPath(); c.moveTo(bx - uy * hw, by + ux * hw); c.lineTo(n.tx, n.ty); c.lineTo(bx + uy * hw, by - ux * hw); c.stroke(); }
       else if (end === "") { c.beginPath(); c.arc(n.tx, n.ty, dot, 0, Math.PI * 2); c.fill(); }
     }
+  }
+  function drawNote(c, n, L) {
+    var col = colorOf(n);
+    drawLead(c, n, L, col);
+    tipsOf(n).forEach(function (t, k) { drawLead(c, tipNote(n, k), L, col); });
     c.save();
     c.translate(n.px, n.py); c.rotate(L.ang);
     // Filled: the shape in the colour, the words in its ink. Outline: a border in the colour round the words,
@@ -3579,6 +3637,19 @@ body.has-pages #stripGrip { display: block; }
     if (Math.hypot(b.x - n.tx, b.y - n.ty) < ring + hs * Math.SQRT2) return null;
     return { x: b.x, y: b.y, r: r, hs: hs, ring: ring, lo: lo, hi: hi, s: g.s, sh: g.sh };
   }
+  // The + on the top right corner of the frame of the one note selected, which adds an arrow to it (a click), or drags
+  // one out to where it points: where it is and how far round (r, bigger for a finger); none on a text (its corner has
+  // a handle), on a note among several selected, or on one with as many arrows as it can have
+  function plusAt(n, L) {
+    if (!n || state.picks.length !== 1 || n !== selected() || shapeOf(n) === "text" || tipsOf(n).length >= TIPS_MAX) return null;
+    // (the corner that is top right on the screen, a vertical note's too)
+    var r = (lastTouch ? 11 : 8) / view.s, m = 5 / view.s, g = null;
+    [[1, -1], [1, 1], [-1, 1], [-1, -1]].forEach(function (k) {
+      var q = toGlobal(n, L, k[0] * (L.w / 2 + m), k[1] * (L.h / 2 + m));
+      if (!g || q.x - q.y > g.x - g.y + 1e-6) g = q;
+    });
+    return { x: g.x, y: g.y, r: r };
+  }
   function drawSelection(c, n, L) {
     c.save();
     c.translate(n.px, n.py); c.rotate(L.ang);
@@ -3601,15 +3672,27 @@ body.has-pages #stripGrip { display: block; }
       c.beginPath(); c.arc(0, -hh - KNOB / view.s, 6 / view.s, 0, Math.PI * 2); c.fill(); c.stroke();
     }
     c.restore();
-    if (bare(n, L)) return;                    // no dot to mark: it is under the pill
     c.save();
     c.strokeStyle = accent();
     c.lineWidth = 2 / view.s;
-    c.beginPath(); c.arc(n.tx, n.ty, Math.max(L.fs * 0.6, 9 / view.s), 0, Math.PI * 2); c.stroke();
+    // a ring round each of its dots (none round one under the pill: there is nothing there to mark)
+    var ring = Math.max(L.fs * 0.6, 9 / view.s);
+    [[n.tx, n.ty]].concat(tipsOf(n)).forEach(function (t) {
+      if (!underPill(n, L, t[0], t[1])) { c.beginPath(); c.arc(t[0], t[1], ring, 0, Math.PI * 2); c.stroke(); }
+    });
     // an angled leader of the one note selected: a handle on its bend, which drags the shoulder longer or shorter, a
     // hollow ring as the dot's is (so the corner it makes shows through), as far round as a press reaches it
     var bend = bendHandle(n, L);
     if (bend) { c.beginPath(); c.arc(bend.x, bend.y, bend.r, 0, Math.PI * 2); c.stroke(); }
+    // the + that adds an arrow: a round key in the accent, white round its edge so it shows on dark ink
+    var plus = plusAt(n, L);
+    if (plus) {
+      c.fillStyle = accent(); c.strokeStyle = "#ffffff"; c.lineWidth = 1.5 / view.s;
+      c.beginPath(); c.arc(plus.x, plus.y, plus.r, 0, Math.PI * 2); c.fill(); c.stroke();
+      var arm = plus.r * 0.5;
+      c.lineWidth = 2 / view.s; c.lineCap = "round";
+      c.beginPath(); c.moveTo(plus.x - arm, plus.y); c.lineTo(plus.x + arm, plus.y); c.moveTo(plus.x, plus.y - arm); c.lineTo(plus.x, plus.y + arm); c.stroke();
+    }
     c.restore();
   }
 
@@ -7278,10 +7361,13 @@ body.has-pages #stripGrip { display: block; }
     return { x: (e.clientX - r.left - view.ox) / view.s, y: (e.clientY - r.top - view.oy) / view.s };
   }
   function hit(p) {
+    // the + on the one note selected, which is drawn over everything
+    var sn = selected(), sl = sn ? layout(sn, ctx) : null, pb = sl ? plusAt(sn, sl) : null;
+    if (pb && Math.hypot(p.x - pb.x, p.y - pb.y) <= pb.r + 2 / view.s) return { i: state.sel, part: "plus" };
     var h = noteAt(p);
     // the handle on the bend of the one note selected (a finger takes it from further off, never past half the
     // shoulder): where no other note's dot or pill is, nor its own pill, nor its own dot's ring
-    var sn = selected(), hb = sn ? bendHandle(sn, layout(sn, ctx)) : null;
+    var hb = sn ? bendHandle(sn, sl) : null;
     if (hb && Math.hypot(p.x - hb.x, p.y - hb.y) <= hb.r &&
         (!h || (h.part === "target" && h.i === state.sel && Math.hypot(p.x - sn.tx, p.y - sn.ty) > hb.ring))) return { i: state.sel, part: "bend" };
     return h;
@@ -7292,6 +7378,11 @@ body.has-pages #stripGrip { display: block; }
       var n = state.notes[i], L = layout(n, ctx);
       var tr = Math.max(L.fs * 0.7, 12 / view.s);
       if (Math.hypot(p.x - n.tx, p.y - n.ty) <= tr && !bare(n, L)) return { i: i, part: "target" };
+      // the end of one of its other arrows (k: which)
+      var ts = tipsOf(n);
+      for (var k = ts.length - 1; k >= 0; k--) {
+        if (Math.hypot(p.x - ts[k][0], p.y - ts[k][1]) <= tr && !underPill(n, L, ts[k][0], ts[k][1])) return { i: i, part: "tip", k: k };
+      }
     }
     for (var j = state.notes.length - 1; j >= 0; j--) {
       var m = state.notes[j], M = layout(m, ctx), l = toLocal(m, M, p.x, p.y);
@@ -7301,7 +7392,8 @@ body.has-pages #stripGrip { display: block; }
   }
   // the pointer over a note: a dot moves, a pill is picked up, the bend's handle slides along the shoulder
   function hitCursor(h) {
-    if (h.part === "target") return "move";
+    if (h.part === "target" || h.part === "tip") return "move";
+    if (h.part === "plus") return "pointer";
     if (h.part !== "bend") return "grab";
     var a = layout(state.notes[h.i], ctx).ang;
     return Math.abs(Math.cos(a)) >= Math.abs(Math.sin(a)) ? "ew-resize" : "ns-resize";
@@ -7448,6 +7540,19 @@ body.has-pages #stripGrip { display: block; }
       drag = { part: "stroke", stroke: s };
       showPanel("draw");
       render();
+      return true;
+    }
+    if (h && (h.part === "plus" || h.part === "tip")) {
+      // the + on the note selected: another arrow, at once, which a drag takes on to where it points; or the end of one
+      // of a note's other arrows, picked up
+      snapshot();
+      var an = state.notes[h.i], ak = h.k;
+      if (h.part === "plus") ak = addTip(an); else select(h.i);
+      if (ak === null) { history.pop(); drag = { part: "idle" }; return true; }
+      var ae = ak < 0 ? [an.tx, an.ty] : an.tips[ak];
+      drag = { part: h.part, k: ak, dx: h.part === "plus" ? 0 : ae[0] - p.x, dy: h.part === "plus" ? 0 : ae[1] - p.y, sx: o.sx, sy: o.sy, moved: false };
+      if (state.tool !== "move") showPanel(panelOf(an));
+      sync(); render();
       return true;
     }
     if (h && h.part === "pill" && !o.right && tickAt(state.notes[h.i], p) >= 0) {
@@ -8663,7 +8768,8 @@ body.has-pages #stripGrip { display: block; }
         hoverAt = [p.x, p.y]; render();
         return;
       }
-      var h = hit(p);
+      var h = hit(p), plusTip = h && h.part === "plus" ? "Add an arrow (or drag it out to the spot)" : "";
+      if (canvas.title !== plusTip) canvas.title = plusTip;
       if (state.tool === "move") {
         var sq = selectedPic(), sk = !!sq && onKnob(sq, p), hk = sq && !sk ? picHandle(sq, p) : -1, tq = takePicked();
         canvas.style.cursor = spaceDown || sk ? "grab" : hk >= 0 ? picCursor(sq, hk) : h ? hitCursor(h)
@@ -8924,6 +9030,18 @@ body.has-pages #stripGrip { display: block; }
       return;
     }
     var n = selected(); if (!n) return;
+    if (drag.part === "plus" || drag.part === "tip") {
+      // an arrow's end follows the pointer (a new one's once the pointer has really moved), Shift and Ortho keeping it
+      // straight as they do the first one's
+      if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 3) return;
+      var te = drag.k < 0 ? null : tipsOf(n)[drag.k];
+      if (drag.k >= 0 && !te) return;
+      var tq = leadSnap(drag.k < 0 ? n : tipNote(n, drag.k), clamp(p.x + drag.dx, 0, state.w), clamp(p.y + drag.dy, 0, state.h), false, e.shiftKey);
+      if (te) { te[0] = tq[0]; te[1] = tq[1]; } else { n.tx = tq[0]; n.ty = tq[1]; }
+      drag.moved = true;
+      render();
+      return;
+    }
     if (drag.part === "bend") {
       // the shoulder follows the pointer along it, from half a text height to ten, and only as far as the spot lets
       // it be drawn (see bendOf), so the handle stops where the bend does and the note keeps no length it cannot show;
@@ -9210,6 +9328,21 @@ body.has-pages #stripGrip { display: block; }
       if (cancelled !== true && !d.dragged) openMenu(d.sx, d.sy, { x: d.last[0], y: d.last[1] });
       return;
     }
+    if (d.part === "plus" || d.part === "tip") {
+      // an end let go on its own pill comes off; an arrow added and dragged back onto the pill is no step to undo
+      var an = selected();
+      if (d.part === "tip" && !d.moved) history.pop();
+      else if (an) {
+        var had = tipsOf(an).length + (bare(an) ? 0 : 1);
+        tidyTips(an);
+        var has = tipsOf(an).length + (bare(an) ? 0 : 1);
+        if (d.part === "plus" && has < had) { history.pop(); status("No arrow added: its end went back onto the note."); }
+        else if (has < had) status("Arrow taken off. Undo brings it back.");
+        else if (d.part === "plus") status(d.moved ? "Arrow added." : "Arrow added: drag its end to the spot. An end dragged onto its note comes off.");
+      }
+      sync(); render(); setUndoButtons();
+      return;
+    }
     if (d.part === "bend" && d.moved && selected() && shoulderOf(selected()) === shoulderOf({ shoulder: d.was })) {
       // the bend dragged back to where it was, or across the shoulder: nothing changed, so leave undo as it was
       if (d.was === undefined) delete selected().shoulder; else selected().shoulder = d.was;
@@ -9224,8 +9357,9 @@ body.has-pages #stripGrip { display: block; }
       var clicked = cancelled !== true && state.picks.length === 1 ? selected() : null;
       if (clicked) focusText(!freshNote(clicked));
     } else {
-      // a dot left under its own pill: the note is a plain comment now, and the dot stays in the middle of it
-      picked().forEach(tuck);
+      // a dot left under its own pill: that arrow comes off, and a note left with none is a plain comment, its dot
+      // in the middle of it
+      picked().forEach(tidyTips);
       sync(); render();
     }
     setUndoButtons();
@@ -9357,8 +9491,14 @@ body.has-pages #stripGrip { display: block; }
       add(menuItem(n.outline ? "Make filled" : "Make outline", "", function () {
         var o = !n.outline; snapshot(); picked().forEach(function (x) { if (o) x.outline = true; else delete x.outline; }); sync(); render();
       }));
-      // notes keep their arrows; one whose dot was dragged under it can have it back
-      if (bare(n)) add(menuItem("Add arrow", "", function () { snapshot(); picked().forEach(giveArrow); sync(); render(); }));
+      // another arrow (as the + on the note gives); notes whose dot was dragged under them get that back
+      if (bare(n) || (!many && tipsOf(n).length < TIPS_MAX)) add(menuItem("Add arrow", "", function () {
+        snapshot(); if (many) picked().forEach(giveArrow); else addTip(n); sync(); render();
+      }));
+      // on the end of one of the arrows of a note with more than one: that arrow comes off
+      if (!many && tipsOf(n).length && (h.part === "tip" || h.part === "target")) add(menuItem("Remove this arrow", "", function () {
+        snapshot(); dropTip(n, h.part === "tip" ? h.k : -1); sync(); render();
+      }));
       if (!many) {
         var at = state.notes.indexOf(n);
         add(menuItem("Bring forward", "Ctrl+]", function () { stepNote(1); }, { disabled: at === state.notes.length - 1 }));
@@ -10029,7 +10169,10 @@ body.has-pages #stripGrip { display: block; }
   // Move every point of some markup (a page's, or an undo step's) through fn(x, y) → [x, y]; pictures also turn.
   function mapMarkup(o, fn, turn) {
     var pt = function (q) { var r = fn(q[0], q[1]); return q.length > 2 ? r.concat(q.slice(2)) : r; };
-    (o.notes || []).forEach(function (n) { var a = fn(n.px, n.py), b = fn(n.tx, n.ty); n.px = a[0]; n.py = a[1]; n.tx = b[0]; n.ty = b[1]; });
+    (o.notes || []).forEach(function (n) {
+      var a = fn(n.px, n.py), b = fn(n.tx, n.ty); n.px = a[0]; n.py = a[1]; n.tx = b[0]; n.ty = b[1];
+      if (Array.isArray(n.tips)) n.tips = n.tips.map(function (t) { return fn(t[0], t[1]).slice(0, 2); });
+    });
     (o.strokes || []).forEach(function (st) {
       st.points = st.points.map(pt);
       if (st.left) st.left = st.left.map(function (run) { return run.map(pt); });
@@ -13050,8 +13193,8 @@ body.has-pages #stripGrip { display: block; }
   // text, no form values; only what is in the overlay, which can be taken off again. Version 2 is version 1 with
   // those (take-off cut-outs and moved labels, heights and depths, totals tables, stamps, title blocks, and when and by
   // whom each thing was made); a file of version 1 is read as it always was. A note's angled leader is two plain fields
-  // of the note (noteData), in version 2 too: a reader from before them leaves them out, and the note is straight. A
-  // file of some pages of a set (Export of some pages, or one file a page) keeps what those read in the set: a title
+  // of the note (noteData), in version 2 too: a reader from before them leaves them out, and the note is straight. So are
+  // a note's other arrows (tips): a reader from before them shows the first alone. A file of some pages of a set (Export of some pages, or one file a page) keeps what those read in the set: a title
   // block its sheet number, a table of its page that page's number, and a table of every page, whose other pages are
   // not in the file, a picture of it.
   var MARKUP_FILE = "render-markup.json", MARKUP_V = 2;
@@ -13464,6 +13607,11 @@ body.has-pages #stripGrip { display: block; }
       // sets it (noteData); a straight leader has neither, so a shoulder on one is not what this app writes
       if (has(n, "leader")) o.leader = oneOf(n.leader, ["angled"]);
       if (has(n, "shoulder")) { if (o.leader !== "angled") bad(); o.shoulder = Math.round(num(n.shoulder, SHOULDER_MIN, SHOULDER_MAX) * 100) / 100; }
+      // the ends of its other arrows, each [x, y] (see tipsOf)
+      if (has(n, "tips")) {
+        var tl = list(n.tips, TIPS_MAX).map(function (q) { list(q, 2); if (q.length !== 2) bad(); return [num(q[0], -C, C), num(q[1], -C, C)]; });
+        if (tl.length) o.tips = tl;
+      }
       if (has(n, "rot")) o.rot = num(n.rot, -1000, 1000);
       if (has(n, "boxW")) o.boxW = num(n.boxW, 0, 10000);
       if (has(n, "boxH")) o.boxH = num(n.boxH, 0, 10000);
