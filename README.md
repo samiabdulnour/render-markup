@@ -111,6 +111,7 @@ Installed as an app, Drawing Editor can be the app your computer opens PDFs and 
 - **ChromeOS and Linux:** Drawing Editor is under Open with for PDFs and PNG, JPG and WebP pictures.
 - **Android:** install it from Chrome, then Share a PDF or a picture to Drawing Editor.
 - **iPhone, iPad, Safari and Firefox** cannot hand a file to a web app: use **Open file**.
+- **The other pictures in its folder:** a picture opened from a file (with Open or a drop in Chrome or Edge on a computer, or with Open with in the installed app) goes on to the picture before or after it in its folder with **←** and **→**, in the order Explorer and Finder list them by name (b2 before b10), as a photo viewer does. The browser hands the app the file alone, never its folder, so the first time a small box asks for the folder: **Choose the folder…** opens the browser's folder picker in it (Select Folder, then View files). A folder above it does as well. The app remembers the last ten folders chosen, with the folders inside them, so a picture opened from one later goes straight through it (the browser may ask once more whether the folder can be read). The status says where you are (3 of 12 in Renders). PNG, JPG, WebP, GIF, BMP and AVIF are gone through; PDFs, hidden files and the folders inside are not. Markup not saved is asked about before the next picture replaces it. The folder is read again at each step, so a render saved into it meanwhile shows up. The arrows do nothing while several files are open as one document, or on a picture pasted in.
 
 The first time, the browser asks whether Drawing Editor may open that kind of file. Files open in a new window, so work in another is never replaced; on Android, where the app has one window, a share asks before it replaces markup. Several opened at once become one document, as with Open. A PDF opened this way on a computer is the one **Save** writes back into, as one picked with Open is; until you Save, the copy on your computer is not changed. A file shared on Android is only read: Export saves a new one. When the app moves to its own domain, it has to be installed again from there.
 
@@ -154,6 +155,7 @@ The first time, the browser asks whether Drawing Editor may open that kind of fi
 | + / - | Zoom in / out |
 | Enter or F2 | Type in the selected note |
 | PageDown / PageUp | Next / previous page of a PDF |
+| ← / → | Previous / next picture in the folder of a picture opened from a file |
 | Delete / Backspace | Delete the selected picture or take-off, or the selected note or notes |
 | Ctrl/Cmd+V | Paste a picture onto the page |
 | Enter / Esc (while cropping) | Crop to the frame / leave the page as it was |

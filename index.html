@@ -1317,6 +1317,13 @@ body.has-pages #stripGrip { display: block; }
     </div>
   </div>
 </div>
+<div class="modal" id="folderModal" role="dialog" aria-modal="true" aria-labelledby="folderTitle">
+  <div class="box savebox">
+    <h3 id="folderTitle">The pictures in this folder</h3>
+    <p class="note" id="folderNote"></p>
+    <div class="actions"><button id="folderCancel">Not now</button><button id="folderGo" class="primary">Choose the folder…</button></div>
+  </div>
+</div>
 <div class="modal" id="saveModal" role="dialog" aria-modal="true" aria-labelledby="saveTitle">
   <div class="box savebox">
     <h3 id="saveTitle">Save</h3>
@@ -9696,6 +9703,9 @@ body.has-pages #stripGrip { display: block; }
       return;
     }
     if (typing || mod || e.altKey) return;
+    // ← and →: the picture before and after this one in its folder (a picture opened from a file, open on its own)
+    if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !e.shiftKey && !e.defaultPrevented && !drag && !picCropping && !taking &&
+        (el === canvas || el === document.body || (el && el.tagName === "BUTTON")) && stepPicture(e.key === "ArrowRight" ? 1 : -1)) { e.preventDefault(); return; }
     // cropping a picture: Enter keeps the crop, Esc puts the picture back as it was
     if (picCropping && (e.key === "Enter" || e.key === "Escape")) { e.preventDefault(); endPicCrop(e.key === "Enter"); return; }
     // holding Space turns the left button into a hand for dragging the image, when the image has the keyboard
@@ -11961,18 +11971,22 @@ body.has-pages #stripGrip { display: block; }
   }
 
   // ---------- loading images ----------
-  function loadFile(file, handle) {
+  // how (going through a folder, see stepPicture): { dir: the folder the file is in, asked: leaving the markup was
+  // asked about already, note: what the status says once it is open, loaded(ok): told when it is open, or is not }
+  function loadFile(file, handle, how) {
+    var fin = function (ok) { if (how && how.loaded) how.loaded(ok); };
     // opening starts a new markup: if there is any now, ask before it is cleared
-    if (file && hasWork() && !window.confirm("Open " + (file.name || "this file") + " as a new markup?")) {
+    if (file && !(how && how.asked) && hasWork() && !window.confirm("Open " + (file.name || "this file") + " as a new markup?")) {
       status("Nothing opened; the markup is as it was.");
-      return;
+      return fin(false);
     }
-    if (isPdf(file)) { loadPdf(file, handle); return; }
-    if (!file || !/^image\//.test(file.type)) { status("That file is not an image or a PDF. Open a PNG, JPG, WebP or PDF."); return; }
+    if (isPdf(file)) { loadPdf(file, handle); return fin(false); }
+    if (!file || !/^image\//.test(file.type)) { status("That file is not an image or a PDF. Open a PNG, JPG, WebP or PDF."); return fin(false); }
     var url = URL.createObjectURL(file), token = ++loadToken;
     var im = new Image();
     im.onload = function () {
-      if (token !== loadToken) return;
+      URL.revokeObjectURL(url);    // the picture is in: the file is not held on to as well (going through a folder of renders)
+      if (token !== loadToken) return fin(false);
       closeDoc();                  // (which ends an outline being drawn, too)
       state.img = im; state.w = im.naturalWidth; state.h = im.naturalHeight; state.refW = state.w; state.refH = state.h; state.file = file;
       view.zoom = 1; view.cx = state.w / 2; view.cy = state.h / 2;
@@ -11983,12 +11997,14 @@ body.has-pages #stripGrip { display: block; }
       state.blank = false; stage.classList.add("has-image");
       $("docname").textContent = (file.name || "Pasted image") + " · " + state.w + " × " + state.h + " px";
       saveTo = null;               // a picture has no PDF to write into: its first Save is Save as
+      here = handle && handle.kind === "file" ? { file: file, handle: handle, dir: (how && how.dir) || null } : null;
       sync(); render();
       markSaved();
-      status(state.wheelErase ? "Image loaded. Left-drag draws, the wheel button erases, right-drag adds a note."
+      status(how && how.note ? how.note : state.wheelErase ? "Image loaded. Left-drag draws, the wheel button erases, right-drag adds a note."
         : "Image loaded. Left-drag uses the tool that is on; the wheel button opens the tool wheel.");
+      fin(true);
     };
-    im.onerror = function () { status("That image could not be read. Try exporting it as PNG or JPG."); };
+    im.onerror = function () { URL.revokeObjectURL(url); status("That image could not be read. Try exporting it as PNG or JPG."); fin(false); };
     im.src = url;
   }
   // Several files at once (picked, or dropped) open as one document, in the order given: PDFs and images merged.
@@ -12010,6 +12026,141 @@ body.has-pages #stripGrip { display: block; }
   Array.prototype.forEach.call(document.querySelectorAll('label[for="file"]'), function (lab) {
     lab.addEventListener("click", function (e) { if (!CAN_SAVE) return; e.preventDefault(); pickFiles(); });
   });
+
+  // ---------- the other pictures in its folder ----------
+  // A picture opened from a file (with Open, a drop, or Open with in the installed app: each hands over a handle to the
+  // file, see openHandles) is mostly one of a folder of them, as renders are: ← and → open the picture before and after
+  // it there, in the order Explorer and Finder list them by name (b2 before b10), as a photo viewer does. The browser
+  // hands over the file alone, never the folder it is in, so the first time the folder is chosen once: a small box says
+  // why, and the browser's folder picker opens in that folder (Select Folder, then View files). A folder above it does
+  // as well. The folders chosen are kept (in IndexedDB, the one place a browser keeps a handle; the ten chosen last),
+  // so a picture opened from one later goes straight through it, the browser asking again at most whether the folder
+  // may be read. Only pictures are gone through (PNG, JPG, WebP, GIF, BMP and AVIF, not PDFs), and only while the
+  // picture is open on its own, not as a page of a document. Markup not saved is asked about first; the folder is read
+  // again at each step, so a render saved into it meanwhile is there.
+  var here = null;   // the picture on screen as opened from a file: { file, handle, dir: the folder it is in, once known }
+  var PIC_NAME = /\.(png|jpe?g|webp|gif|bmp|avif)$/i, FOLDERS_KEPT = 10, stepping = null, folderAsk = null;
+  function hereNow() { return here && !doc && !state.blank && state.file === here.file ? here : null; }
+  function byName(a, b) { return a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }) || (a < b ? -1 : a > b ? 1 : 0); }
+  function notSavedNow() { return savedSig !== null && docSig() !== savedSig; }
+  // the folders chosen, the one chosen (or used) last first
+  function foldersStore(how, fn) {
+    return new Promise(function (resolve, reject) {
+      if (!window.indexedDB) { reject(new Error("No IndexedDB")); return; }
+      var rq = indexedDB.open("render-markup-folders", 1);
+      rq.onupgradeneeded = function () { rq.result.createObjectStore("folders"); };
+      rq.onerror = function () { reject(rq.error); };
+      rq.onsuccess = function () {
+        var db = rq.result, tx, out;
+        try { tx = db.transaction("folders", how); out = fn(tx.objectStore("folders")); } catch (err) { db.close(); reject(err); return; }
+        tx.oncomplete = function () { db.close(); resolve(out && out.result); };
+        tx.onerror = tx.onabort = function () { db.close(); reject(tx.error); };
+      };
+    });
+  }
+  function keptFolders() { return foldersStore("readonly", function (st) { return st.get("list"); }).then(function (l) { return Array.isArray(l) ? l : []; }, function () { return []; }); }
+  function keepFolder(dir) {
+    return keptFolders().then(function (list) {
+      return Promise.all(list.map(function (d) { return Promise.resolve().then(function () { return d.isSameEntry(dir); }).catch(function () { return false; }); })).then(function (same) {
+        var next = [dir].concat(list.filter(function (d, i) { return !same[i]; })).slice(0, FOLDERS_KEPT);
+        return foldersStore("readwrite", function (st) { st.put(next, "list"); });
+      });
+    }).catch(function () { /* not kept: the folder is chosen again next time */ });
+  }
+  // from a folder that holds the file (path: the names down to it, from resolve) to the folder it is in
+  function walkTo(root, path) { return path.slice(0, -1).reduce(function (p, nm) { return p.then(function (d) { return d.getDirectoryHandle(nm); }); }, Promise.resolve(root)); }
+  // the folder the file is in, by a folder kept that holds it: { dir }, { refused } (not to be read), or null (none)
+  function findFolder(handle) {
+    return keptFolders().then(function (list) {
+      var i = 0;
+      function next() {
+        if (i >= list.length) return null;
+        var root = list[i++];
+        return Promise.resolve().then(function () { return root.resolve(handle); }).catch(function () { return null; }).then(function (path) {
+          if (!path || !path.length) return next();
+          return canUse(root, "read").then(function (ok) {
+            if (!ok) return { refused: root };
+            keepFolder(root);
+            return walkTo(root, path).then(function (dir) { return { dir: dir }; }, next);
+          });
+        });
+      }
+      return next();
+    });
+  }
+  // the pictures in a folder (its own, not those in folders inside it), in name order
+  function picturesIn(dir) {
+    var it = dir.values(), out = [];
+    function next() {
+      return it.next().then(function (r) {
+        if (r.done) return out;
+        var h = r.value;
+        if (h.kind === "file" && PIC_NAME.test(h.name) && h.name.charAt(0) !== ".") out.push(h);
+        return next();
+      });
+    }
+    return next().then(function (l) { return l.sort(function (a, b) { return byName(a.name, b.name); }); });
+  }
+  // d pictures on (1: the next, -1: the one before), from the picture open; false when there is no folder to go through
+  function stepPicture(d) {
+    var h = hereNow();
+    if (!h) return false;
+    if (stepping) { stepping.more += d; return true; }    // pressed again while the last one opens: on from there
+    stepping = { more: 0 };
+    (h.dir ? Promise.resolve({ dir: h.dir }) : findFolder(h.handle)).then(function (f) {
+      if (!f) { askFolder(h, d); return; }
+      if (f.refused) { status("Drawing Editor may not look in " + f.refused.name + ": ← and → ask again."); return; }
+      h.dir = f.dir;
+      return goStep(h, d);
+    }).catch(function () { status("The folder " + h.file.name + " is in could not be read."); }).then(function () {
+      var more = stepping ? stepping.more : 0;
+      stepping = null;
+      if (more && hereNow() && hereNow().dir) stepPicture(more);
+    });
+    return true;
+  }
+  function goStep(h, d) {
+    return picturesIn(h.dir).then(function (list) {
+      var n = list.length, folder = h.dir.name, names = list.map(function (q) { return q.name; }), at = names.indexOf(h.file.name), to;
+      if (at >= 0) to = at + d;
+      else {   // no longer there (renamed, or deleted): from where its name would be
+        var k = names.filter(function (nm) { return byName(nm, h.file.name) < 0; }).length;
+        to = d > 0 ? k + d - 1 : k + d;
+      }
+      to = clamp(to, 0, n - 1);
+      if (!n || to === at) {
+        status(n <= 1 ? "No other picture in " + folder + "." : d > 0 ? "This is the last picture in " + folder + " (" + n + " of " + n + ")." : "This is the first picture in " + folder + " (1 of " + n + ").");
+        return;
+      }
+      var q = list[to];
+      if (notSavedNow() && !window.confirm("Open " + q.name + "? The markup on " + h.file.name + " is not saved: it goes.")) { status("Nothing opened; the markup is as it was."); return; }
+      return q.getFile().then(function (file) {
+        return new Promise(function (done) {
+          loadFile(file, q, { dir: h.dir, asked: true, loaded: done, note: (to + 1) + " of " + n + " in " + folder + ": " + file.name + ". ← and → open the others." });
+        });
+      });
+    });
+  }
+  // the first time: what the folder is for, then the browser's folder picker, opened in it
+  function askFolder(h, d) {
+    if (typeof window.showDirectoryPicker !== "function") { status("This browser cannot look in the folder " + h.file.name + " is in."); return; }
+    folderAsk = { h: h, d: d };
+    $("folderNote").textContent = "← and → open the pictures before and after " + h.file.name + " in its folder, in name order. The browser gave Drawing Editor this picture alone: to see the others, choose its folder once, in the window that opens in it (Select Folder, then View files). A folder above it does too. It is remembered for next time, with the folders inside it.";
+    openModal("folderModal", "folderGo");
+  }
+  $("folderGo").addEventListener("click", function () {
+    var a = folderAsk;
+    folderAsk = null; closeModal("folderModal");
+    if (!a || hereNow() !== a.h) return;
+    Promise.resolve().then(function () { return window.showDirectoryPicker({ mode: "read", startIn: a.h.handle }); }).then(function (root) {
+      return Promise.resolve(root.resolve(a.h.handle)).then(function (path) {
+        if (!path || !path.length) { status(root.name + " does not hold " + a.h.file.name + ": choose the folder it is in, or one above it. ← and → ask again."); return; }
+        keepFolder(root);
+        return walkTo(root, path).then(function (dir) { a.h.dir = dir; if (hereNow() === a.h) stepPicture(a.d); });
+      });
+    }).catch(function (err) { status(err && err.name === "AbortError" ? "No folder chosen: ← and → ask again." : "That folder could not be opened."); });
+  });
+  $("folderCancel").addEventListener("click", function () { folderAsk = null; closeModal("folderModal"); status("← and → go through the folder's pictures once it is chosen: they ask again."); });
   // Add image: a picture goes onto the page; a PDF's pages are added after this page
   $("addImg").addEventListener("click", function () { $("addFile").click(); });
   $("addFile").addEventListener("change", function (e) { var f = e.target.files[0]; e.target.value = ""; if (isPdf(f)) addPages([f]); else addPicture(f); });
@@ -12513,7 +12664,7 @@ body.has-pages #stripGrip { display: block; }
         [k("Ctrl/Cmd+]") + " / " + k("Ctrl/Cmd+["), "Bring the selected picture forward / send it backward"]
       ]);
       table("File", [[k("Ctrl/Cmd+V"), "Paste a picture onto the page"]].concat(CAN_SAVE ? [[k("Ctrl/Cmd+S"), "Save into the file"], [k("Ctrl/Cmd+Shift+S"), "Save as a new file"]] : [[k("Ctrl/Cmd+S"), "Export"]]).concat([[k("Ctrl/Cmd+C"), "Copy the image"]]));
-      table("View", [[k("0"), "Fit the image"], [k("+") + " / " + k("-"), "Zoom in / out"], [k("PageDown") + " / " + k("PageUp"), "Next / previous page of a PDF"], [k("?"), "Options and these shortcuts"]]);
+      table("View", [[k("0"), "Fit the image"], [k("+") + " / " + k("-"), "Zoom in / out"], [k("PageDown") + " / " + k("PageUp"), "Next / previous page of a PDF"], [k("←") + " / " + k("→"), "Previous / next picture in the folder of a picture opened"], [k("?"), "Options and these shortcuts"]]);
     });
     $("keysGrid").innerHTML = html.join("");
   }
@@ -12529,7 +12680,7 @@ body.has-pages #stripGrip { display: block; }
   // of one of its fields, leaves it open.
   var pressedOn = null;
   document.addEventListener("pointerdown", function (e) { pressedOn = e.target; }, true);
-  ["setModal", "pdfModal", "formModal", "proModal"].forEach(function (id) {
+  ["setModal", "pdfModal", "formModal", "proModal", "folderModal"].forEach(function (id) {
     $(id).addEventListener("click", function (e) { if (e.target === $(id) && pressedOn === $(id)) closeModal(id); });
     $(id).addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeModal(id); } });
   });
@@ -13038,9 +13189,10 @@ body.has-pages #stripGrip { display: block; }
     pg.refW = state.refW || state.w; pg.refH = state.refH || state.h;
     return { d: { name: state.name, label: state.name, sources: [source], pages: [pg], cur: 0 }, pages: [pg] };
   }
-  // Write access to a file: asked for once, by Save itself (the browser asks the person)
-  function canWrite(h) {
-    var o = { mode: "readwrite" };
+  // Write access to a file: asked for once, by Save itself (the browser asks the person); read, to a folder (stepPicture)
+  function canWrite(h) { return canUse(h, "readwrite"); }
+  function canUse(h, mode) {
+    var o = { mode: mode };
     if (typeof h.queryPermission !== "function") return Promise.resolve(true);
     return Promise.resolve(h.queryPermission(o)).then(function (p) {
       if (p === "granted") return true;
