@@ -3638,16 +3638,22 @@ body.has-pages #stripGrip { display: block; }
     return { x: b.x, y: b.y, r: r, hs: hs, ring: ring, lo: lo, hi: hi, s: g.s, sh: g.sh };
   }
   // The + on the top right corner of the frame of the one note selected, which adds an arrow to it (a click), or drags
-  // one out to where it points: where it is and how far round (r, bigger for a finger); none on a text (its corner has
-  // a handle), on a note among several selected, or on one with as many arrows as it can have
+  // one out to where it points: where it is and how far round (r, bigger for a finger); none on a note among several
+  // selected, or on one with as many arrows as it can have. A text's corner has a handle that resizes its frame, and a
+  // press there goes to the handle first (see textHandle), so a text's + sits out along the corner's diagonal, its
+  // reach (r and 2 px, see hit) a pixel clear of the handle's (7 px past the frame, 16 for a finger).
   function plusAt(n, L) {
-    if (!n || state.picks.length !== 1 || n !== selected() || shapeOf(n) === "text" || tipsOf(n).length >= TIPS_MAX) return null;
-    // (the corner that is top right on the screen, a vertical note's too)
-    var r = (lastTouch ? 11 : 8) / view.s, m = 5 / view.s, g = null;
-    [[1, -1], [1, 1], [-1, 1], [-1, -1]].forEach(function (k) {
-      var q = toGlobal(n, L, k[0] * (L.w / 2 + m), k[1] * (L.h / 2 + m));
-      if (!g || q.x - q.y > g.x - g.y + 1e-6) g = q;
+    if (!n || state.picks.length !== 1 || n !== selected() || tipsOf(n).length >= TIPS_MAX) return null;
+    // (the corner that is top right on the screen, a vertical or turned one's too)
+    var r = (lastTouch ? 11 : 8) / view.s, m = 5 / view.s, g = null, k = null;
+    [[1, -1], [1, 1], [-1, 1], [-1, -1]].forEach(function (c) {
+      var q = toGlobal(n, L, c[0] * (L.w / 2 + m), c[1] * (L.h / 2 + m));
+      if (!g || q.x - q.y > g.x - g.y + 1e-6) { g = q; k = c; }
     });
+    if (shapeOf(n) === "text") {
+      var d = ((lastTouch ? 16 : 7) + (r * view.s + 3) / Math.SQRT2) / view.s;
+      g = toGlobal(n, L, k[0] * (L.w / 2 + m + d), k[1] * (L.h / 2 + m + d));
+    }
     return { x: g.x, y: g.y, r: r };
   }
   function drawSelection(c, n, L) {
