@@ -823,7 +823,7 @@ body.has-pages #stripGrip { display: block; }
     <!-- Ortho, Snap and Options: a card of their own, under the settings on a computer (see placeDock), over the
          drawing at its foot on a phone -->
     <div id="dock" role="toolbar" aria-label="Drawing aids">
-      <button id="orthoBtn" aria-pressed="false" aria-label="Ortho" title="Ortho (F8): lines, curves' and outlines' points, dimensions and leaders drawn near level, upright or 45° go onto it (Shift: always)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v15h15"/><path d="M5 19 16 8"/><path d="M5 15h4v4"/></svg><span class="lbl">Ortho</span></button>
+      <button id="orthoBtn" aria-pressed="false" aria-label="Ortho" title="Ortho (F8): lines, curves' and outlines' points, dimensions and leaders drawn near level or upright go onto it, and onto 45° from within half a degree (Shift: always)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v15h15"/><path d="M5 19 16 8"/><path d="M5 15h4v4"/></svg><span class="lbl">Ortho</span></button>
       <button id="snapBtn" aria-pressed="true" aria-label="Snap" title="Snap (F3): the ends of lines, the corners of shapes, take-offs and dimensions pull a point drawn close to them onto them"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v9a6 6 0 0 0 12 0V3"/><path d="M6 7.5h3.5M14.5 7.5H18"/></svg><span class="lbl">Snap</span></button>
       <button id="setBtn" aria-label="Options" title="Options: how the mouse works, and the shortcuts (?)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="lbl">Options</span></button>
     </div>
@@ -5722,7 +5722,7 @@ body.has-pages #stripGrip { display: block; }
   // an outline's next point, a dimension and a note's leader (as Shift keeps them, while it is held)
   function setOrtho(on) {
     state.ortho = !!on; sync(); saveSettings();
-    status(state.ortho ? "Ortho on: a line drawn near level, upright or 45° goes onto it; any other angle stays as drawn." : "Ortho off.");
+    status(state.ortho ? "Ortho on: a line drawn near level or upright goes onto it (onto 45° only from within half a degree); any other angle stays as drawn." : "Ortho off.");
   }
   $("orthoBtn").addEventListener("click", function () { setOrtho(!state.ortho); });
   // Snap, for every tool: on, a point drawn close to the end of a line, the corner of a shape, a take-off or the end
@@ -7306,11 +7306,13 @@ body.has-pages #stripGrip { display: block; }
     var a = layout(state.notes[h.i], ctx).ang;
     return Math.abs(Math.cos(a)) >= Math.abs(Math.sin(a)) ? "ew-resize" : "ns-resize";
   }
+  // the gentle snap (a dimension's, a take-off's corner, a straight line without Ortho): within 4° of level or upright
+  // it goes onto it; onto 45° only from within half a degree, so a line meant at 44° or 46° stays there
   function snapLine(a, p) {
     var dx = p.x - a[0], dy = p.y - a[1], len = Math.hypot(dx, dy);
     if (!len) return [p.x, p.y];
-    var ang = Math.atan2(dy, dx), step = Math.PI / 4, near = Math.round(ang / step) * step;
-    if (Math.abs(ang - near) < 0.07) ang = near;
+    var ang = Math.atan2(dy, dx), step = Math.PI / 4, k = Math.round(ang / step), near = k * step;
+    if (Math.abs(ang - near) < (k % 2 ? ORTHO_DIAG : 0.07)) ang = near;
     return [a[0] + Math.cos(ang) * len, a[1] + Math.sin(ang) * len];
   }
   // Shift while placing or moving a note keeps its leader straight: the end being moved stays on the nearest of
@@ -7326,15 +7328,16 @@ body.has-pages #stripGrip { display: block; }
     t = Math.max(t, 0);
     return [a[0] + ux * t, a[1] + uy * t];
   }
-  // Ortho: a line drawn close to level, upright or 45° from a (its end within ORTHO_PX of that line on the screen, and
+  // Ortho: a line drawn close to level or upright from a (its end within ORTHO_PX of that line on the screen, and
   // within ORTHO_ANG of its angle) is pulled onto it; drawn at any other angle, a gentle slope too, it stays as drawn.
-  // Shift keeps it on the nearest of the eight directions, wherever it is.
-  var ORTHO_PX = 10, ORTHO_ANG = 6 * Math.PI / 180;
+  // 45° pulls only from within ORTHO_DIAG (half a degree), so a line can be drawn at 44° or 46°, as a plan's walls
+  // sometimes are. Shift keeps it on the nearest of the eight directions, wherever it is.
+  var ORTHO_PX = 10, ORTHO_ANG = 6 * Math.PI / 180, ORTHO_DIAG = 0.5 * Math.PI / 180;
   function orthoNear(a, x, y) {
     var dx = x - a[0], dy = y - a[1], len = Math.hypot(dx, dy);
     if (!len) return null;
-    var ang = Math.atan2(dy, dx), off = Math.abs(ang - Math.round(ang / (Math.PI / 4)) * (Math.PI / 4));
-    if (off > ORTHO_ANG || len * Math.sin(off) * view.s > ORTHO_PX) return null;
+    var ang = Math.atan2(dy, dx), k = Math.round(ang / (Math.PI / 4)), off = Math.abs(ang - k * (Math.PI / 4));
+    if (off > (k % 2 ? ORTHO_DIAG : ORTHO_ANG) || len * Math.sin(off) * view.s > ORTHO_PX) return null;
     return snapNote(a, x, y);
   }
   function orthoSnap(a, x, y) { return orthoNear(a, x, y) || [x, y]; }
@@ -12342,7 +12345,7 @@ body.has-pages #stripGrip { display: block; }
         ["Right-click", "The menu"],
         [k("Shift") + " + drag", "Keep it straight: a line, a dimension, a note's leader" + (we ? ", the eraser" : "") + "; a square or a true circle"],
         [k("Shift") + " + click", "A curve's or a polyline's next point at 15° steps from the last"],
-        [k("F8"), "Ortho: a line drawn near level, upright or 45° goes onto it"],
+        [k("F8"), "Ortho: a line drawn near level or upright goes onto it, near 45° only within half a degree"],
         [k("F3"), "Snap: points go onto the ends and corners of what is drawn, close by"],
         [k("Ctrl") + " + drag", "Change the size of what that button does"],
         [k("Alt") + " + click", "With the Pen or the Highlighter: pick the colour clicked on"],
