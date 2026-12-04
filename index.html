@@ -248,7 +248,7 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel :is(.keys, .pal)[hidden] { display: none; }
 /* Shapes: its shapes in two rows of four */
 .panel .keys.shapes { flex-wrap: wrap; height: auto; }
-#txtCols, #eraserSize, #txtAlign, #totScope, #picScope { display: contents; }
+#eraserSize, #totScope, #picScope { display: contents; }
 /* a column's name typed in the Totals card; a table's cell typed in on the drawing */
 .panel #colList input { width: 100%; height: var(--key); padding: 0 8px; border: none; border-radius: 6px; background: var(--fill); color: var(--ink); font: inherit; }
 #cellEdit { position: fixed; z-index: 6; margin: 0; padding: 0; border: 0; border-radius: 0; background: #fff07a; color: #111214; box-sizing: border-box; outline: none; transform-origin: center; }
@@ -271,6 +271,9 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel .rule { height: 1px; margin: 4px 0; background: var(--divider); }
 .panel .blk + .blk { margin-top: 8px; }
 #penEnd { display: contents; }
+/* Compare's two versions under Overlay: each headed by its file's name (cut short with … when long), a rule between */
+#cmpOvl .bhead .nm { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cmpOvl .rule { margin: 10px 0 6px; }
 #penFill { display: contents; }  /* the fill keys, in the Fill row beside the fill colour key */   /* wraps the Arrow end key, which sits in the Stroke row beside Brush */
 .panel .bhead { min-height: var(--plh); }
 .panel .bhead .nm, .panel .lname { font-weight: 600; }
@@ -322,13 +325,6 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 #editor { display: flex; flex-direction: column; gap: var(--gap); }
 #editor > *, #editor > #textType > * { flex: none; width: var(--grid); }
 #editor > #textType:not([hidden]) { display: flex; flex-direction: column; gap: var(--gap); }
-#txtLayoutBox:not([hidden]) { display: flex; flex-direction: column; gap: var(--gap); }
-#txtLayoutBox > * { flex: none; width: var(--grid); }
-#txtLayout { justify-content: flex-start; gap: 6px; padding: 0 8px 0 10px; }
-#txtLayout .sum { display: flex; align-items: center; gap: 4px; margin-left: auto; color: var(--muted); font-size: 13px; }
-#txtLayout .sum svg { width: 16px; height: 16px; }
-#txtLayout .chev { display: flex; }
-#txtLayout[aria-expanded="true"] { background: var(--chosen-tint); }
 #noteOri, #noteFill, #noteEnd, #noteLead { display: contents; }
 .panel .screen.two { height: calc(2 * var(--key) + var(--gap)); }
 .panel .empty { min-height: var(--plh); margin: 0; padding: 0 8px; font: inherit; color: var(--ink); }
@@ -469,6 +465,7 @@ input.entry, .scalebox input {
 .menu.scalebox { padding: 12px; gap: 8px; min-width: 230px; }
 .scalebox .row { display: flex; gap: 6px; }
 .scalebox select { flex: none; }
+.scalebox .row .u { flex: none; align-self: center; min-width: 34px; color: var(--muted); }
 .scalebox .row button { flex: 1; justify-content: center; }
 .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 #picLineColors[hidden] { display: none; }
@@ -527,6 +524,10 @@ input.entry, .scalebox input {
 /* Install app, offered only by a browser that can install the page, sits at the other end of the row from Close */
 #installBtn { margin-right: auto; }
 #installBtn[hidden] { display: none; }
+/* Update, at the top once a newer version is out: a red dot before the word */
+#updateBtn[hidden] { display: none; }
+#updateBtn::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #d6301f; }
+.about .ver { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
 .optwrap { max-width: 520px; display: flex; flex-direction: column; gap: 6px; }
 details.optsub { border-top: 1px solid var(--divider); padding-top: 14px; margin-top: 10px; }
 details.optsub summary { cursor: pointer; text-transform: none; letter-spacing: normal; list-style: none; display: flex; align-items: center; gap: 8px; }
@@ -681,10 +682,23 @@ kbd { font-family: var(--font-mono); font-size: var(--fs); border: 1px solid var
 #fixList mark { background: var(--chosen-tint); color: inherit; border-radius: 3px; padding: 0 2px; }
 .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 input[type="file"] { display: none; }
-/* Page strip, shown down the left side when a document with several pages is open */
+/* Page strip, shown down the left side when a document is open (a PDF, or pages put together), folded away by its arrow */
 #pages { border-right: 1px solid var(--divider); background: var(--chrome); overflow-y: auto; padding: 12px 10px; min-height: 0; }
 #pages[hidden] { display: none; }
 #stripToggle { display: none; }
+/* on a computer the strip's head says which page this is, with an arrow that folds the strip away to a slim rail at
+   the left edge, whose arrow brings it back (on a phone the strip folds under a bar: below) */
+@media (min-width: 761px) {
+  #stripToggle { display: flex; align-items: center; justify-content: space-between; gap: 4px; position: sticky; top: 0; z-index: 1; width: 100%; min-height: 28px; margin: -6px 0 6px; padding: 2px 2px 2px 6px; border: 0; border-radius: 6px; background: var(--chrome); color: var(--muted); font-family: var(--font-mono); font-size: var(--fs); }
+  #stripToggle:hover { color: var(--ink); background: var(--chosen-tint); }
+  #stripToggle svg { flex: none; width: 16px; height: 16px; transform: rotate(90deg); }
+  #stripLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #pages.folded { padding: 8px 4px; overflow: hidden; }
+  #pages.folded #pageList, #pages.folded #stripLabel { display: none; }
+  #pages.folded #stripToggle { justify-content: center; margin: 0; padding: 0; min-height: 36px; }
+  #pages.folded #stripToggle svg { transform: rotate(-90deg); }
+  body.has-pages.strip-folded #stripGrip { display: none; }
+}
 body.has-pages main { grid-template-columns: var(--strip, 132px) 1fr var(--panel-w); }
 /* the page strip's edge: drag it (or use the arrow keys on it) to make the strip wider or narrower */
 #stripGrip { display: none; position: absolute; top: 0; bottom: 0; left: calc(var(--strip, 132px) - 4px); width: 8px; cursor: col-resize; z-index: 5; touch-action: none; }
@@ -734,6 +748,8 @@ body.has-pages #stripGrip { display: block; }
 @media (min-width: 761px) {
   main { grid-template-columns: 1fr; }
   body.has-pages main { grid-template-columns: var(--strip, 132px) 1fr; }
+  /* folded, the strip is a rail 36 px wide: the column of tools and settings moves over with the drawing */
+  body.strip-folded { --strip: 36px; }
   aside, aside:has(> .panel:not([hidden])) {
     position: absolute; top: 12px; left: 12px; z-index: 4; width: var(--panel-w); max-height: calc(100% - 24px);
     padding: 0; gap: 8px; background: transparent; box-shadow: none; pointer-events: none;
@@ -774,6 +790,7 @@ body.has-pages #stripGrip { display: block; }
 <body>
 <header>
   <h1><svg class="logo" viewBox="0 0 5318.7 643" role="img" aria-label="Drawing Editor"><title>Drawing Editor</title><path fill="currentColor" fill-rule="evenodd" d="M2720.9 692.3Q2655 692.3 2615.2 676.4Q2575.5 660.6 2557.3 631.4Q2539.1 602.2 2536.2 563.8L2650.9 563.8Q2654.9 578.5 2669.7 591.6Q2684.5 604.7 2720.9 604.7Q2769.7 604.7 2794.1 582Q2818.6 559.3 2818.6 511.5L2818.6 465.4Q2798.2 495.4 2766.3 512.2Q2734.5 529 2696.6 529Q2642.9 529 2603.3 505.7Q2563.7 482.4 2542.2 436.2Q2520.6 390.1 2520.6 321L2520.6 305.5Q2520.6 240.6 2541.7 196Q2562.8 151.4 2602.8 128.3Q2642.8 105.2 2696.7 105.2Q2746.2 105.2 2778.9 125.8Q2811.6 146.4 2826.7 172.8L2826.7 115L2931.6 115L2931.6 501.6Q2931.6 596 2880.2 644.2Q2828.9 692.3 2720.9 692.3ZM3774 536.8Q3720.2 536.8 3680.6 513Q3641 489.2 3619.5 442.1Q3598 395 3598 324.9L3598 309.3Q3598 242.5 3618.8 197.2Q3639.6 151.8 3679.4 128.5Q3719.2 105.2 3774 105.2Q3812 105.2 3843.7 122.1Q3875.5 139 3895.9 168.9L3895.9 -17.2L4008.9 -17.2L4008.9 527L3904 527L3904 469.2Q3888.8 495.6 3855.8 516.2Q3822.7 536.8 3774 536.8ZM0 527L0 100L178.5 100Q252.3 100 304.9 123.2Q357.5 146.5 385.5 191.9Q413.5 237.4 413.5 304.4L413.5 316.5Q413.5 384.9 384.8 431.8Q356 478.8 301.6 502.9Q247.3 527 171.5 527ZM1299.5 527L1184.5 115L1306.2 115L1367.1 375.6L1443.8 115L1549 115L1630.6 374.1L1697.2 115L1808 115L1693 527L1579.8 527L1495.2 251.7L1412.7 527ZM4799.9 536.8Q4743 536.8 4695.4 514Q4647.8 491.3 4619.8 443.8Q4591.8 396.4 4591.8 324.9L4591.8 309.3Q4591.8 242.2 4619.8 196.9Q4647.8 151.5 4695.4 128.4Q4743 105.2 4799.9 105.2Q4857.5 105.2 4904.7 128.4Q4952 151.5 4980 196.9Q5008 242.2 5008 309.3L5008 324.9Q5008 395.2 4980 442.4Q4952 489.5 4904.7 513.2Q4857.5 536.8 4799.9 536.8ZM902.3 536.8Q858.3 536.8 827.1 519.9Q795.9 502.9 779.6 473Q763.3 443.2 763.3 406.5Q763.3 345 800.5 312.9Q837.6 280.9 913.1 280.9L1032.2 280.9L1032.2 262.7Q1032.2 224 1014.3 209.1Q996.3 194.3 961.8 194.3Q930.5 194.3 915.9 204.5Q901.3 214.8 899.6 233.7L786.6 233.7Q788.9 197.4 809.9 168.3Q830.9 139.1 870.3 122.1Q909.7 105.2 965.7 105.2Q1020 105.2 1060.3 121.3Q1100.7 137.4 1123.3 172.9Q1145.8 208.3 1145.8 268.1L1145.8 422.1Q1145.8 454.7 1147.3 479.2Q1148.7 503.7 1151.8 527L1044.7 527Q1042.7 512.1 1041.8 502.4Q1040.9 492.7 1040.9 477Q1023.3 502.2 989.7 519.5Q956.1 536.8 902.3 536.8ZM2069.3 527L2069.3 115L2173.5 115L2173.5 172.8Q2189 144.9 2221.8 125.1Q2254.6 105.2 2310.7 105.2Q2385 105.2 2422.3 145.2Q2459.5 185.2 2459.5 260.6L2459.5 527L2346.4 527L2346.4 286Q2346.4 243.2 2328.4 221.7Q2310.4 200.1 2268.2 200.1Q2238.2 200.1 2219.2 212Q2200.1 223.9 2191.2 243.3Q2182.3 262.7 2182.3 286L2182.3 527ZM3194.7 527L3194.7 100L3545.1 100L3545.1 180.2L3310.5 180.2L3310.5 269.2L3524.1 269.2L3524.1 345.6L3310.5 345.6L3310.5 446.8L3545.1 446.8L3545.1 527ZM4473.1 531.5Q4423.2 531.5 4391 518Q4358.9 504.5 4343.7 473.4Q4328.5 442.4 4328.5 390.2L4328.5 208.3L4276.7 208.3L4276.7 115L4328.5 115L4328.5 21.7L4441.5 21.7L4441.5 115L4537.4 115L4537.4 208.3L4441.5 208.3L4441.5 372Q4441.5 407.3 4453.3 422.2Q4465 437.1 4498.5 437.1Q4521.8 437.1 4545.1 434.8L4545.1 527.4Q4530.4 529.2 4514.3 530.3Q4498.3 531.5 4473.1 531.5ZM486.8 527L486.8 115L590.9 115L590.9 172.7Q597.7 157.3 612.5 141.7Q627.4 126.2 648.8 115.7Q670.3 105.2 696.1 105.2Q709.4 105.2 718.3 106.7Q727.2 108.3 732.4 109.5L732.4 208.6Q727 205.8 713.7 203Q700.4 200.1 681.6 200.1Q652.7 200.1 634.6 211.9Q616.6 223.6 608.2 243.3Q599.8 262.9 599.8 286.6L599.8 527ZM5073.1 527L5073.1 115L5177.2 115L5177.2 172.7Q5184 157.3 5198.9 141.7Q5213.7 126.2 5235.2 115.7Q5256.6 105.2 5282.4 105.2Q5295.8 105.2 5304.7 106.7Q5313.6 108.3 5318.7 109.5L5318.7 208.6Q5313.4 205.8 5300 203Q5286.7 200.1 5267.9 200.1Q5239.1 200.1 5221 211.9Q5202.9 223.6 5194.5 243.3Q5186.1 262.9 5186.1 286.6L5186.1 527ZM1866.7 527L1866.7 115L1979.7 115L1979.7 527ZM4098.7 527L4098.7 115L4211.7 115L4211.7 527ZM115.6 443.8L164.5 443.8Q199.6 443.8 228.7 431.6Q257.7 419.5 275.7 391.5Q293.8 363.5 293.8 316.5L293.8 304.4Q293.8 259.8 277.4 233.1Q261.1 206.3 233.1 194.8Q205.2 183.2 171.5 183.2L115.6 183.2ZM4799.9 441.9Q4828.3 441.9 4849.1 428.3Q4869.9 414.7 4881.4 388.3Q4893 361.8 4893 324.9L4893 309.3Q4893 275.7 4881.4 251.3Q4869.9 226.8 4849.1 213.4Q4828.3 200.1 4799.9 200.1Q4771.3 200.1 4750.6 213.4Q4729.9 226.8 4718.4 251.3Q4706.9 275.7 4706.9 309.3L4706.9 324.9Q4706.9 362.9 4718.4 389Q4729.9 415.2 4750.6 428.6Q4771.3 441.9 4799.9 441.9ZM3801 442.6Q3828.7 442.6 3850 430.7Q3871.4 418.9 3883.6 395.4Q3895.9 371.9 3895.9 338.4L3895.9 296Q3895.9 263.7 3883.3 242.3Q3870.7 220.9 3849.3 210.2Q3827.9 199.4 3801 199.4Q3762 199.4 3737.7 226.8Q3713.5 254.1 3713.5 309.3L3713.5 324.9Q3713.5 383.5 3738.5 413Q3763.6 442.6 3801 442.6ZM2723.6 434.8Q2751.4 434.8 2772.7 423.1Q2794 411.5 2806.3 388.7Q2818.6 366 2818.6 334L2818.6 292.1Q2818.6 261.9 2806 241.4Q2793.4 220.9 2772 210.2Q2750.6 199.4 2723.6 199.4Q2684.7 199.4 2660.4 225.9Q2636.1 252.3 2636.1 305.5L2636.1 321Q2636.1 377 2661.2 405.9Q2686.2 434.8 2723.6 434.8ZM4155.4 76Q4124.2 76 4106.2 58.6Q4088.3 41.2 4088.3 14Q4088.3 -13.1 4106.2 -30.6Q4124.1 -48.1 4155.1 -48.1Q4186.4 -48.1 4204.2 -30.7Q4222.1 -13.3 4222.1 13.8Q4222.1 41 4204.3 58.5Q4186.5 76 4155.4 76ZM1923.4 76Q1892.3 76 1874.3 58.6Q1856.3 41.2 1856.3 14Q1856.3 -13.1 1874.2 -30.6Q1892.1 -48.1 1923.1 -48.1Q1954.4 -48.1 1972.3 -30.7Q1990.1 -13.3 1990.1 13.8Q1990.1 41 1972.3 58.5Q1954.6 76 1923.4 76ZM938.5 454.3Q964 454.3 985.5 445.1Q1007 435.8 1019.6 416.9Q1032.2 398 1032.2 371.5L1032.2 353.4L934.6 353.4Q907.3 353.4 892.8 367.2Q878.3 381.1 878.3 401.4Q878.3 425.1 892.9 439.7Q907.6 454.3 938.5 454.3Z"/></svg><small id="docname">No image open</small></h1>
+  <button id="updateBtn" hidden title="A newer version of Drawing Editor is out: load it (if there is markup not saved, it asks first)">Update</button>
   <button id="newBtn" title="Start a new markup on a fresh blank canvas. If there is markup now, it asks first.">New</button>
   <label class="btn" for="file" title="Start a new markup from a render or a PDF (or drop one onto the stage). If there is markup on the page now, it asks first.">Open</label>
   <input type="file" id="file" accept="image/*,application/pdf,.pdf" multiple>
@@ -785,7 +802,7 @@ body.has-pages #stripGrip { display: block; }
   <button id="export" class="primary" title="Save as PNG, JPG or PDF (Ctrl/Cmd+S)">Export</button>
 </header>
 <main>
-  <nav id="pages" aria-label="Pages" hidden><button id="stripToggle" type="button" aria-expanded="true" aria-controls="pageList" title="Show or hide the pages"><span id="stripLabel">Pages</span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ol id="pageList"></ol></nav>
+  <nav id="pages" aria-label="Pages" hidden><button id="stripToggle" type="button" aria-expanded="true" aria-controls="pageList" title="Hide the pages"><span id="stripLabel">Pages</span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ol id="pageList"></ol></nav>
   <div id="stripGrip" role="separator" aria-orientation="vertical" aria-label="Page strip width" tabindex="0" title="Drag to make the page strip wider or narrower"></div>
   <section id="stage" aria-label="Image stage">
     <input id="cellEdit" type="text" hidden autocomplete="off" spellcheck="false" aria-label="Table cell" title="Enter: the cell below · Tab: the next along · Esc: as it was">
@@ -832,7 +849,7 @@ body.has-pages #stripGrip { display: block; }
   </section>
   <aside>
     <!-- Compare: a panel of the panel kit, over the tool's own while two versions are compared. The title bar (Close),
-         what was found, what the page shows (This, Other, Overlay); with Overlay each version's colour and opacity. -->
+         what was found, what the page shows (This, Other, Overlay, Blink); with Overlay each version's colour and opacity. -->
     <section class="panel" id="cmpPanel" aria-labelledby="cmpTitle" hidden>
       <div class="tbar">
         <h2 class="tname" id="cmpTitle">Compare</h2>
@@ -843,12 +860,14 @@ body.has-pages #stripGrip { display: block; }
         <button type="button" class="key" id="cmpThis" data-v="this" aria-pressed="true" aria-label="This" title="This: this file's page"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h9.5L19 7.5V21H5z"/><path d="M9 12h6M9 16h6"/></svg></button>
         <button type="button" class="key" id="cmpOther" data-v="other" aria-pressed="false" aria-label="Other" title="Other: the other file's page in place of this one"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h9.5L19 7.5V21H5z" stroke-dasharray="2.5 3"/><path d="M9 12h6M9 16h6"/></svg></button>
         <button type="button" class="key" id="cmpBoth" data-v="overlay" aria-pressed="false" aria-label="Overlay" title="Overlay: both over each other, as Trace and Reference does; what they share mixes dark, what only one has shows in its colour"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h11v14H3z"/><path d="M10 7h11v14H10z" stroke-dasharray="2.5 3"/></svg></button>
+        <button type="button" class="key" id="cmpBlink" data-v="blink" aria-pressed="false" aria-label="Blink" title="Blink: this file's page and the other's in turn, so what changed flickers"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h9.5L19 7.5V21H5z"/><path d="M12.5 9 9.5 14h4l-3 5"/></svg></button>
       </div>
       <div class="blk" id="cmpOvl" hidden>
-        <p class="bhead"><span class="nm">This</span></p>
+        <p class="bhead"><span class="nm" id="ovlThisName">This file</span></p>
         <div class="pal" id="ovlThisCols" role="group" aria-label="This file's colour"></div>
         <div class="keys" id="ovlThis" role="group" aria-label="This file's opacity"></div>
-        <p class="bhead"><span class="nm">Other</span></p>
+        <div class="rule" aria-hidden="true"></div>
+        <p class="bhead"><span class="nm" id="ovlOtherName">Other file</span></p>
         <div class="pal" id="ovlOtherCols" role="group" aria-label="The other file's colour"></div>
         <div class="keys" id="ovlOther" role="group" aria-label="The other file's opacity"></div>
       </div>
@@ -955,6 +974,7 @@ body.has-pages #stripGrip { display: block; }
             <button type="button" class="key" data-v="mm" aria-pressed="true" aria-label="mm" title="Millimetres">mm</button>
             <button type="button" class="key" data-v="cm" aria-pressed="false" aria-label="cm" title="Centimetres">cm</button>
             <button type="button" class="key" data-v="m" aria-pressed="false" aria-label="m" title="Metres">m</button>
+            <button type="button" class="key" data-v="ft" aria-pressed="false" aria-label="ft-in" title="Feet and inches, to the nearest eighth of an inch: 12'-6 1/2&quot;">ft-in</button>
           </div>
           <p class="ro" id="scaleFrom"></p>
           <label class="disp" for="scaleDpi" id="dpiWrap" title="Image resolution: how many pixels of this image make an inch on paper. Read from the file when it says; otherwise 96."><span class="w" id="dpiSay"></span><input id="scaleDpi" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Image resolution"><span class="u">dpi</span></label>
@@ -1100,45 +1120,37 @@ body.has-pages #stripGrip { display: block; }
           <button type="button" class="key" id="txtU" aria-pressed="false" aria-label="Underline" title="Underline · Ctrl+U"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v7a5 5 0 0 0 10 0V4M5 20.5h14"/></svg></button>
           <button type="button" class="key" id="txtS" aria-pressed="false" aria-label="Strikethrough" title="Strikethrough"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"/><path d="M17 6.5c-1-1.5-2.8-2-4.8-2-2.6 0-4.7 1.3-4.7 3.5 0 4.6 10 2.6 10 8 0 2.3-2.2 3.6-5 3.6-2.3 0-4.3-.8-5.4-2.4"/></svg></button>
         </div>
-        <!-- Layout: one key with what is set on it (align, case, a list, columns), the four rows folded under it -->
-        <button type="button" class="key" id="txtLayout" aria-expanded="false" aria-controls="txtLayoutBox" aria-label="Layout" title="Layout · case, align, lists and columns"><span class="nm">Layout</span><span class="sum" aria-hidden="true"></span><span class="chev" aria-hidden="true"></span></button>
-        <div id="txtLayoutBox" hidden>
-        <div class="keys" id="txtCase" role="group" aria-label="Case">
-          <button type="button" class="key" id="txtAs" data-v="" aria-pressed="true" aria-label="As typed" title="As typed">Aa</button>
-          <button type="button" class="key" id="txtUp" data-v="upper" aria-pressed="false" aria-label="Capitals" title="Capitals · what you typed is kept">AA</button>
-          <button type="button" class="key" id="txtLow" data-v="lower" aria-pressed="false" aria-label="Lower case" title="Lower case · what you typed is kept">aa</button>
-          <button type="button" class="key" id="txtTitle" data-v="title" aria-pressed="false" aria-label="Title case" title="Title case · Each Word With A Capital; what you typed is kept">Ab</button>
-        </div>
-        <!-- align: left and centre as keys, right or justify in a slot; then the words' place up and down a frame
-             taller than they are, a menu key (top, middle, bottom) -->
-        <div class="keys" id="txtAlignRow" role="group" aria-label="Align">
-          <span class="sub" id="txtAlign"></span>
+        <!-- the layout, each a key with a menu: the case, the align, the words up and down a frame taller than they
+             are, a list; then the columns, the gutter between them (off with one column), the leading, the tracking -->
+        <div class="keys" id="txtLayRow" role="group" aria-label="Layout">
+          <button type="button" class="key opens" id="txtCase" aria-haspopup="true" aria-expanded="false" aria-label="Case" title="Case · As typed"></button>
+          <button type="button" class="key opens" id="txtAlign" aria-haspopup="true" aria-expanded="false" aria-label="Align" title="Align · Align left"></button>
           <button type="button" class="key opens" id="txtVAlign" aria-haspopup="true" aria-expanded="false" aria-label="Vertical align" title="Vertical align · Top"></button>
+          <button type="button" class="key opens" id="txtList" aria-haspopup="true" aria-expanded="false" aria-label="List" title="List · No list"></button>
         </div>
-        <div class="keys" id="txtList" role="group" aria-label="List">
-          <button type="button" class="key" id="listBul" aria-pressed="false" aria-label="Bullets" title="Bullets · a bullet before each line you start with Enter"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="1.75" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.75" fill="currentColor" stroke="none"/><circle cx="5" cy="18" r="1.75" fill="currentColor" stroke="none"/><path d="M10 6h11M10 12h11M10 18h11"/></svg></button>
-          <button type="button" class="key" id="listCheck" aria-pressed="false" aria-label="Checkboxes" title="Checkboxes · a box before each line you start with Enter; a click on a box ticks it"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6h10M11 12h10M11 18h10"/><g stroke-width="1.5"><rect x="2.75" y="3.75" width="4.5" height="4.5" rx="0.75"/><rect x="2.75" y="9.75" width="4.5" height="4.5" rx="0.75"/><rect x="2.75" y="15.75" width="4.5" height="4.5" rx="0.75"/><path d="M3.9 6.1 4.9 7.1 6.4 5"/></g></svg></button>
-          <button type="button" class="key" id="listNum" aria-pressed="false" aria-label="Numbers" title="Numbers · 1, 2, 3 before each line you start with Enter"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11"/><path d="M3.8 4.6 5.4 3.5v5M3.6 10.6c.3-.9 1-1.1 1.6-1.1.9 0 1.6.6 1.6 1.4 0 1.5-3.2 2.2-3.2 3.6h3.3M3.6 16c.3-.4.9-.6 1.5-.6.9 0 1.5.5 1.5 1.2s-.7 1.2-1.6 1.2c.9 0 1.7.5 1.7 1.3s-.7 1.3-1.6 1.3c-.7 0-1.3-.3-1.6-.8" stroke-width="1.5"/></svg></button>
-          <button type="button" class="key" id="listLet" aria-pressed="false" aria-label="Letters" title="Letters · a, b, c before each line you start with Enter"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11"/><g stroke-width="1.5"><circle cx="4.8" cy="6.4" r="1.6"/><path d="M6.4 4.6v3.6M3.4 9.4v4.6"/><circle cx="5" cy="12.4" r="1.6"/><path d="M6.23 16.97A1.6 1.6 0 1 0 6.23 19.03"/></g></svg></button>
-        </div>
-        <!-- columns: 1 and 2 as keys, 3 or 4 in a slot; the gutter between them a menu key (off with one column) -->
-        <div class="keys" id="txtColRow" role="group" aria-label="Columns">
-          <span class="sub" id="txtCols"></span>
+        <div class="keys" id="txtColRow" role="group" aria-label="Columns and spacing">
+          <button type="button" class="key opens" id="txtCols" aria-haspopup="true" aria-expanded="false" aria-label="Columns" title="Columns · 1 column"></button>
           <button type="button" class="key opens" id="txtGap" aria-haspopup="true" aria-expanded="false" aria-label="Gutter" title="Gutter · Normal"></button>
+          <button type="button" class="key opens" id="txtLead" aria-haspopup="true" aria-expanded="false" aria-label="Leading" title="Leading · Normal"></button>
+          <button type="button" class="key opens" id="txtTrack" aria-haspopup="true" aria-expanded="false" aria-label="Tracking" title="Tracking · Normal"></button>
         </div>
-        </div>
+        <label class="disp" for="txtPt" id="txtPtWrap" title="Size in points, on paper"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="16.5" r="3"/><path d="M8.5 13.5V20M11.5 20 16.5 4l5 16M13.4 14h6.2"/></svg><input id="txtPt" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Size in points"><span class="u">pt</span></label>
+        <button type="button" class="wcmd" id="txtAutoW" hidden title="The frame just round the words again, wrapping at about ten words">Fit frame to text</button>
       </div>
     </div>
     <div class="fold" id="noteFold" hidden>
       <div class="rule"></div>
       <!-- Lettering: the typeface, bold and case of every note (and the face and bold of the measure labels). A block of
            its own that looks the same wherever it is put: Measure's More takes it while Measure is on. -->
-      <!-- a note's own colours inside and for its words (its frame and leader keep the note's colour) -->
-      <div class="blk" id="noteInks" role="group" aria-label="Fill and words">
-        <p class="bhead"><span class="nm">Fill and words</span></p>
+      <!-- a note's own colours inside and for its words (its frame and leader keep the note's colour), and its leader's
+           line weight and the size of its end (the arrowhead, open arrow or dot) -->
+      <div class="blk" id="noteInks" role="group" aria-label="Fill, words and leader">
+        <p class="bhead"><span class="nm">Fill, words and leader</span></p>
         <div class="keys">
           <button type="button" class="key opens" id="noteFillKey" aria-haspopup="true" aria-expanded="false" aria-label="Fill" title="Fill · As the note"></button>
           <button type="button" class="key opens" id="noteWordsKey" aria-haspopup="true" aria-expanded="false" aria-label="Words colour" title="Words colour · Automatic"></button>
+          <button type="button" class="key opens" id="noteLeadW" aria-haspopup="true" aria-expanded="false" aria-label="Leader weight" title="Leader weight · Medium"></button>
+          <button type="button" class="key opens" id="noteEndSize" aria-haspopup="true" aria-expanded="false" aria-label="End size" title="End size · Medium"></button>
         </div>
       </div>
       <div class="blk" id="allNotes" role="group" aria-label="Lettering">
@@ -1171,15 +1183,6 @@ body.has-pages #stripGrip { display: block; }
     </div>
     </section>
     <section class="panel" id="textPanel" aria-labelledby="editorTitle" hidden>
-    <div class="fold" id="textFold" hidden>
-      <div class="rule"></div>
-      <div class="blk" id="txtSpacing">
-        <div class="keys" id="txtLead" role="group" aria-label="Leading"></div>
-        <div class="keys" id="txtTrack" role="group" aria-label="Tracking"></div>
-        <label class="disp" for="txtPt" id="txtPtWrap" title="Size in points, on paper"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="16.5" r="3"/><path d="M8.5 13.5V20M11.5 20 16.5 4l5 16M13.4 14h6.2"/></svg><input id="txtPt" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Size in points"><span class="u">pt</span></label>
-        <button type="button" class="wcmd" id="txtAutoW" hidden title="The frame just round the words again, wrapping at about ten words">Fit frame to text</button>
-      </div>
-    </div>
     <div class="rule"></div>
     <div class="list" id="textListBox">
       <div class="lhead"><h3 class="lname">Texts</h3></div>
@@ -1199,10 +1202,15 @@ body.has-pages #stripGrip { display: block; }
 </div>
 <div class="menu" id="menu" role="menu" hidden></div>
 <input type="color" id="ownColor" tabindex="-1" aria-hidden="true">
+<form class="menu scalebox" id="guideBox" role="dialog" aria-label="Guide position" hidden>
+  <label for="guideAt" id="guideLbl">Upright guide: X from the page's left edge</label>
+  <div class="row"><input id="guideAt" type="text" inputmode="decimal" autocomplete="off"><span class="u" id="guideUnit">mm</span></div>
+  <div class="row"><button type="submit" class="primary">Move guide</button><button type="button" id="guideCancel">Cancel</button></div>
+</form>
 <form class="menu scalebox" id="scaleBox" role="dialog" aria-label="Set the scale" hidden>
   <label for="scaleLen">Real length of this line</label>
   <div class="row"><input id="scaleLen" type="text" inputmode="decimal" autocomplete="off">
-    <select id="scaleUnit" aria-label="Unit"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option></select></div>
+    <select id="scaleUnit" aria-label="Unit"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="ft">ft-in</option></select></div>
   <div class="row"><button type="submit" class="primary">Set scale</button><button type="button" id="scaleCancel">Cancel</button></div>
 </form>
 <div class="modal" id="proModal" role="dialog" aria-modal="true" aria-labelledby="proTitle">
@@ -1221,8 +1229,6 @@ body.has-pages #stripGrip { display: block; }
       <p class="note">Where the tools and their settings sit on a computer: down the left of the drawing or the right. The zoom goes to the other top corner.</p>
       <label class="check" for="rulers">Rulers<input type="checkbox" role="switch" id="rulers"></label>
       <p class="note">Along the top and left of the drawing: in its units once it has a scale, in pixels before.</p>
-      <label class="check" for="stripOne">Pages for one page<input type="checkbox" role="switch" id="stripOne"></label>
-      <p class="note">The page strip with a one-page PDF too, so its page shows there and more can be added from it.</p>
       <label class="check" for="wheelErase">Legacy controls<input type="checkbox" role="switch" id="wheelErase"></label>
       <p class="note">On: wheel erases, right-drag adds a note. Off: wheel opens the tool wheel, the left button uses the tool.</p>
     </div>
@@ -1244,6 +1250,7 @@ body.has-pages #stripGrip { display: block; }
     <details class="optsub" id="aboutBox"><summary>About</summary>
     <div class="about">
       <p>Mark up, measure and edit PDF drawings. By <a href="https://site-analyst.com" target="_blank" rel="noopener">Site Analyst</a>.</p>
+      <p class="ver"><span id="verSay">This version</span><button type="button" id="updCheck" title="Ask the site whether a newer version is out">Check for updates</button></p>
       <p>Drawing Editor runs in your browser: images and PDFs never leave your computer. Check grammar sends only the words of the notes, to <a href="https://languagetool.org" target="_blank" rel="noopener">LanguageTool</a>.</p>
       <p class="sub">Made with</p>
       <ul class="credits">
@@ -1407,6 +1414,9 @@ body.has-pages #stripGrip { display: block; }
     pent:    { name: "Pentagon", title: "Pentagon · drag from corner to corner; it stays regular", svg: '<path d="M16 4 24.2 9.9 21.1 19.6H10.9L7.8 9.9z"/>', closed: true },
     hex:     { name: "Hexagon", title: "Hexagon · drag from corner to corner; it stays regular", svg: '<path d="M7 12 11.5 4.2h9L25 12l-4.5 7.8h-9z"/>', closed: true },
     oct:     { name: "Octagon", title: "Octagon · drag from corner to corner; it stays regular", svg: '<path d="M12.7 4.05h6.6l4.65 4.65v6.6l-4.65 4.65h-6.6L8.05 15.3V8.7z"/>', closed: true },
+    star:    { name: "Star", title: "Star · drag from corner to corner; it keeps its shape", svg: '<path d="M16 4 18 10.1 24.4 10.1 19.2 13.9 21.2 20 16 16.2 10.8 20 12.8 13.9 7.6 10.1 14 10.1z"/>', closed: true },
+    cross:   { name: "Cross", title: "Cross (X) · drag from corner to corner; it stays square", svg: '<path d="M11 4.5 16 9.5 21 4.5 23.5 7 18.5 12 23.5 17 21 19.5 16 14.5 11 19.5 8.5 17 13.5 12 8.5 7z"/>', closed: true },
+    tick:    { name: "Tick", title: "Tick (\u2713) · drag from corner to corner; it keeps its shape", svg: '<path d="M10 10.6 13.3 13.9 22 5.3 24.4 7.7 13.3 18.8 7.6 13.1z"/>', closed: true },
     polygon: { name: "Polygon", title: "Polygon · click corners, double-click or Enter closes it", touch: "Polygon · tap corners, double-tap closes it", closed: true,
                svg: '<path d="M5 17 10 5 25 7 27 18z"/><rect x="3" y="15" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/><rect x="8" y="3" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/><rect x="23" y="5" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/><rect x="25" y="16" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/>' },
     barrow:  { name: "Block arrow", title: "Block arrow · drag from its tail to its tip", svg: '<path d="M4 9.5h13V4.5L28 12 17 19.5v-5H4z" stroke-linejoin="miter"/>', closed: true }
@@ -1417,10 +1427,11 @@ body.has-pages #stripGrip { display: block; }
   var FORM_OTHERS = ["Rectangle or rounded rectangle", "Circle or pill", "Curve or polyline"];
   function formGroup(f) { for (var g = 0; g < FORM_GROUPS.length; g++) if (FORM_GROUPS[g].indexOf(f) >= 0) return g; return -1; }
   // The Shapes tool's rows of shapes, four to a row: Rectangle, a slot holding Rounded rectangle or Pill, Circle, a
-  // slot holding a regular polygon (Triangle, Pentagon, Hexagon or Octagon); Polyline, Polygon, Curve, Block arrow.
+  // slot holding a regular polygon (Triangle, Pentagon, Hexagon or Octagon), a Star, a Cross (X) or a Tick;
+  // Polyline, Polygon, Curve, Block arrow.
   // The Pen is freehand only (Shift for a straight line); the Highlighter keeps its form row.
-  var SHAPE_FIXED = ["rect", "ellipse", "poly", "polygon", "curve", "barrow"], SHAPE_GROUPS = [["round", "pill"], ["tri", "pent", "hex", "oct"]], SHAPE_SLOT_AT = [1, 3];
-  var SHAPE_OTHERS = ["Rounded rectangle or pill", "Regular polygon"];
+  var SHAPE_FIXED = ["rect", "ellipse", "poly", "polygon", "curve", "barrow"], SHAPE_GROUPS = [["round", "pill"], ["tri", "pent", "hex", "oct", "star", "cross", "tick"]], SHAPE_SLOT_AT = [1, 3];
+  var SHAPE_OTHERS = ["Rounded rectangle or pill", "Polygon, star, cross or tick"];
   function shapeForms() { return SHAPE_FIXED.concat.apply(SHAPE_FIXED, SHAPE_GROUPS); }
   function shapeGroup(f) { for (var g = 0; g < SHAPE_GROUPS.length; g++) if (SHAPE_GROUPS[g].indexOf(f) >= 0) return g; return -1; }
   // A shape's fill (s.fill): none, see-through or solid; in the line's colour, or in one of its own (s.fillc: a white
@@ -1514,13 +1525,13 @@ body.has-pages #stripGrip { display: block; }
   var state = { img: null, blank: false, w: 0, h: 0, name: "markup", notes: [], strokes: [], pics: [], edits: [], guides: [], pg: null, sel: -1, picks: [], font: "arimo", bold: false, caps: "", style: null,
                 tool: "draw", pen: inkCopy(INKS.pen.def, "pen"), eraser: 50, nextId: 1,
                 // the Notes and the Text panels' own: what their colour slots hold, and whether their More is open
-                noteUi: { slots: ["blue", "green"], fold: false }, textUi: { slots: ["blue", "green"], fold: false, alignSlot: "right" },
+                noteUi: { slots: ["blue", "green"], fold: false, sizeSlot: null }, textUi: { slots: ["blue", "green"], fold: false, sizeSlot: null },
                 // scale: real millimetres per image pixel, for this image or page (null until it is set)
                 // dpi: how many pixels of an image make an inch on paper, which turns a scale such as 1:100 into lengths
                 // ratio: the scale the drawings are at (100 for 1:100), or null. One for every page and drawing, kept
                 // for next time; with the paper size of a page, or an image's dpi, it gives the length of a pixel.
                 eraserTip: "round",     // the eraser's shape: round, or an upright square
-                ratio: null, pageRatio: null, dpi: 96, dpiRead: false, unit: "mm", dim: { color: "red", size: 1, slots: ["blue", "green"] }, showLen: true, ortho: false, snap: true, rulers: false, stripOne: false, side: "left", wheelErase: false,
+                ratio: null, pageRatio: null, dpi: 96, dpiRead: false, unit: "mm", dim: { color: "red", size: 1, slots: ["blue", "green"] }, showLen: true, ortho: false, snap: true, rulers: false, side: "left", wheelErase: false,
                 // what every title block says (settings, kept for next time), the initials on a stamp and the office's
                 // name, and the office's own stamps
                 title: { project: "", client: "", status: "", date: "", drawn: "", checked: "" }, office: { initials: "", name: "" }, ownStamps: [],
@@ -1621,7 +1632,7 @@ body.has-pages #stripGrip { display: block; }
              cols: n.cols === 2 || n.cols === 3 || n.cols === 4 ? n.cols : 1, gap: fin(n.gap, 0.5, 6, GAP),
              bg: own(COLORS, n.bg) || isHex(n.bg) ? n.bg : "" };
   }
-  // a note is 0.25 to 4 per cent of the page width tall, a text 0.1 to 12
+  // a note is 0.2 to 4 per cent of the page width tall, a text 0.1 to 12
   var TEXT_SIZE = [0.1, 12];
   // A text wraps at about ten words (25 ems) until its frame's sides are dragged; then at the width set (n.boxW, as
   // a share of the page width, so it stays with the page).
@@ -1631,7 +1642,8 @@ body.has-pages #stripGrip { display: block; }
   function frameH(n) { return typeof n.boxH === "number" && isFinite(n.boxH) && n.boxH > 0 ? refW() / 100 * n.boxH : null; }
   // A text turns as a picture does, to any angle (n.rot, radians); one set on end before then reads upwards.
   function textAngle(n) { return typeof n.rot === "number" && isFinite(n.rot) ? n.rot : n.vertical ? -Math.PI / 2 : 0; }
-  function sizeRange(n) { return n && shapeOf(n) === "text" ? TEXT_SIZE : [0.25, 4]; }
+  function sizeRange(n) { return n && shapeOf(n) === "text" ? TEXT_SIZE : [0.2, 4]; }
+  var NOTE_SIZE = 0.7;          // a new note's size, at first (Medium)
   function typeFont(t, fs) { return (t.italic ? "italic " : "") + (t.bold ? 700 : 400) + " " + fs + "px " + FONTS[t.font].family; }
   // Title case puts a capital at the start of each word and leaves the rest as typed (HVAC stays HVAC)
   function cased(s, caps) {
@@ -1855,8 +1867,8 @@ body.has-pages #stripGrip { display: block; }
   var SHOULDER = 1.5, SHOULDER_MIN = 0.5, SHOULDER_MAX = 10, SHOULDER_PUSH = 3, BACK = Math.tan(Math.PI / 6);
   function angledLead(n) { return n.leader === "angled"; }
   function shoulderOf(n) { return typeof n.shoulder === "number" && isFinite(n.shoulder) ? clamp(n.shoulder, SHOULDER_MIN, SHOULDER_MAX) : SHOULDER; }
-  // How long the arrowhead on a note's leader is (see drawNote). The slanted part of an angled leader is never shorter,
-  // so its head is always whole, and a dot end keeps the same room.
+  // The room kept for the end of a note's leader (see drawNote): the slanted part of an angled leader is never shorter,
+  // so its head is always whole, Large end size too, and a dot end keeps the same room.
   function headLen(L) { return Math.max(Math.max(2, L.fs * 0.3) * 3.2, Math.max(1.2, L.fs * 0.1) * 5); }
   // How far out from the middle of side s a shoulder can run and stay on the page (0 if that side is already off it),
   // so exports, which stop at the page's edge, show the whole leader
@@ -1941,7 +1953,7 @@ body.has-pages #stripGrip { display: block; }
   // ---------- dimensions ----------
   // A dimension is a straight line with its length written along it. It is kept with the drawing, as a stroke
   // marked dim, with its own colour and size (the size of its text, as for a note; the line is a tenth of that).
-  var UNITS = { mm: 1, cm: 10, m: 1000 };
+  var UNITS = { mm: 1, cm: 10, m: 1000, ft: 304.8 };      // millimetres in each; ft is feet and inches
   function dimLine(s) { return Math.max(1, fontPx(s) * 0.08); }
   function dimLen(s) { var a = s.points[0], b = s.points[s.points.length - 1]; return Math.hypot(b[0] - a[0], b[1] - a[1]); }
   // a length in image px, in the units chosen; in px until the scale is set
@@ -1949,7 +1961,31 @@ body.has-pages #stripGrip { display: block; }
     var k = mmPerPx();
     if (!k) return Math.round(px) + " px";
     var v = px * k / UNITS[state.unit];
+    if (state.unit === "ft") return ftIn(v);
     return (state.unit === "mm" ? String(Math.round(v)) : state.unit === "cm" ? String(Math.round(v * 10) / 10) : v.toFixed(2)) + " " + state.unit;
+  }
+  // feet as feet and inches, to the nearest eighth of an inch, as an architect writes them: 12'-6 1/2", 3'-0 1/8";
+  // under a foot, the inches alone (6 1/2")
+  function ftIn(ft) {
+    var e = Math.round(Math.abs(ft) * 96), f = Math.floor(e / 96), r = e - f * 96, i = Math.floor(r / 8), n = r - i * 8, d = 8;
+    while (n && n % 2 === 0) { n /= 2; d /= 2; }
+    var inch = (i || !n || f ? String(i) + (n ? " " : "") : "") + (n ? n + "/" + d : "") + '"';
+    return (ft < 0 && e ? "-" : "") + (f ? f + "'-" + inch : inch);
+  }
+  // a length typed in feet and inches, in feet: 12'-6 1/2", 12' 6.5", 6", 1/2"; a number alone is feet (12.5)
+  function parseFtIn(t) {
+    t = String(t).trim().replace(/,/g, ".").replace(/[\u2032\u2019]/g, "'").replace(/[\u2033\u201d]/g, '"').replace(/''/g, '"');
+    if (!/['"]/.test(t)) return parseFloat(t);
+    var k = t.indexOf("'"), ft = 0, rest = t, inch = 0;
+    if (k >= 0) { ft = k ? Number(t.slice(0, k).trim()) : 0; rest = t.slice(k + 1); }
+    rest = rest.replace(/"/g, "").replace(/^\s*-\s*/, "").trim();
+    if (rest) {
+      var m = /^(?:(\d+(?:\.\d+)?)\s*)?(?:(\d+)\s*\/\s*(\d+))?$/.exec(rest);
+      if (!m || (!m[1] && !m[2])) return NaN;
+      inch = (m[1] ? +m[1] : 0) + (m[2] ? m[2] / m[3] : 0);
+    }
+    var v = ft + inch / 12;
+    return isFinite(v) ? v : NaN;
   }
   // millimetres on paper per image px: from the page size for a PDF, from the resolution for an image. The page is
   // the one being painted (state.pg), which is not the one on screen while another page is exported. It comes from
@@ -2369,7 +2405,7 @@ body.has-pages #stripGrip { display: block; }
   // A stroke as the dense run of points it is actually drawn through (the pen smooths between its raw points).
   // What the Draw tool draws: a line (freehand), or a shape between where the button went down and where it is let go.
   // A curve and a polyline are clicked out point by point instead (see takeDown), through as many points as wanted.
-  var SHAPE_KINDS = ["", "arrow", "rect", "round", "pill", "ellipse", "curve", "poly", "barrow", "tri", "pent", "hex", "oct"];
+  var SHAPE_KINDS = ["", "arrow", "rect", "round", "pill", "ellipse", "curve", "poly", "barrow", "tri", "pent", "hex", "oct", "star", "cross", "tick"];
   function byPoints(s) { return s.shape === "curve" || s.shape === "poly"; }
   // a shape with an inside, which a fill can fill: one dragged from corner to corner, a block arrow, a curve or a
   // polyline closed on its first point (not the arrow, offered before, nor a line)
@@ -2384,16 +2420,23 @@ body.has-pages #stripGrip { display: block; }
             [bx - nx * hw, by - ny * hw], [bx - nx * sw, by - ny * sw], [a[0] - nx * sw, a[1] - ny * sw]];
   }
   // The regular polygons: [sides, the angle of the first corner]. A triangle and a pentagon point up, a hexagon and an
-  // octagon lie on a side; the corners go round from the top (from the left end of the top side, for those two).
-  var NGONS = { tri: [3, -Math.PI / 2], pent: [5, -Math.PI / 2], hex: [6, -Math.PI * 2 / 3], oct: [8, -Math.PI * 5 / 8] }, ngonMemo = {};
+  // octagon lie on a side; the corners go round from the top (from the left end of the top side, for those two). A
+  // star is a pentagon's five points with a third number, how far in its inner corners are (0.382 of the way out: a
+  // pentagram's). The cross (X) and the tick are their corners round their outlines, their middle at 0, 0: the X's
+  // arms on its diagonals and cut square, a fifth of its width across; the tick's two arms at 45° and as thick.
+  var NGONS = { tri: [3, -Math.PI / 2], pent: [5, -Math.PI / 2], hex: [6, -Math.PI * 2 / 3], oct: [8, -Math.PI * 5 / 8], star: [5, -Math.PI / 2, 0.382],
+    cross: [[-0.4, -0.6], [0, -0.2], [0.4, -0.6], [0.6, -0.4], [0.2, 0], [0.6, 0.4], [0.4, 0.6], [0, 0.2], [-0.4, 0.6], [-0.6, 0.4], [-0.2, 0], [-0.6, -0.4]],
+    tick: [[-6.656, -1.515], [-3, 2.141], [6.656, -7.515], [9.344, -4.828], [-3, 7.515], [-9.344, 1.172]] }, ngonMemo = {};
   // a regular polygon's corners and middle in a box from 0 to 1 each way, and the box's width over its height
   function ngonUnit(kind) {
     if (ngonMemo[kind]) return ngonMemo[kind];
     var g = NGONS[kind], raw = [], x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, k;
-    for (k = 0; k < g[0]; k++) {
-      var t = g[1] + k * 2 * Math.PI / g[0], q = [Math.cos(t), Math.sin(t)];
-      raw.push(q); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]);
+    if (typeof g[0] !== "number") raw = g;
+    else for (k = 0; k < (g[2] ? 2 * g[0] : g[0]); k++) {
+      var t = g[1] + k * (g[2] ? Math.PI : 2 * Math.PI) / g[0], r = g[2] && k % 2 ? g[2] : 1;
+      raw.push([r * Math.cos(t), r * Math.sin(t)]);
     }
+    raw.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
     var fit = function (q) { return [(q[0] - x0) / (x1 - x0), (q[1] - y0) / (y1 - y0)]; };
     return (ngonMemo[kind] = { pts: raw.map(fit), mid: fit([0, 0]), ratio: (x1 - x0) / (y1 - y0) });
   }
@@ -2961,7 +3004,7 @@ body.has-pages #stripGrip { display: block; }
     if (s.shape === "rect" || s.shape === "round" || s.shape === "pill") {
       var bw = Math.abs(sp[1][0] - sp[0][0]), bh = Math.abs(sp[1][1] - sp[0][1]);
       at = Math.max(0, bw - 2 * shapeRadius(s, bw, bh)) / 2;          // the outline starts at the top left, going right
-    } else if (s.shape === "ellipse" || s.shape === "tri" || s.shape === "pent") at = 0;   // ...an ellipse's at its top, as a triangle's or a pentagon's
+    } else if (s.shape === "ellipse" || s.shape === "tri" || s.shape === "pent" || s.shape === "star") at = 0;   // ...an ellipse's at its top, as a triangle's, a pentagon's or a star's
     else if (s.shape === "hex" || s.shape === "oct") {                // ...a hexagon's or an octagon's at its top side's left end
       var nc = ngonPts(s.shape, sp[0], sp[1]);
       at = Math.hypot(nc[1][0] - nc[0][0], nc[1][1] - nc[0][1]) / 2;
@@ -3403,11 +3446,11 @@ body.has-pages #stripGrip { display: block; }
     if (pts) {
       // start: where it leaves the note; from: where its last (or only) part starts, which points the arrowhead
       var start = pts[0], from = pts[pts.length - 2];
-      var lw = Math.max(1.2, L.fs * 0.1), dot = Math.max(2, L.fs * 0.3);
+      var base = Math.max(1.2, L.fs * 0.1), lw = base * LEAD_WEIGHTS[leadWeight(n)].k, es = END_SIZES[endSize(n)].k, dot = Math.max(2, L.fs * 0.3) * es;
       c.lineCap = "round"; c.lineJoin = "round";
-      // the end at the spot: a dot, or an arrowhead pointing at it
+      // the end at the spot: a dot, or an arrowhead pointing at it (6.5 medium line widths long, as wide as 0.76 of that)
       var lx = n.tx - from.x, ly = n.ty - from.y, ll = Math.hypot(lx, ly) || 1, ux = lx / ll, uy = ly / ll;
-      var hl = Math.min(ll, Math.max(dot * 3.2, lw * 5)), hw = hl * 0.45, bx = n.tx - ux * hl, by = n.ty - uy * hl;
+      var hl = Math.min(ll, base * 6.5 * es), hw = hl * 0.38, bx = n.tx - ux * hl, by = n.ty - uy * hl;
       var end = noteEnd(n.end), arrow = end === "arrow";
       var head = function () { c.beginPath(); c.moveTo(n.tx, n.ty); c.lineTo(bx - uy * hw, by + ux * hw); c.lineTo(bx + uy * hw, by - ux * hw); c.closePath(); };
       var stop = arrow ? [bx + ux * hl * 0.3, by + uy * hl * 0.3] : [n.tx, n.ty];
@@ -4945,7 +4988,7 @@ body.has-pages #stripGrip { display: block; }
     if (n) focusText(!freshNote(n));
   }
   // (not Delete or More, and not a click that opened a flyout, where the keyboard goes into the flyout)
-  [$("editor"), $("noteFold"), $("textFold")].forEach(function (el) {
+  [$("editor"), $("noteFold")].forEach(function (el) {
     el.addEventListener("click", function (e) {
       var b = e.target.closest && e.target.closest("button");
       if (b && b.id !== "del" && b.id !== "noteMore" && !kitFlyNow && e.detail > 0) backToText();     // a click with the mouse; the keyboard keeps its place
@@ -4963,12 +5006,14 @@ body.has-pages #stripGrip { display: block; }
               leader: angledLead(n) ? "angled" : "" };
     if (angledLead(n) && typeof n.shoulder === "number") l.shoulder = shoulderOf(n);      // a shoulder dragged longer or shorter
     if (n.fillc) l.fillc = n.fillc; if (n.inkc) l.inkc = n.inkc;
+    if (leadWeight(n)) l.leadW = n.leadW; if (endSize(n)) l.endSize = n.endSize;
     return l;
   }
   function nextLook() {
     var l = state.style || {};
     var k = { vertical: !!l.vertical, color: validColor(l.color, "red"), shape: SHAPES[l.shape] ? l.shape : "pill",
-             size: typeof l.size === "number" ? l.size : 1, outline: !!l.outline, end: noteEnd(l.end), leader: l.leader === "angled" ? "angled" : "" };
+             size: typeof l.size === "number" ? l.size : NOTE_SIZE, outline: !!l.outline, end: noteEnd(l.end), leader: l.leader === "angled" ? "angled" : "" };
+    if (leadWeight(l)) k.leadW = l.leadW; if (endSize(l)) k.endSize = l.endSize;
     if (k.leader && typeof l.shoulder === "number" && isFinite(l.shoulder)) k.shoulder = clamp(l.shoulder, SHOULDER_MIN, SHOULDER_MAX);
     if (l.fillc === "none" || validColor(l.fillc, "")) k.fillc = l.fillc;
     if (validColor(l.inkc, "")) k.inkc = l.inkc;
@@ -5000,13 +5045,14 @@ body.has-pages #stripGrip { display: block; }
     if (at.bare) { n.tx = n.px; n.ty = n.py; }
   }
   // A text's look: its colour, size, orientation and type. state.textStyle is the look the next text gets: that
-  // of the text selected last, or what was picked with the Text tool on; at first the notes' colour and size.
+  // of the text selected last, or what was picked with the Text tool on; at first the notes' colour, and Medium (1).
   function textLookOf(n) { var t = typeOf(n); t.vertical = !!n.vertical; t.color = n.color || "black"; t.size = n.size; return t; }
   function nextTextLook() {
     var l = state.textStyle, base = nextLook();
     var t = typeOf(l || { font: state.font, bold: !!state.bold, caps: "" });
     t.vertical = l ? !!l.vertical : base.vertical; t.color = l ? validColor(l.color, base.color) : base.color;
-    t.size = l && typeof l.size === "number" ? clamp(l.size, TEXT_SIZE[0], TEXT_SIZE[1]) : base.size;
+    // (a first text is Medium, 1: the notes' sizes are a ladder of their own now, smaller)
+    t.size = l && typeof l.size === "number" ? clamp(l.size, TEXT_SIZE[0], TEXT_SIZE[1]) : 1;
     return t;
   }
   // change the look of the next note, or with the Text tool on of the next text (nothing on the image changes)
@@ -5030,6 +5076,7 @@ body.has-pages #stripGrip { display: block; }
       vertical: look.vertical, color: look.color, shape: look.shape, size: look.size, outline: look.outline, end: look.end, at: Date.now()
     };
     if (look.fillc) n.fillc = look.fillc; if (look.inkc) n.inkc = look.inkc;
+    if (look.leadW) n.leadW = look.leadW; if (look.endSize) n.endSize = look.endSize;
     // an angled leader, and its shoulder if it was dragged; a straight one has neither field
     if (look.leader === "angled") { n.leader = "angled"; if (typeof look.shoulder === "number") n.shoulder = look.shoulder; }
     return madeBy(n);
@@ -5192,7 +5239,8 @@ body.has-pages #stripGrip { display: block; }
     return b;
   }
   function kitKey(label, svg, o) { return kitButton("key", label, svg, o); }
-  // a size preset's pictogram: an A of the size it sets (px on the 36 grid: 11, 15, 20, 26 for Small to Extra large)
+  // a size preset's pictogram: an A of the size it sets (px on the 36 grid: 11, 15, 20, 26 for Small to Extra large;
+  // the Notes' and Text's sizes 6 to 32, Tiny to Giant)
   function kitSizeSvg(px) { return '<svg class="pg sz" viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><text x="18" y="28" text-anchor="middle" font-size="' + px + '" fill="currentColor">A</text></svg>'; }
   function kitCmd(label, svg, o) { return kitButton("cmd", label, svg, o); }
   function kitColourName(c) { return COLORS[c] ? COLORS[c].name : "Own colour " + String(c).toLowerCase(); }
@@ -5302,6 +5350,13 @@ body.has-pages #stripGrip { display: block; }
       fly.appendChild(ob);
     }
     row.appendChild(fly);
+    // In the column on a computer's screen, a flyout with no room under its row (above the column's foot) opens over
+    // the row instead, when there is room there: the column never grows a scroll bar to show it.
+    var col = row.closest("aside");
+    if (col && getComputedStyle(col).position === "absolute") {
+      var cr = col.getBoundingClientRect(), fr = fly.getBoundingClientRect(), up = (opener.closest(".slot") || opener).getBoundingClientRect().top - 4 - fr.height;
+      if (fr.bottom > cr.bottom && up >= cr.top) { fly.style.top = (fly.offsetTop - (fr.top - up)) + "px"; fly.classList.add("up"); }
+    }
     opener.setAttribute("aria-expanded", "true");
     var slot = opener.closest(".slot"); if (slot) slot.classList.add("open");
     kitFlyNow = { el: fly, row: row, opener: opener, cfg: cfg };
@@ -5619,7 +5674,6 @@ body.has-pages #stripGrip { display: block; }
     $("orthoBtn").setAttribute("aria-pressed", String(!!state.ortho));
     $("snapBtn").setAttribute("aria-pressed", String(!!state.snap));
     $("rulers").checked = !!state.rulers;
-    $("stripOne").checked = !!state.stripOne;
     syncSide();
     $("lenScaleWrap").hidden = !state.showLen;
     $("clearDraw").disabled = state.strokes.length === 0;
@@ -5676,12 +5730,6 @@ body.has-pages #stripGrip { display: block; }
       state.side = side; syncSide(); saveSettings(); fitView();
       status(side === "right" ? "The panels sit on the right." : "The panels sit on the left.");
     });
-  });
-  // Pages for one page: the page strip shows with a document of one page too (not with a lone image or the blank
-  // canvas, which are not documents until a page is added)
-  $("stripOne").addEventListener("change", function (e) {
-    state.stripOne = e.target.checked; saveSettings(); drawPageList();
-    status(state.stripOne ? "The page strip shows with one page too." : "The page strip shows with two pages or more.");
   });
   function drawRulers() {
     var on = !!state.rulers && !!state.img;
@@ -5763,7 +5811,7 @@ body.has-pages #stripGrip { display: block; }
   }
   function guideLabel(g) {
     var u = rulerUnit(), dec = { px: 0, mm: 0, cm: 1, m: 3 }[u.unit] || 0;
-    return (g.a === "x" ? "X " : "Y ") + (g.at * u.per).toFixed(dec) + " " + u.unit;
+    return (g.a === "x" ? "X " : "Y ") + (u.unit === "ft" ? ftIn(g.at * u.per) : (g.at * u.per).toFixed(dec) + " " + u.unit);
   }
   function drawGuides(c) {
     var list = state.guides.slice(), dg = drag && drag.part === "guide" ? drag : null;
@@ -5800,7 +5848,17 @@ body.has-pages #stripGrip { display: block; }
   }
   function guideDragEnd(d, cancelled) {
     var g = d.g;
-    if (cancelled === true || !d.moved) { if (!d.isNew) g.at = d.from; render(); return; }
+    if (cancelled === true || !d.moved) {
+      if (!d.isNew) g.at = d.from;
+      render();
+      // a second click on the same guide soon after the first, a double-click (or double tap): its place typed
+      if (!d.isNew && cancelled !== true) {
+        var now = Date.now();
+        if (guideClick && guideClick.g === g && now - guideClick.t < 500) { guideClick = null; askGuide(g, d.sx, d.sy); }
+        else guideClick = { g: g, t: now };
+      }
+      return;
+    }
     if (d.out) {
       if (d.isNew) { render(); return; }
       state.guides.splice(state.guides.indexOf(g), 1); snapshot(d.was);
@@ -5812,6 +5870,49 @@ body.has-pages #stripGrip { display: block; }
     sync(); render();
   }
   function deleteGuide(g) { snapshot(); state.guides.splice(state.guides.indexOf(g), 1); render(); status("Guide deleted. Undo brings it back."); }
+  // A guide's place typed: a double-click on it with Move on, or Guide position… in the menu, opens a small box by it
+  // with its place as the ruler reads it (in the unit of the dimensions, or px with no scale set; ft-in as 12'-6 1/2");
+  // Enter puts the guide there, one step to undo, and Esc (or a press anywhere else) leaves it.
+  var guideClick = null, guideAsk = null;
+  function askGuide(g, cx, cy) {
+    closeMenu();
+    guideAsk = g;
+    var u = rulerUnit(), v = g.at * u.per, dec = { px: 1, mm: 1, cm: 2, m: 4 }[u.unit];
+    $("guideLbl").textContent = g.a === "x" ? "Upright guide: X from the page's left edge" : "Level guide: Y from the page's top edge";
+    $("guideUnit").textContent = u.unit === "ft" ? "ft-in" : u.unit;
+    $("guideAt").inputMode = u.unit === "ft" ? "text" : "decimal";
+    $("guideAt").value = u.unit === "ft" ? ftIn(v) : String(+v.toFixed(dec == null ? 2 : dec));
+    $("guideAt").removeAttribute("aria-invalid");
+    var box = $("guideBox"); box.hidden = false;
+    var br = box.getBoundingClientRect();
+    box.style.left = clamp(cx - br.width / 2, 4, window.innerWidth - br.width - 4) + "px";
+    box.style.top = clamp(cy + 16, 4, window.innerHeight - br.height - 4) + "px";
+    $("guideAt").focus(); $("guideAt").select();
+  }
+  function closeGuideAsk(quiet) {
+    if (!guideAsk) return;
+    guideAsk = null; $("guideBox").hidden = true;
+    if (!quiet) canvas.focus({ preventScroll: true });
+  }
+  // what is typed: a number (a comma for the point will do), with the unit after it or not; in ft-in, 12'-6 1/2" or feet
+  function guideTyped(t, u) {
+    if (u.unit === "ft") return parseFtIn(t);
+    var w = String(t).trim().replace(",", ".").replace(new RegExp("\\s*" + u.unit + "$"), "");
+    return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(w) ? parseFloat(w) : NaN;
+  }
+  $("guideBox").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var g = guideAsk, u = rulerUnit();
+    if (!g || state.guides.indexOf(g) < 0) { closeGuideAsk(); return; }
+    var v = guideTyped($("guideAt").value, u), at = v / u.per;
+    if (!isFinite(at) || Math.abs(at) > 1e7) { $("guideAt").setAttribute("aria-invalid", "true"); $("guideAt").focus(); return; }
+    if (at !== g.at) { snapshot(); g.at = at; }
+    closeGuideAsk(); render();
+    status("Guide at " + guideLabel(g) + ".");
+  });
+  $("guideCancel").addEventListener("click", function () { closeGuideAsk(); });
+  $("guideBox").addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeGuideAsk(); } });
+  document.addEventListener("pointerdown", function (e) { if (guideAsk && !$("guideBox").contains(e.target)) closeGuideAsk(true); }, true);
   function clearGuides() { snapshot(); state.guides = []; render(); status("Guides deleted. Undo brings them back."); }
   // out of the rulers: the top one a level guide, the left one an upright one
   [["rulerX", "y"], ["rulerY", "x"]].forEach(function (rr) {
@@ -5882,10 +5983,14 @@ body.has-pages #stripGrip { display: block; }
   // slots and the open More of each are settings, kept (state.noteUi, state.textUi; style.slots and style.fold, and
   // textStyle's, in the settings).
   var NOTE_FIXED = ["black", "red"];
-  // the size presets: a note's and a text's (a share of the page width; Ctrl+drag on the drawing sets any between)
-  var NOTE_SIZES = [[0.7, "Small"], [1, "Medium"], [1.5, "Large"], [2.25, "Extra large"]];
-  var TEXT_SIZES = [[0.7, "Small"], [1, "Medium"], [2, "Large"], [4, "Extra large"]];
-  var SIZE_PX = [11, 15, 20, 26];        // the A each size key draws, Small to Extra large
+  // the size presets: a note's and a text's (a share of the page width; Ctrl+drag on the drawing sets any between).
+  // Small, Medium and Large are keys; the fourth key is a slot that holds any other, Extra large to begin with, and
+  // its menu lists them all, Tiny to Giant.
+  var NOTE_SIZES = [[0.25, "Tiny"], [0.35, "Extra small"], [0.5, "Small"], [0.7, "Medium"], [1, "Large"], [1.5, "Extra large"], [2.25, "Huge"], [3.5, "Giant"]];
+  var TEXT_SIZES = [[0.35, "Tiny"], [0.5, "Extra small"], [0.7, "Small"], [1, "Medium"], [2, "Large"], [4, "Extra large"], [6, "Huge"], [8, "Giant"]];
+  var SIZE_KEYS = [2, 3, 4], SIZE_SLOT = 5;      // which of them are keys, and what the slot holds at first
+  var LADDER_PX = [6, 8.5, 11, 15, 20, 24, 28, 32];   // the A each draws, Tiny to Giant (Small to Large as elsewhere)
+  var SIZE_PX = [11, 15, 20, 26];        // the A a size key draws elsewhere, Small to Extra large
   // the shapes, outlines tinted with lines of words (the circle one short line)
   var NOTE_SHAPES = {
     rect:   { name: "Rectangle", svg: '<rect x="5" y="5" width="22" height="14" fill="currentColor" fill-opacity=".12"/><path d="M10 10h12M10 14h8"/>' },
@@ -5904,6 +6009,19 @@ body.has-pages #stripGrip { display: block; }
     none:  { name: "None", svg: '<path d="M27 5 6 17.4"/>' }
   };
   function noteEnd(v) { return NOTE_ENDS.indexOf(v) >= 0 ? v : ""; }
+  // End size's pictogram: an arrowhead k times the medium one at the lower left, on a thin line
+  function endSizeSvg(k) {
+    var h = 8 * k, u = Math.SQRT1_2, bx = 5 + h * u, by = 19 - h * u, w = h * 0.38;
+    var f = function (v) { return Math.round(v * 100) / 100; };
+    return kitSvg('<path d="M19.5 4.5 ' + f(bx) + " " + f(by) + '" stroke-width="1.5"/><path d="M5 19 ' + f(bx - w * u) + " " + f(by - w * u) + " " + f(bx + w * u) + " " + f(by + w * u) + 'z" fill="currentColor" stroke="none"/>');
+  }
+  // A leader's line weight (thin or thick; medium is no field) and the size of its end, the arrowhead, open arrow or
+  // dot (small or large; medium is no field): keys of their own under More. The head is as long as 6.5 widths of a
+  // medium line (k times that), whatever the weight: a thick line has a head a little longer than it is wide.
+  var LEAD_WEIGHTS = { thin: { name: "Thin", k: 0.6, w: 1 }, "": { name: "Medium", k: 1, w: 2 }, thick: { name: "Thick", k: 1.8, w: 3.5 } };
+  var END_SIZES = { small: { name: "Small", k: 0.7 }, "": { name: "Medium", k: 1 }, large: { name: "Large", k: 1.4 } };
+  function leadWeight(n) { return n && n.leadW && own(LEAD_WEIGHTS, n.leadW) ? n.leadW : ""; }
+  function endSize(n) { return n && n.endSize && own(END_SIZES, n.endSize) ? n.endSize : ""; }
   // a text's spacing, three presets each: leading (a multiple of the size), tracking (thousandths of an em), the gutter
   // between columns (ems). Each key draws what it sets: three lines 3, 5 and 7 apart; AV closer or wider; two
   // bars 8, 12 and 18 apart. The gutter is a menu key beside the columns, off with one column.
@@ -5963,8 +6081,13 @@ body.has-pages #stripGrip { display: block; }
       other: "Other colour", flyLabel: "Colour for this slot", own: true,
       pick: setNoteColour, fill: function (k, c) { edUi(edText).slots[k] = c; },
       preview: function (c) { edPreview(c ? { color: c } : null); } });
-    kitRow($("noteSize"), { sig: kind, kind: "key", fixed: presets, value: look.size,
-      item: function (v) { var k = presets.indexOf(v); return { name: sizes[k][1], svg: kitSizeSvg(SIZE_PX[k]) }; },
+    // a size that is not a key goes into the slot, as a colour does; the slot shows what it held last
+    var keyed = SIZE_KEYS.map(function (k) { return presets[k]; }), inSlot = function (v) { return presets.indexOf(v) >= 0 && keyed.indexOf(v) < 0; };
+    if (inSlot(look.size)) ui.sizeSlot = look.size;
+    var sslot = inSlot(ui.sizeSlot) ? ui.sizeSlot : presets[SIZE_SLOT];
+    kitRow($("noteSize"), { sig: kind + "|" + sslot, kind: "key", fixed: keyed, slots: [sslot], slotOptions: [presets], others: ["Other size"], flyLabel: "Size", value: look.size,
+      item: function (v) { var k = presets.indexOf(v); return { name: sizes[k][1], title: "Size · " + sizes[k][1], svg: kitSizeSvg(LADDER_PX[k]) }; },
+      fill: function (k, v) { edUi(edText).sizeSlot = v; },
       pick: setNoteSize, preview: function (v) { edPreview(v != null ? { size: +v } : null); } });
     $("noteShapes").hidden = $("noteForm").hidden = asText;
     $("textType").hidden = !asText;
@@ -5996,11 +6119,23 @@ body.has-pages #stripGrip { display: block; }
       kitMenuKey($("noteWordsKey"), { value: wv, title: "Words colour · " + wordsItem(wv).name, kind: "colour", own: true, options: [""].concat(Object.keys(COLORS)), item: wordsItem, flyLabel: "Words colour",
         pick: function (v) { setPicked(function (m) { if (v) m.inkc = v; else delete m.inkc; }, function (l) { if (v) l.inkc = v; else delete l.inkc; }); },
         preview: function (v) { edPreview(v != null ? { inkc: v } : null); } });
+      // the leader's weight: a slanted line that thick; its end's size: an arrowhead that big on a thin line
+      var lwv = leadWeight(look), esv = endSize(look);
+      kitMenuKey($("noteLeadW"), { value: lwv, title: "Leader weight · " + LEAD_WEIGHTS[lwv].name, options: ["thin", "", "thick"], flyLabel: "Leader weight",
+        ids: { thin: "leadWThin", "": "leadWMedium", thick: "leadWThick" },
+        item: function (v) { return { name: LEAD_WEIGHTS[v].name, title: "Leader weight · " + LEAD_WEIGHTS[v].name, svg: kitSvg('<path d="M19.5 4.5 5 19" stroke-width="' + LEAD_WEIGHTS[v].w + '"/>') }; },
+        pick: function (v) { setPicked(function (m) { if (v) m.leadW = v; else delete m.leadW; }, function (l) { if (v) l.leadW = v; else delete l.leadW; }); },
+        preview: function (v) { edPreview(v != null ? { leadW: v } : null); } });
+      kitMenuKey($("noteEndSize"), { value: esv, title: "End size · " + END_SIZES[esv].name, options: ["small", "", "large"], flyLabel: "End size",
+        ids: { small: "endSmall", "": "endMedium", large: "endLarge" },
+        item: function (v) { return { name: END_SIZES[v].name, title: "End size · " + END_SIZES[v].name + " · the arrowhead, open arrow or dot", svg: endSizeSvg(END_SIZES[v].k) }; },
+        pick: function (v) { setPicked(function (m) { if (v) m.endSize = v; else delete m.endSize; }, function (l) { if (v) l.endSize = v; else delete l.endSize; }); },
+        preview: function (v) { edPreview(v != null ? { endSize: v } : null); } });
     }
-    // More: Lettering for notes (with the case of every note, which is for notes only), the spacing for a text
-    var fold = asText ? $("textFold") : $("noteFold");
-    kitFold($("noteMore"), fold, ui.fold);
-    $("noteMore").setAttribute("aria-controls", fold.id);
+    // More: for a note, its fill, words colour and leader, and Lettering (with the case of every note); a text has
+    // everything in its rows, and no More
+    $("noteMore").hidden = asText;
+    if (!asText) { kitFold($("noteMore"), $("noteFold"), ui.fold); $("noteMore").setAttribute("aria-controls", "noteFold"); }
     $("noteCase").hidden = !$("notesPanel").contains($("allNotes"));
     // the screen: the note or text as it will be; for a screen reader, the same in words
     var between = presets.indexOf(look.size) < 0, sz = textLabel(look);
@@ -6022,14 +6157,14 @@ body.has-pages #stripGrip { display: block; }
   }
   // A note on the screen, as drawNote draws one: its shape (filled, or hollow: an outline round white), a line of words
   // across it, and its leader from the dot (or arrowhead) at the lower left, straight or angled. The size sets how big
-  // it is drawn (a little less than in step, so the largest still fits); on end it stands up.
+  // it is drawn (a little less than in step, so Giant still fits on end); on end it stands up.
   function paintNoteLook(c, w, h, l) {
-    var col = colorDef(l.color, "red"), f0 = Math.pow(l.size, 0.7), f = f0 * (l.vertical ? 0.75 : 1), shape = NOTE_SHAPES[l.shape] ? l.shape : "pill";
+    var col = colorDef(l.color, "red"), f0 = Math.pow(l.size, 0.5), f = f0 * (l.vertical ? 0.75 : 1), shape = NOTE_SHAPES[l.shape] ? l.shape : "pill";
     var bh = 19 * f, bw = shape === "circle" ? (bh = 30.4 * f) : 49.4 * f;
     var cr = shape === "pill" || shape === "circle" ? bh / 2 : shape === "round" ? bh * 0.25 : 0;
     var W = l.vertical ? bh : bw, H = l.vertical ? bw : bh;
     var cx = w - 10 - W / 2, cy = Math.min(Math.max(30, H / 2 + 5), h - H / 2 - 5);
-    var dot = { x: 16, y: h - 14 }, lw = 1.4 + 0.6 * f0, r = 2.5 + 1.5 * f0;
+    var es = END_SIZES[endSize(l)].k, base = 1.4 + 0.6 * f0, dot = { x: 16, y: h - 14 }, lw = base * LEAD_WEIGHTS[leadWeight(l)].k, r = (2.5 + 1.5 * f0) * es;
     var box = { w: W, h: H, cr: cr };
     // the leader: where it leaves the note, its bend (angled), and the spot
     var pts;
@@ -6044,7 +6179,7 @@ body.has-pages #stripGrip { display: block; }
       pts = [{ x: cx + (dot.x - cx) * hi, y: cy + (dot.y - cy) * hi }, dot];
     }
     var from = pts[pts.length - 2], dx = dot.x - from.x, dy = dot.y - from.y, dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl;
-    var end = noteEnd(l.end), arrow = end === "arrow", hl = Math.min(dl, r * 3.2), hw = hl * 0.45, bx = dot.x - ux * hl, by = dot.y - uy * hl;
+    var end = noteEnd(l.end), arrow = end === "arrow", hl = Math.min(dl, base * 6.5 * es), hw = hl * 0.38, bx = dot.x - ux * hl, by = dot.y - uy * hl;
     c.strokeStyle = c.fillStyle = col.fill; c.lineWidth = lw; c.lineCap = "round"; c.lineJoin = "round";
     c.beginPath(); c.moveTo(pts[0].x, pts[0].y);
     for (var k = 1; k < pts.length - 1; k++) c.lineTo(pts[k].x, pts[k].y);
@@ -6084,6 +6219,24 @@ body.has-pages #stripGrip { display: block; }
     justify: { name: "Justify", title: "Justify · each line out to both sides, the last of a paragraph left", svg: "M4 6h16M4 10h16M4 14h16M4 18h10" }
   };
   var ALIGN_IDS = { left: "alignL", center: "alignC", right: "alignR", justify: "alignJ" };
+  // the case, written as it sets the words; the lists, each with its marks before three lines (none: the lines alone)
+  var CASE_ITEMS = {
+    "":    { name: "As typed", txt: "Aa" },
+    upper: { name: "Capitals", title: "Capitals · what you typed is kept", txt: "AA" },
+    lower: { name: "Lower case", title: "Lower case · what you typed is kept", txt: "aa" },
+    title: { name: "Title case", title: "Title case · Each Word With A Capital; what you typed is kept", txt: "Ab" }
+  };
+  var CASE_IDS = { "": "txtAs", upper: "txtUp", lower: "txtLow", title: "txtTitle" };
+  var LIST_ITEMS = {
+    "":    { name: "No list", title: "No list · the lines as typed", svg: kitSvg('<path d="M10 6h11M10 12h11M10 18h11"/>') },
+    bullet: { name: "Bullets", title: "Bullets · a bullet before each line you start with Enter", svg: '<svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="1.75" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.75" fill="currentColor" stroke="none"/><circle cx="5" cy="18" r="1.75" fill="currentColor" stroke="none"/><path d="M10 6h11M10 12h11M10 18h11"/></svg>' },
+    check: { name: "Checkboxes", title: "Checkboxes · a box before each line you start with Enter; a click on a box ticks it", svg: '<svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6h10M11 12h10M11 18h10"/><g stroke-width="1.5"><rect x="2.75" y="3.75" width="4.5" height="4.5" rx="0.75"/><rect x="2.75" y="9.75" width="4.5" height="4.5" rx="0.75"/><rect x="2.75" y="15.75" width="4.5" height="4.5" rx="0.75"/><path d="M3.9 6.1 4.9 7.1 6.4 5"/></g></svg>' },
+    number: { name: "Numbers", title: "Numbers · 1, 2, 3 before each line you start with Enter", svg: '<svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11"/><path d="M3.8 4.6 5.4 3.5v5M3.6 10.6c.3-.9 1-1.1 1.6-1.1.9 0 1.6.6 1.6 1.4 0 1.5-3.2 2.2-3.2 3.6h3.3M3.6 16c.3-.4.9-.6 1.5-.6.9 0 1.5.5 1.5 1.2s-.7 1.2-1.6 1.2c.9 0 1.7.5 1.7 1.3s-.7 1.3-1.6 1.3c-.7 0-1.3-.3-1.6-.8" stroke-width="1.5"/></svg>' },
+    letter: { name: "Letters", title: "Letters · a, b, c before each line you start with Enter", svg: '<svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11"/><g stroke-width="1.5"><circle cx="4.8" cy="6.4" r="1.6"/><path d="M6.4 4.6v3.6M3.4 9.4v4.6"/><circle cx="5" cy="12.4" r="1.6"/><path d="M6.23 16.97A1.6 1.6 0 1 0 6.23 19.03"/></g></svg>' },
+    dash:  { name: "Dashes", title: "Dashes · a dash before each line you start with Enter", svg: kitSvg('<path d="M10 6h11M10 12h11M10 18h11M3 6h3.5M3 12h3.5M3 18h3.5"/>') }
+  };
+  var LIST_ORDER = ["", "bullet", "dash", "check", "number", "letter"];
+  var LIST_IDS = { "": "listNone", bullet: "listBul", dash: "listDash", check: "listCheck", number: "listNum", letter: "listLet" };
   var VALIGN_ITEMS = {
     top:    { name: "Top", svg: "M8 7.5h8M8 11h8" },
     middle: { name: "Middle", svg: "M8 10.25h8M8 13.75h8" },
@@ -6092,65 +6245,50 @@ body.has-pages #stripGrip { display: block; }
   function syncType(t) {
     if (document.activeElement !== $("txtFont")) $("txtFont").value = t.font;
     $("txtFont").style.fontFamily = FONTS[t.font].family;
-    [["txtB", t.bold], ["txtI", t.italic], ["txtU", t.under], ["txtS", t.strike], ["listBul", t.list === "bullet"], ["listCheck", t.list === "check"], ["listNum", t.list === "number"], ["listLet", t.list === "letter"]].forEach(function (b) {
+    [["txtB", t.bold], ["txtI", t.italic], ["txtU", t.under], ["txtS", t.strike]].forEach(function (b) {
       $(b[0]).setAttribute("aria-pressed", String(!!b[1]));
     });
-    kitLight($("txtCase"), t.caps || "");
-    var ui = state.textUi, aslot = t.align === "right" || t.align === "justify" ? t.align : ui.alignSlot === "justify" ? "justify" : "right";
-    kitRow($("txtAlign"), { sig: "align|" + aslot, kind: "key", fixed: ["left", "center"], slots: [aslot], slotOptions: [["right", "justify"]], others: ["Right or justify"], flyLabel: "Align",
-      value: t.align, item: function (v) { var a = ALIGN_ITEMS[v]; return { name: a.name, title: a.title || a.name, svg: kitSvg('<path d="' + a.svg + '"/>') }; },
-      fill: function (k, v) { ui.alignSlot = v; }, pick: function (v) { setType(function (m) { m.align = v; }); },
-      preview: function (v) { edPreview(v != null ? { align: v } : null); } });
-    Array.prototype.forEach.call($("txtAlign").querySelectorAll(".key[data-v]"), function (b) { if (!b.closest(".fly")) b.id = ALIGN_IDS[b.getAttribute("data-v")]; });
+    // the layout's keys: each shows what is set, and its menu what can be (the ids are its menu's keys')
+    var cv = t.caps || "";
+    kitMenuKey($("txtCase"), { value: cv, title: "Case · " + CASE_ITEMS[cv].name, options: CASES, flyLabel: "Case", ids: CASE_IDS,
+      item: function (v) { var a = CASE_ITEMS[v]; return { name: a.name, title: a.title || a.name, svg: a.txt }; },
+      pick: function (v) { setType(function (m) { m.caps = v; }); }, preview: function (v) { edPreview(v != null ? { caps: v } : null); } });
+    kitMenuKey($("txtAlign"), { value: t.align, title: "Align · " + ALIGN_ITEMS[t.align].name, options: ALIGNS, flyLabel: "Align", ids: ALIGN_IDS,
+      item: function (v) { var a = ALIGN_ITEMS[v]; return { name: a.name, title: a.title || a.name, svg: kitSvg('<path d="' + a.svg + '"/>') }; },
+      pick: function (v) { setType(function (m) { m.align = v; }); }, preview: function (v) { edPreview(v != null ? { align: v } : null); } });
+    var lv = t.list || "";
+    kitMenuKey($("txtList"), { value: lv, title: "List · " + LIST_ITEMS[lv].name, options: LIST_ORDER, flyLabel: "List", ids: LIST_IDS,
+      item: function (v) { return LIST_ITEMS[v]; },
+      pick: function (v) { setType(function (m) { m.list = v; }); }, preview: function (v) { edPreview(v != null ? { list: v } : null); } });
     kitMenuKey($("txtVAlign"), { value: t.valign, title: "Vertical align · " + VALIGN_ITEMS[t.valign].name, options: VALIGNS, flyLabel: "Vertical align",
       item: function (v) { return { name: VALIGN_ITEMS[v].name, title: "Vertical align · " + VALIGN_ITEMS[v].name + " · in a frame taller than its words", svg: kitSvg('<rect x="4" y="3.5" width="16" height="17" rx="1.5" stroke-width="1.5"/><path d="' + VALIGN_ITEMS[v].svg + '"/>') }; },
       ids: { top: "valignTop", middle: "valignMid", bottom: "valignBot" },
       pick: function (v) { setType(function (m) { m.valign = v; }); }, preview: function (v) { edPreview(v != null ? { valign: v } : null); } });
-    // columns: 1 and 2 as keys, 3 or 4 in the slot (it shows 4 while a text has four); the gutter beside them
-    var cslot = t.cols === 4 ? 4 : 3;
-    kitRow($("txtCols"), { sig: "cols|" + cslot, kind: "key", fixed: [1, 2], slots: [cslot], slotOptions: [[3, 4]], others: ["3 or 4 columns"], flyLabel: "Columns",
-      value: t.cols, item: colsItem, fill: function () {}, pick: function (v) { setType(function (m) { m.cols = +v; }); },
-      preview: function (v) { edPreview(v != null ? { cols: +v } : null); } });
-    Array.prototype.forEach.call($("txtCols").querySelectorAll(".key[data-v]"), function (b) { if (!b.closest(".fly")) b.id = "col" + b.getAttribute("data-v"); });
+    // the columns, one to four; the gutter beside them
+    kitMenuKey($("txtCols"), { value: t.cols, title: "Columns · " + colsItem(t.cols).name, options: [1, 2, 3, 4], flyLabel: "Columns", ids: { 1: "col1", 2: "col2", 3: "col3", 4: "col4" },
+      item: colsItem, pick: function (v) { setType(function (m) { m.cols = +v; }); }, preview: function (v) { edPreview(v != null ? { cols: +v } : null); } });
     var gv = GAPS.reduce(function (b, a) { return Math.abs(a[0] - t.gap) < Math.abs(b[0] - t.gap) ? a : b; })[0];
     kitMenuKey($("txtGap"), { value: gv, title: t.cols === 1 ? "Gutter · with two columns or more" : "Gutter · " + gapItem(gv).name, options: GAPS.map(function (a) { return a[0]; }),
       item: gapItem, flyLabel: "Gutter", ids: { 1: "gapNarrow", 1.5: "gapNormal", 3: "gapWide" },
       pick: function (v) { setType(function (m) { m.gap = v; }); }, preview: function (v) { edPreview(v != null ? { gap: v } : null); } });
     $("txtGap").disabled = t.cols === 1;
-    syncLayoutKey(t);
     kitMenuKey($("txtBg"), { value: t.bg, title: "Background · " + bgItem(t.bg).name, kind: "colour", own: true, options: [""].concat(Object.keys(COLORS)), item: bgItem,
       flyLabel: "Background", pick: function (c) { setType(function (m) { m.bg = c; }); },
       preview: function (c) { edPreview(c != null ? { bg: c } : null); } });
-    var spacing = function (id, list, key, svg, title) {
-      var vs = list.map(function (a) { return a[0]; });
-      kitRow($(id), { sig: id, kind: "key", fixed: vs, value: t[key],
-        item: function (v) { var a = list[vs.indexOf(v)]; return { name: a[1], title: title + " · " + a[1], svg: svg(a[2]) }; },
+    // the leading and the tracking: three each, the key showing the nearest (one set by hand is kept until one is chosen)
+    var spacing = function (id, list, key, svg, title, ids) {
+      var vs = list.map(function (a) { return a[0]; }), near = list.reduce(function (b, a) { return Math.abs(a[0] - t[key]) < Math.abs(b[0] - t[key]) ? a : b; });
+      var item = function (v) { var a = list[vs.indexOf(v)]; return { name: a[1], title: title + " · " + a[1], svg: svg(a[2]) }; };
+      kitMenuKey($(id), { value: near[0], title: title + " · " + near[1], options: vs, flyLabel: title, ids: ids, item: item,
         pick: function (v) { setType(function (m) { m[key] = v; }); },
         preview: function (v) { var o = null; if (v != null) { o = {}; o[key] = +v; } edPreview(o); } });
     };
-    spacing("txtLead", LEADS, "lead", leadSvg, "Leading");
-    spacing("txtTrack", TRACKS, "track", trackSvg, "Tracking");
+    spacing("txtLead", LEADS, "lead", leadSvg, "Leading", { 1: "leadTight", 1.2: "leadNormal", 1.5: "leadLoose" });
+    spacing("txtTrack", TRACKS, "track", trackSvg, "Tracking", { "-20": "trackTight", 0: "trackNormal", 100: "trackLoose" });
     var fn = selected();
     $("txtAutoW").hidden = !(state.picks.length === 1 && fn && shapeOf(fn) === "text" && (frameW(fn) != null || frameH(fn) != null));
     if (document.activeElement !== $("txtPt")) { $("txtPt").value = String(Math.round(t.size * ptPerSize() * 10) / 10); $("txtPt").removeAttribute("aria-invalid"); }
   }
-  // The Layout key: what is set in the four rows folded under it, as their keys show it (the align, the case, then a
-  // list and the columns when there are any), and the chevron of the fold
-  var txtLayoutOpen = false;
-  function syncLayoutKey(t) {
-    var on = function (id) { return Array.prototype.filter.call($(id).querySelectorAll('.key[aria-pressed="true"]'), function (b) { return !b.closest(".fly"); })[0]; };
-    var keys = [on("txtAlign"), on("txtCase"), t.list ? on("txtList") : null, t.cols > 1 ? on("txtCols") : null].filter(Boolean);
-    var btn = $("txtLayout"), sig = keys.map(function (k) { return k.getAttribute("aria-label"); }).join("|") + "|" + txtLayoutOpen;
-    if (btn._sig !== sig) {
-      btn._sig = sig;
-      btn.querySelector(".sum").innerHTML = keys.map(function (k) { return k.querySelector("svg") ? k.innerHTML : "<span>" + k.textContent + "</span>"; }).join("");
-      btn.querySelector(".chev").innerHTML = txtLayoutOpen ? CHEVRON.up : CHEVRON.down;
-      btn.title = "Layout · " + keys.map(function (k) { return k.getAttribute("aria-label"); }).join(", ") + (t.list ? "" : ", no list") + " · " + (txtLayoutOpen ? "fold away" : "case, align, lists and columns");
-    }
-    btn.setAttribute("aria-expanded", String(txtLayoutOpen));
-    $("txtLayoutBox").hidden = !txtLayoutOpen;
-  }
-  $("txtLayout").addEventListener("click", function () { txtLayoutOpen = !txtLayoutOpen; sync(); });
   // The form row's four lone keys: each switches what it names on or off (key in the look: its value on, and off) for
   // the picked notes, or the next note; hovered, the screen shows it switched.
   function noteSwitch(id, key, yes, no, fn) {
@@ -6169,16 +6307,7 @@ body.has-pages #stripGrip { display: block; }
   [["txtB", "bold"], ["txtI", "italic"], ["txtU", "under"], ["txtS", "strike"]].forEach(function (a) {
     $(a[0]).addEventListener("pointerenter", function (e) { if (e.pointerType !== "touch" && edLook) { var o = {}; o[a[1]] = !edLook[a[1]]; edPreview(o); } });
   });
-  [["listBul", "bullet"], ["listCheck", "check"], ["listNum", "number"], ["listLet", "letter"]].forEach(function (a) {
-    $(a[0]).addEventListener("pointerenter", function (e) { if (e.pointerType !== "touch" && edLook) edPreview({ list: edLook.list === a[1] ? "" : a[1] }); });
-  });
-  [["txtCase", "caps"]].forEach(function (a) {
-    Array.prototype.forEach.call($(a[0]).children, function (b) {
-      var v = b.getAttribute("data-v");
-      b.addEventListener("pointerenter", function (e) { if (e.pointerType !== "touch") { var o = {}; o[a[1]] = a[1] === "cols" ? +v : v; edPreview(o); } });
-    });
-  });
-  ["txtStyle", "txtCase", "txtList"].forEach(function (id) {
+  ["txtStyle"].forEach(function (id) {
     Array.prototype.forEach.call($(id).children, function (b) { b.addEventListener("pointerleave", function () { edPreview(null); }); });
   });
   // a click in the editor shows what it did, not what was hovered before it
@@ -6549,12 +6678,6 @@ body.has-pages #stripGrip { display: block; }
   [["txtB", "bold"], ["txtI", "italic"], ["txtU", "under"], ["txtS", "strike"]].forEach(function (b) {
     $(b[0]).addEventListener("click", function () { toggleType(b[1]); });
   });
-  [["txtAs", ""], ["txtUp", "upper"], ["txtLow", "lower"], ["txtTitle", "title"]].forEach(function (b) {
-    $(b[0]).addEventListener("click", function () { setType(function (m) { m.caps = b[1]; }); });
-  });
-  [["listBul", "bullet"], ["listCheck", "check"], ["listNum", "number"], ["listLet", "letter"]].forEach(function (b) {
-    $(b[0]).addEventListener("click", function () { var v = typeNow().list === b[1] ? "" : b[1]; setType(function (m) { m.list = v; }); });
-  });
   // the same faces as the notes', each written in itself
   Array.prototype.forEach.call($("font").options, function (o) { $("txtFont").appendChild(o.cloneNode(true)); });
   $("txtFont").addEventListener("change", function (e) {
@@ -6682,7 +6805,7 @@ body.has-pages #stripGrip { display: block; }
   // lettering, moved in from the Notes panel while Measure is on. The totals are worked out only while the list shows.
   var DIM_FIXED = ["black", "red"], TAKE_FIXED = ["red", "blue"];
   // the label size presets: the size (as a note's, a share of the page's width) and the A each key draws
-  var LABEL_SIZES = [[0.7, "Small", 11], [1, "Medium", 15], [1.5, "Large", 20]];
+  var LABEL_SIZES = [[0.7, "Small", 11], [1, "Medium", 15], [1.5, "Large", 20], [2.25, "Extra large", 26]];
   var measLook = null, measQty = "";    // what is hovered in the panel, previewed on the screen; the picked group's figure
   function measPreview(o) { measLook = o; paintMeas(); }
   // the lettering: in the Notes panel where it was put, or under Measure's More
@@ -6695,7 +6818,7 @@ body.has-pages #stripGrip { display: block; }
   }
   // what a label says on the screen: a dimension's length in the unit, the picked group's figure, or a sample of it
   function measSample(mode) {
-    if (mode === "dim") return (state.unit === "mm" ? "2400" : state.unit === "cm" ? "240" : "2.40") + " " + state.unit;
+    if (mode === "dim") return state.unit === "ft" ? "7'-10 1/2\"" : (state.unit === "mm" ? "2400" : state.unit === "cm" ? "240" : "2.40") + " " + state.unit;
     return measQty || (mode === "area" ? "12.50 m²" : mode === "len" ? "8.40 m" : "3");
   }
   // The screen: the mark the mode makes, its label in the lettering at the label size, in its colour
@@ -9094,7 +9217,8 @@ body.has-pages #stripGrip { display: block; }
     asking = s;
     var box = $("scaleBox"), a = s.points[0], b = s.points[s.points.length - 1];
     $("scaleUnit").value = state.unit;
-    $("scaleLen").value = pageRatio() ? lengthText(dimLen(s)).replace(/ \S+$/, "") : "";
+    $("scaleLen").inputMode = state.unit === "ft" ? "text" : "decimal";
+    $("scaleLen").value = !pageRatio() ? "" : state.unit === "ft" ? lengthText(dimLen(s)) : lengthText(dimLen(s)).replace(/ \S+$/, "");
     $("scaleLen").removeAttribute("aria-invalid");
     box.hidden = false;
     var r = canvas.getBoundingClientRect(), br = box.getBoundingClientRect();
@@ -9110,7 +9234,7 @@ body.has-pages #stripGrip { display: block; }
   }
   $("scaleBox").addEventListener("submit", function (e) {
     e.preventDefault();
-    var v = parseFloat(String($("scaleLen").value).replace(",", ".")), unit = $("scaleUnit").value;
+    var unit = $("scaleUnit").value, v = unit === "ft" ? parseFtIn($("scaleLen").value) : parseFloat(String($("scaleLen").value).replace(",", "."));
     if (!asking || state.strokes.indexOf(asking) < 0 || !dimLen(asking)) { closeAsk(); return; }
     if (!(v > 0) || !UNITS[unit]) { $("scaleLen").setAttribute("aria-invalid", "true"); $("scaleLen").focus(); return; }
     var len = dimLen(asking);
@@ -9119,6 +9243,8 @@ body.has-pages #stripGrip { display: block; }
     status("Scale set. Every dimension now shows its real length.");
   });
   $("scaleCancel").addEventListener("click", function () { closeAsk(); });
+  // feet and inches are typed with ' and ": a phone's keyboard of numbers alone has neither
+  $("scaleUnit").addEventListener("change", function () { $("scaleLen").inputMode = $("scaleUnit").value === "ft" ? "text" : "decimal"; });
   $("scaleBox").addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeAsk(); } });
   // a press anywhere else puts the box away, leaving the scale as it was
   document.addEventListener("pointerdown", function (e) { if (asking && !$("scaleBox").contains(e.target)) closeAsk(true); }, true);
@@ -9242,6 +9368,7 @@ body.has-pages #stripGrip { display: block; }
       add(menuItem("Redo", "Ctrl+Y", redo, { disabled: future.length === 0 }));
       add(menuItem("Clear drawing", "", function () { $("clearDraw").click(); }, { disabled: state.strokes.length === 0 }));
       var gn = guideNear(p);
+      if (gn) add(menuItem("Guide position…", "", function () { askGuide(gn, cx, cy); }));
       if (gn) add(menuItem("Delete guide", "", function () { deleteGuide(gn); }));
       if (state.guides.length) add(menuItem("Delete all guides", "", clearGuides));
       rule();
@@ -9732,11 +9859,14 @@ body.has-pages #stripGrip { display: block; }
     });
   }
 
-  // the phone's fold-away strip: its bar says which page this is
+  // The strip folds away with the arrow in its head, whatever the number of pages: on a computer to a slim rail at the
+  // left edge, whose arrow brings it back; on a phone under the bar saying which page this is. Kept for next time.
   function setStripFold(folded, save) {
     state.stripFolded = !!folded;
     $("pages").classList.toggle("folded", state.stripFolded);
+    document.body.classList.toggle("strip-folded", state.stripFolded);
     $("stripToggle").setAttribute("aria-expanded", String(!state.stripFolded));
+    $("stripToggle").title = state.stripFolded ? "Show the pages" : "Hide the pages";
     if (save) saveSettings();
   }
   $("stripToggle").addEventListener("click", function () { setStripFold(!state.stripFolded, true); });
@@ -10760,6 +10890,7 @@ body.has-pages #stripGrip { display: block; }
   }
   function endCompare() {
     if (!comparing) return;
+    blinkStop();
     var c = comparing; comparing = null;
     $("cmpPanel").hidden = true;
     if (c.part.source.pdf) { try { c.part.source.pdf.destroy(); } catch (e) { /* gone */ } }
@@ -10800,7 +10931,11 @@ body.has-pages #stripGrip { display: block; }
       return out;
     });
   }
+  // Blink: this file's page and the other's in turn, each for 0.6 s, so what changed flickers and the rest stands still
+  var blinkTimer = null;
+  function blinkStop() { if (blinkTimer) { clearInterval(blinkTimer); blinkTimer = null; } }
   function cmpView(v) {
+    blinkStop();
     if (!comparing || !doc) return;
     var pg = doc.pages[doc.cur], c = comparing;
     if (!c.other.has(pg)) v = "this";
@@ -10809,6 +10944,15 @@ body.has-pages #stripGrip { display: block; }
     $("cmpOvl").hidden = v !== "overlay";
     syncOvl();
     if (v === "this") { if (pg.img) state.img = pg.img; render(); return Promise.resolve(); }
+    if (v === "blink") return Promise.all([renderPage(pg), otherImage(pg)]).then(function (r) {
+      if (comparing !== c || c.view !== v || doc.pages[doc.cur] !== pg || !r[0] || !r[1]) return;
+      var other = false;
+      var flip = function () {
+        if (comparing !== c || c.view !== "blink" || !doc || doc.pages[doc.cur] !== pg) { blinkStop(); return; }
+        other = !other; state.img = other ? r[1] : r[0]; render();
+      };
+      blinkStop(); flip(); blinkTimer = setInterval(flip, 600);
+    });
     return (v === "other" ? otherImage(pg) : overlayImage(pg)).then(function (img) {
       if (comparing !== c || c.view !== v || doc.pages[doc.cur] !== pg || !img) return;
       state.img = img; render();
@@ -10820,15 +10964,28 @@ body.has-pages #stripGrip { display: block; }
     var c = comparing, n = doc.cur + 1;
     cmpView("other").then(function () { if (comparing === c && c.view === "other") status("Showing " + c.label + "'s page " + n + "."); });
   });
+  $("cmpBlink").addEventListener("click", function () {
+    if (!comparing) return;
+    cmpView("blink").then(function () { if (comparing && comparing.view === "blink") status("This page and " + comparing.label + "'s in turn: what changed flickers."); });
+  });
   $("cmpBoth").addEventListener("click", function () {
     if (!comparing) return;
     cmpView("overlay").then(function () { if (comparing && comparing.view === "overlay") status("Both pages over each other: this file in one colour, " + comparing.label + " in the other; where they agree the ink mixes dark."); });
   });
-  // each version: its own colours, Blue or Red, or a slot holding one of the rest; and its opacity, Faint, Half or Full
+  // each version: its own colours, Blue or Red, or a slot holding one of the rest; and its opacity, Faint, Half, Strong
+  // or Full
   var OVL_NAMES = { orig: "Its own colours", "#1e63c8": "Blue", "#d6301f": "Red", "#1d8a4b": "Green", "#d4148c": "Magenta", "#e08a00": "Orange", "#111214": "Black" };
-  var OVL_OPS = [[0.25, "Faint"], [0.5, "Half"], [1, "Full"]];
+  var OVL_OPS = [[0.25, "Faint"], [0.5, "Half"], [0.75, "Strong"], [1, "Full"]];
   function syncOvl() {
     var c = comparing; if (!c) return;
+    // each group headed by its file's name; the Show keys say whose page they show
+    var mine = doc && doc.label || "This file";
+    $("ovlThisName").textContent = mine; $("ovlThisName").title = mine;
+    $("ovlOtherName").textContent = c.label; $("ovlOtherName").title = c.label;
+    $("ovlThisCols").setAttribute("aria-label", mine + ": colour"); $("ovlThis").setAttribute("aria-label", mine + ": opacity");
+    $("ovlOtherCols").setAttribute("aria-label", c.label + ": colour"); $("ovlOther").setAttribute("aria-label", c.label + ": opacity");
+    $("cmpThis").title = mine + ": its page";
+    $("cmpOther").title = c.label + ": its page, in place of this one";
     [["ovlThisCols", "colThis", "ovlThis", "opThis", "slotThis"], ["ovlOtherCols", "colOther", "ovlOther", "opOther", "slotOther"]].forEach(function (o) {
       var fixed = ["orig", OVL_COLS[0], OVL_COLS[1]];
       if (fixed.indexOf(c[o[1]]) < 0) c[o[4]] = c[o[1]];
@@ -10907,9 +11064,10 @@ body.has-pages #stripGrip { display: block; }
     touchDoc();     // pages added, moved, deleted, turned or cropped: a change to save
     drawPageList();
   }
-  // the strip: with two pages or more, or one with Pages for one page on in Options
+  // the strip: with a document open, of one page or more (a lone image and the blank canvas are not documents until a
+  // page is added); folded away or not as last left
   function drawPageList() {
-    var nav = $("pages"), list = $("pageList"), many = !!doc && (doc.pages.length > 1 || (!!state.stripOne && doc.pages.length === 1));
+    var nav = $("pages"), list = $("pageList"), many = !!doc;
     list.innerHTML = "";
     nav.hidden = !many;
     document.body.classList.toggle("has-pages", many);
@@ -12658,8 +12816,9 @@ body.has-pages #stripGrip { display: block; }
     if (document.title !== t) document.title = t;
   }
   savedSig = docSig();          // the blank canvas the page starts on
+  var updating = false;         // Update asked already, and was told to go ahead
   window.addEventListener("beforeunload", function (e) {
-    if (!CAN_SAVE || !saveTo || savedSig === null || docSig() === savedSig) return;
+    if (updating || !CAN_SAVE || !saveTo || savedSig === null || docSig() === savedSig) return;
     e.preventDefault(); e.returnValue = "";
   });
 
@@ -13244,6 +13403,8 @@ body.has-pages #stripGrip { display: block; }
       if (has(n, "end")) o.end = oneOf(n.end, NOTE_ENDS);
       if (has(n, "fillc")) o.fillc = n.fillc === "none" ? "none" : color(n.fillc);
       if (has(n, "inkc")) o.inkc = color(n.inkc);
+      if (has(n, "leadW")) o.leadW = oneOf(n.leadW, ["thin", "thick"]);
+      if (has(n, "endSize")) o.endSize = oneOf(n.endSize, ["small", "large"]);
       // an angled leader, and the shoulder its bend was dragged to, in text heights to the hundredth as the handle
       // sets it (noteData); a straight leader has neither, so a shoulder on one is not what this app writes
       if (has(n, "leader")) o.leader = oneOf(n.leader, ["angled"]);
@@ -13933,7 +14094,7 @@ body.has-pages #stripGrip { display: block; }
     var o = {};
     if (look) for (var k in look) o[k] = look[k];
     o.slots = ui.slots.slice(); o.fold = !!ui.fold;
-    if (ui.alignSlot) o.alignSlot = ui.alignSlot;
+    if (typeof ui.sizeSlot === "number") o.sizeSlot = ui.sizeSlot;
     return o;
   }
   function saveSettings() {
@@ -13943,7 +14104,7 @@ body.has-pages #stripGrip { display: block; }
     var groups = liveGroups().map(function (g) { var o = { id: g.id, name: g.name, kind: g.kind, color: g.color }; if (g.kind === "count") o.mark = g.mark || "circle"; else if (g.h > 0) o.h = g.h; if (cleanVals(g.vals)) o.vals = cleanVals(g.vals); return o; });
     var text = JSON.stringify({ v: 6, ink: inkKind(), inks: inks, eraser: state.eraser,
                                 title: state.title, office: { initials: state.office.initials, name: state.office.name }, ownStamps: state.ownStamps,
-                                style: withUi(state.style, state.noteUi), textStyle: withUi(state.textStyle, state.textUi), font: state.font, bold: !!state.bold, caps: state.caps, dim: state.dim, unit: state.unit, showLen: !!state.showLen, ortho: !!state.ortho, snap: state.snap !== false, rulers: !!state.rulers, stripOne: !!state.stripOne, side: state.side === "right" ? "right" : "left",
+                                style: withUi(state.style, state.noteUi), textStyle: withUi(state.textStyle, state.textUi), font: state.font, bold: !!state.bold, caps: state.caps, dim: state.dim, unit: state.unit, showLen: !!state.showLen, ortho: !!state.ortho, snap: state.snap !== false, rulers: !!state.rulers, side: state.side === "right" ? "right" : "left",
                                 ratio: state.ratio, eraserTip: state.eraserTip, wheelErase: !!state.wheelErase, own: state.ownColor || "", strip: state.stripW || 0, stripFolded: !!state.stripFolded,
                                 measMode: state.measMode, groups: groups, groupSeq: state.groupSeq, tcols: tcols(), tcolSeq: state.tcolSeq, takeSel: state.takeSel, takeLab: state.takeLab, takeSlots: state.takeSlots,
                                 measFold: !!state.measFold, totScope: state.totScope === "doc" ? "doc" : "page", stampSlots: state.stampSlots, lineSlots: state.lineSlots, csv: state.csv || "" });
@@ -13990,15 +14151,16 @@ body.has-pages #stripGrip { display: block; }
     state.eraser = num(d.eraser, 3, 100, state.eraser);
     var st = d.style;
     // each panel's colour slots and its More, kept with the look (since the panels were made of the kit)
-    var ui = function (o) { o = o && typeof o === "object" ? o : {}; var sl = Array.isArray(o.slots) ? o.slots : []; return { slots: [validColor(sl[0], "blue"), validColor(sl[1], "green")], fold: o.fold === true, alignSlot: o.alignSlot === "justify" ? "justify" : "right" }; };
+    var ui = function (o) { o = o && typeof o === "object" ? o : {}; var sl = Array.isArray(o.slots) ? o.slots : []; return { slots: [validColor(sl[0], "blue"), validColor(sl[1], "green")], fold: o.fold === true, sizeSlot: typeof o.sizeSlot === "number" && isFinite(o.sizeSlot) ? o.sizeSlot : null }; };
     state.noteUi = ui(st); state.textUi = ui(d.textStyle);
     if (st && typeof st === "object" && validColor(st.color, "")) {
       // not "text": a text's look was kept here once, and the next note would have come out as a text
-      state.style = { vertical: st.vertical === true, color: validColor(st.color, "red"), shape: SHAPES[st.shape] && st.shape !== "text" ? st.shape : "pill", size: num(st.size, 0.25, 4, 1), outline: st.outline === true, end: noteEnd(st.end),
+      state.style = { vertical: st.vertical === true, color: validColor(st.color, "red"), shape: SHAPES[st.shape] && st.shape !== "text" ? st.shape : "pill", size: num(st.size, 0.2, 4, NOTE_SIZE), outline: st.outline === true, end: noteEnd(st.end),
                       leader: st.leader === "angled" ? "angled" : "" };
       if (state.style.leader && typeof st.shoulder === "number") state.style.shoulder = num(st.shoulder, SHOULDER_MIN, SHOULDER_MAX, SHOULDER);
       if (st.fillc === "none" || validColor(st.fillc, "")) state.style.fillc = st.fillc;
       if (validColor(st.inkc, "")) state.style.inkc = st.inkc;
+      if (leadWeight(st)) state.style.leadW = st.leadW; if (endSize(st)) state.style.endSize = st.endSize;
     }
     // Arial (Arimo now) is the default since version 3: the old default (Condensed sans) saved before then is not held to
     if (d.font === "cond" && !(d.v >= 3)) { /* a condensed face saved before Arial was the default: Arial */ }
@@ -14030,7 +14192,6 @@ body.has-pages #stripGrip { display: block; }
     if (typeof d.ortho === "boolean") state.ortho = d.ortho;
     if (typeof d.snap === "boolean") state.snap = d.snap;
     if (typeof d.rulers === "boolean") state.rulers = d.rulers;
-    if (typeof d.stripOne === "boolean") state.stripOne = d.stripOne;
     if (d.side === "left" || d.side === "right") state.side = d.side;
     // kept from version 4 on: before that it was always written as off, which was only the old default
     // Legacy controls is off to begin with; a switch saved since version 4 is kept as it was set
@@ -14135,6 +14296,60 @@ body.has-pages #stripGrip { display: block; }
       navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () { /* works without it */ });
     });
   }
+  // Updates. Every start of the app (installed or not) asks the site for the newest version (see sw.js). One
+  // published while the app is open, or one it opened without (with no connection, say), is found by asking the site
+  // when the page it serves was published and comparing that with the date of the page running: a few seconds after
+  // the start, whenever the app comes back into view (at most every five minutes), every half hour while it stays in
+  // view, and at once with Check for updates (Options › About). A later one puts Update at the top, which loads it,
+  // asking first when there is markup that would be lost.
+  var pageDate = Date.parse(document.lastModified), updAsked = 0, updNewer = false;
+  function verWords() {
+    if (updNewer) return "A newer version is out.";
+    if (!isFinite(pageDate)) return "This version";
+    var d = new Date(pageDate);
+    return "This version: " + d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) + ", " +
+           d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  }
+  function syncUpd() {
+    $("updateBtn").hidden = !updNewer;
+    $("verSay").textContent = verWords();
+    $("updCheck").textContent = updNewer ? "Update now" : "Check for updates";
+  }
+  function checkUpdate(asked) {
+    if (!window.fetch || !/^https?:$/.test(location.protocol) || (!asked && (document.hidden || updNewer || Date.now() - updAsked < 300000))) return Promise.resolve(null);
+    if (navigator.onLine === false) return Promise.resolve(false);   // no connection: nothing to ask, and no error to log
+    updAsked = Date.now();
+    return fetch(location.href.split("#")[0].split("?")[0], { method: "HEAD", cache: "no-cache" }).then(function (res) {
+      var at = Date.parse(res.headers.get("last-modified") || "");
+      if (res.ok && isFinite(pageDate) && at > pageDate + 1000 && !updNewer) {
+        updNewer = true; syncUpd();
+        status("A newer version of Drawing Editor is out: Update, at the top, loads it.");
+      }
+      return res.ok;
+    }).catch(function () { return false; });
+  }
+  // markup that a reload would lose: any, unless it is all saved into the file it came from
+  function workAtStake() { return hasWork() && !(CAN_SAVE && saveTo && savedSig !== null && docSig() === savedSig); }
+  function updateNow() {
+    if (workAtStake() && !window.confirm("Load the new version of Drawing Editor?\n\nMarkup that is not saved will be lost.")) return;
+    updating = true;
+    location.reload();
+  }
+  $("updateBtn").addEventListener("click", updateNow);
+  $("updCheck").addEventListener("click", function () {
+    if (updNewer) { updateNow(); return; }
+    $("updCheck").disabled = true;
+    checkUpdate(true).then(function (ok) {
+      $("updCheck").disabled = false;
+      if (!updNewer) status(ok === false ? "The site could not be reached: no connection?" : ok ? "This is the newest version." : "Updates are checked only when the app runs from its site.");
+    });
+  });
+  syncUpd();
+  document.addEventListener("visibilitychange", function () { checkUpdate(false); });
+  window.addEventListener("focus", function () { checkUpdate(false); });
+  window.addEventListener("load", function () { setTimeout(function () { checkUpdate(false); }, 4000); });
+  window.addEventListener("online", function () { checkUpdate(false); });
+  setInterval(function () { checkUpdate(false); }, 1800000);
   // Install app, in Options, shows only once the browser says the page can be installed, and goes when it is, or
   // when the app is already running installed. The browser's own install bar on a phone is held back: the page
   // never asks of its own accord (Chrome and Edge still show their install icon in the address bar).
