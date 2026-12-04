@@ -961,6 +961,7 @@ body.has-pages #stripGrip { display: block; }
             <button type="button" class="key" data-v="diamond" data-mark="diamond" aria-pressed="false" aria-label="Diamond" title="Diamond"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 4.5 19.5 12 12 19.5 4.5 12z" fill="currentColor"/></svg></button>
             <button type="button" class="key" data-v="triangle" data-mark="triangle" aria-pressed="false" aria-label="Triangle" title="Triangle"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5 19.5 18.5h-15z" fill="currentColor"/></svg></button>
           </div>
+          <label class="disp" for="takePre" id="takePreWrap" title="Letters before the markers' numbers, up to 4: S makes them S1, S2, S3. Empty: 1, 2, 3." hidden><span class="w">Prefix</span><input id="takePre" type="text" maxlength="4" autocomplete="off" spellcheck="false" placeholder="—" aria-label="Prefix of the numbers"></label>
         </div>
         <div class="blk">
           <canvas class="screen" id="measScreen" role="img" aria-label="Preview"></canvas>
@@ -2298,12 +2299,44 @@ body.has-pages #stripGrip { display: block; }
     return (v == null ? "—" : v.toFixed(2)) + " " + TAKE_UNITS[s.take];
   }
   // a count's marker: the group's shape, about the size of the text
-  function markPath(c, mark, x, y, r) {
+  function markPath(c, mark, x, y, r, d) {
     c.beginPath();
+    if (d > 0) {
+      // widened for a prefix: the middle run 2d long, the ends as the marker's own
+      if (mark === "square") c.rect(x - r * 0.9 - d, y - r * 0.9, r * 1.8 + 2 * d, r * 1.8);
+      else if (mark === "diamond") { c.moveTo(x - d, y - r * 1.2); c.lineTo(x + d, y - r * 1.2); c.lineTo(x + d + r * 1.2, y); c.lineTo(x + d, y + r * 1.2); c.lineTo(x - d, y + r * 1.2); c.lineTo(x - d - r * 1.2, y); c.closePath(); }
+      else if (mark === "triangle") { c.moveTo(x - d, y - r * 1.3); c.lineTo(x + d, y - r * 1.3); c.lineTo(x + d + r * 1.25, y + r * 0.85); c.lineTo(x - d - r * 1.25, y + r * 0.85); c.closePath(); }
+      else { c.arc(x - d, y, r, Math.PI / 2, Math.PI * 1.5); c.arc(x + d, y, r, -Math.PI / 2, Math.PI / 2); c.closePath(); }
+      return;
+    }
     if (mark === "square") c.rect(x - r * 0.9, y - r * 0.9, r * 1.8, r * 1.8);
     else if (mark === "diamond") { c.moveTo(x, y - r * 1.2); c.lineTo(x + r * 1.2, y); c.lineTo(x, y + r * 1.2); c.lineTo(x - r * 1.2, y); c.closePath(); }
     else if (mark === "triangle") { c.moveTo(x, y - r * 1.3); c.lineTo(x + r * 1.25, y + r * 0.85); c.lineTo(x - r * 1.25, y + r * 0.85); c.closePath(); }
     else c.arc(x, y, r, 0, Math.PI * 2);
+  }
+  // A count group's prefix, as kept: up to 4 characters, no spaces or control characters ("S", "M", "WC-")
+  function cleanPre(v) { return typeof v === "string" ? v.replace(/[\x00-\x20\x7f-\x9f\u2028\u2029]/g, "").slice(0, 4) : ""; }
+  // the words in a count's marker: its group's prefix, then its number (S1, S2, S3)
+  function countLabel(g, n) { return (g && g.pre ? g.pre : "") + n; }
+  // A marker's words and its width: the letters (px) by their number, as before (1.15, 0.92 or 0.7 of the radius);
+  // with a prefix, smaller where the words would run past the marker's sides, though not below 0.7 of the radius,
+  // and words that still do not fit widen the marker by d each side (markPath)
+  function countMark(c, t, rr, mark, pre) {
+    var px = rr * (t.length < 2 ? 1.15 : t.length < 3 ? 0.92 : 0.7);
+    if (!pre) return { px: px, d: 0 };
+    c.save(); c.font = fontStr(px);
+    var room = rr * (mark === "diamond" ? 1.1 : mark === "triangle" ? 1.25 : 1.7), w = c.measureText(t).width;
+    c.restore();
+    if (w <= room) return { px: px, d: 0 };
+    var fit = Math.max(rr * 0.7, px * room / w);
+    return { px: fit, d: Math.max(0, (w * fit / px - room) / 2) };
+  }
+  // a count marker as drawn: where, its radius and shape, its words and their letters, and its widening
+  function countShape(s, num) {
+    var g = groupOf(s.g), rr = fontPx(s) * 0.55, mark = g && TAKE_MARKS.indexOf(g.mark) >= 0 ? g.mark : "circle";
+    if (num == null) { var at = state.strokes.indexOf(s); num = at >= 0 ? takeNumbers(state.strokes.slice(0, at + 1))[at] : 1; }
+    var t = g ? countLabel(g, num || 1) : "?", m = countMark(ctx, t, rr, mark, !!(g && g.pre));
+    return { p: s.points[0], rr: rr, mark: mark, t: t, px: m.px, d: m.d };
   }
   // Draw a take-off, in one of three passes: "fill" (an area's colour, laid under the ink), "line" (an area's outline,
   // a length's line with a dot at each corner, a count's marker with its number) and "label" (the words, over all of
@@ -2317,11 +2350,11 @@ body.has-pages #stripGrip { display: block; }
     };
     if (s.take === "count") {
       if (pass !== "line") return;
-      var p = pts[0], rr = fs * 0.55, mark = g && TAKE_MARKS.indexOf(g.mark) >= 0 ? g.mark : "circle", t = g ? String(num || 1) : "?";
+      var K = countShape(s, num), p = K.p, rr = K.rr, mark = K.mark, t = K.t;
       c.save();
-      markPath(c, mark, p[0], p[1], rr);
+      markPath(c, mark, p[0], p[1], rr, K.d);
       c.fillStyle = col.fill; c.fill();             // (no white edge round it)
-      c.font = fontStr(rr * (t.length < 2 ? 1.15 : t.length < 3 ? 0.92 : 0.7));
+      c.font = fontStr(K.px);
       c.fillStyle = col.ink; c.textAlign = "center"; c.textBaseline = "middle";
       c.fillText(t, p[0], p[1] + (mark === "triangle" ? rr * 0.18 : 0));
       c.restore();
@@ -6844,10 +6877,12 @@ body.has-pages #stripGrip { display: block; }
         if (text) c.fillText(text, w / 2, base);
       } else if (mode === "count") {
         var r = Math.max(5, fs * 0.6), m = g && g.mark || "circle";
-        for (var i = 0; i < 3; i++) {
-          var x = 10 + r + i * (2 * r + 10);
-          c.fillStyle = col.fill; markPath(c, m, x, h / 2, r); c.fill();
-          if (text) { c.fillStyle = col.ink; c.font = fontStr(r * 1.1); c.textBaseline = "middle"; c.fillText(String(i + 1), x, h / 2 + 0.5); }
+        for (var i = 0, x = 10; i < 3; i++) {
+          var mt = countLabel(g, i + 1), K = g && g.pre ? countMark(c, mt, r, m, true) : { px: r * 1.1, d: 0 };
+          x += r + K.d;
+          c.fillStyle = col.fill; markPath(c, m, x, h / 2, r, K.d); c.fill();
+          if (text) { c.fillStyle = col.ink; c.font = fontStr(K.px); c.textBaseline = "middle"; c.fillText(mt, x, h / 2 + 0.5); }
+          x += r + K.d + 10;
         }
       } else {
         // a dimension along the foot: the line, a bar across each end and the architect's tick, its length over it
@@ -6989,6 +7024,8 @@ body.has-pages #stripGrip { display: block; }
       fill: function (k, c) { state.takeSlots[k] = c; },
       preview: function (c) { measPreview(c ? { color: c } : null); } });
     $("takeMark").hidden = mode !== "count";
+    $("takePreWrap").hidden = mode !== "count";
+    if (document.activeElement !== $("takePre")) $("takePre").value = g.pre || "";
     $("takeHWrap").hidden = mode === "count";
     $("takeHName").textContent = TAKE_H[mode] || "";
     $("takeH").setAttribute("aria-label", TAKE_H[mode] || "");
@@ -7062,6 +7099,15 @@ body.has-pages #stripGrip { display: block; }
   Array.prototype.forEach.call($("takeMark").children, function (b) {
     b.addEventListener("click", function () { var g = takeChosen(); if (!g) return; g.mark = b.getAttribute("data-mark"); sync(); render(); });
   });
+  // a count group's prefix, a setting too: the markers change as it is typed; spaces are left out
+  $("takePre").addEventListener("input", function (e) {
+    var g = takeChosen(); if (!g || g.kind !== "count") return;
+    var v = cleanPre(e.target.value);
+    if (v !== e.target.value) e.target.value = v;
+    if (v) g.pre = v; else delete g.pre;
+    sync(); render();
+  });
+  $("takePre").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); e.stopPropagation(); e.target.blur(); canvas.focus({ preventScroll: true }); } });
   Array.prototype.forEach.call($("takeLab").children, function (b) {
     b.addEventListener("click", function () { state.takeLab = b.getAttribute("data-lab"); sync(); render(); });
   });
@@ -8400,7 +8446,11 @@ body.has-pages #stripGrip { display: block; }
       var reach = penPx(s) / 2 + (touch ? 12 : 6) / view.s, runs = s.take ? takeRuns(s) : [flatten(s)];
       for (var r = 0; r < runs.length; r++) {
         var run = runs[r];
-        if (run.length === 1) { if (Math.hypot(q[0] - run[0][0], q[1] - run[0][1]) <= reach) return s; continue; }
+        if (run.length === 1) {
+          var dw = s.take === "count" ? countShape(s).d : 0;
+          if (dw > 0 ? distToSeg(q, [run[0][0] - dw, run[0][1]], [run[0][0] + dw, run[0][1]]) <= reach : Math.hypot(q[0] - run[0][0], q[1] - run[0][1]) <= reach) return s;
+          continue;
+        }
         for (var k = 0; k < run.length - 1; k++) if (distToSeg(q, run[k], run[k + 1]) <= reach) return s;
       }
     }
@@ -8421,7 +8471,7 @@ body.has-pages #stripGrip { display: block; }
     }
     if (s.take === "len") return f(q.len, "m") + d + " · " + s.points.length + " points";
     var g = groupOf(s.g), mine = state.strokes.filter(function (x) { return x.take === "count" && x.g === s.g; });
-    return (g ? g.name : "?") + " · marker " + (mine.indexOf(s) + 1) + " of " + mine.length + " on this page";
+    return (g ? g.name : "?") + " · marker " + countLabel(g, mine.indexOf(s) + 1) + " of " + mine.length + " on this page";
   }
   function deleteTake(s) {
     s = s || takePicked(); if (!s) return;
@@ -8457,7 +8507,9 @@ body.has-pages #stripGrip { display: block; }
     c.save(); c.lineJoin = "round";
     c.strokeStyle = accent(); c.lineWidth = 2 * t; c.setLineDash([6 * t, 4 * t]);
     if (s.take === "count") {
-      var p = s.points[0]; c.beginPath(); c.arc(p[0], p[1], fontPx(s) * 0.55 * 1.6 + 3 * t, 0, Math.PI * 2); c.stroke();
+      var K = countShape(s), p = K.p, rad = K.rr * 1.6 + 3 * t;
+      if (K.d > 0) markPath(c, "circle", p[0], p[1], rad, K.d); else { c.beginPath(); c.arc(p[0], p[1], rad, 0, Math.PI * 2); }
+      c.stroke();
       c.restore(); return;
     }
     var rings = takeRings(s);
@@ -13194,7 +13246,7 @@ body.has-pages #stripGrip { display: block; }
       if (!images.length && !kept().length) break;
       var groups = state.groups.filter(function (g) { return used[g.id] && /^g\d{1,9}$/.test(g.id) && own(TAKE_NAMES, g.kind) && validColor(g.color, ""); }).slice(0, MK.groups).map(function (g) {
         var o = { id: g.id, name: String(g.name || "").slice(0, 60), kind: g.kind, color: validColor(g.color, "red") };
-        if (g.kind === "count") o.mark = TAKE_MARKS.indexOf(g.mark) >= 0 ? g.mark : "circle";
+        if (g.kind === "count") { o.mark = TAKE_MARKS.indexOf(g.mark) >= 0 ? g.mark : "circle"; if (cleanPre(g.pre)) o.pre = cleanPre(g.pre); }
         else if (g.h > 0) o.h = g.h;
         if (cleanVals(g.vals)) o.vals = cleanVals(g.vals);
         return o;
@@ -13532,6 +13584,7 @@ body.has-pages #stripGrip { display: block; }
         var o = { id: str(g.id, 12), kind: oneOf(g.kind, ["area", "len", "count"]), name: str(g.name, 60), color: color(g.color) };
         if (!/^g\d{1,9}$/.test(o.id)) bad();
         if (has(g, "mark")) o.mark = oneOf(g.mark, TAKE_MARKS);
+        if (has(g, "pre")) { if (o.kind !== "count" || cleanPre(str(g.pre, 4)) !== g.pre) bad(); if (g.pre) o.pre = g.pre; }
         // a height (lengths) or a depth (areas), in metres to the millimetre, as the panel keeps it
         if (has(g, "h")) { if (o.kind === "count") bad(); var h = Math.round(num(g.h, 0, 1000) * 1000) / 1000; if (!(h > 0)) bad(); o.h = h; }
         if (has(g, "vals")) { obj(g.vals); var vs = cleanVals(g.vals); if (vs) o.vals = vs; }
@@ -13672,13 +13725,13 @@ body.has-pages #stripGrip { display: block; }
     };
     list.forEach(function (g) {
       var mark = g.mark || "circle";
-      var same = state.groups.filter(function (x) { return x.kind === g.kind && x.name === g.name && x.color === g.color && (g.kind !== "count" || (x.mark || "circle") === mark) && (x.h || 0) === (g.h || 0); })[0];
+      var same = state.groups.filter(function (x) { return x.kind === g.kind && x.name === g.name && x.color === g.color && (g.kind !== "count" || ((x.mark || "circle") === mark && (x.pre || "") === (g.pre || ""))) && (x.h || 0) === (g.h || 0); })[0];
       if (same) { if (same.gone) { delete same.gone; changed = true; } ids[g.id] = same.id; putVals(same, g); return; }
       var id = nextGroupId();
       ids[g.id] = id;
       if (liveGroups().length >= TAKE_MAX) return;        // no room for it: its take-offs show as a deleted group's
       var o = { id: id, name: g.name, kind: g.kind, color: g.color };
-      if (g.kind === "count") o.mark = mark; else if (g.h) o.h = g.h;
+      if (g.kind === "count") { o.mark = mark; if (g.pre) o.pre = g.pre; } else if (g.h) o.h = g.h;
       putVals(o, g);
       state.groups.push(o); changed = true;
     });
@@ -14101,7 +14154,7 @@ body.has-pages #stripGrip { display: block; }
     var inks = { pen: state.inks.pen, hi: state.inks.hi, shape: state.inks.shape };
     inks[inkKind()] = inkCopy(state.pen);
     // the take-off groups: those not deleted
-    var groups = liveGroups().map(function (g) { var o = { id: g.id, name: g.name, kind: g.kind, color: g.color }; if (g.kind === "count") o.mark = g.mark || "circle"; else if (g.h > 0) o.h = g.h; if (cleanVals(g.vals)) o.vals = cleanVals(g.vals); return o; });
+    var groups = liveGroups().map(function (g) { var o = { id: g.id, name: g.name, kind: g.kind, color: g.color }; if (g.kind === "count") { o.mark = g.mark || "circle"; if (g.pre) o.pre = g.pre; } else if (g.h > 0) o.h = g.h; if (cleanVals(g.vals)) o.vals = cleanVals(g.vals); return o; });
     var text = JSON.stringify({ v: 6, ink: inkKind(), inks: inks, eraser: state.eraser,
                                 title: state.title, office: { initials: state.office.initials, name: state.office.name }, ownStamps: state.ownStamps,
                                 style: withUi(state.style, state.noteUi), textStyle: withUi(state.textStyle, state.textUi), font: state.font, bold: !!state.bold, caps: state.caps, dim: state.dim, unit: state.unit, showLen: !!state.showLen, ortho: !!state.ortho, snap: state.snap !== false, rulers: !!state.rulers, side: state.side === "right" ? "right" : "left",
@@ -14216,7 +14269,7 @@ body.has-pages #stripGrip { display: block; }
       }).slice(0, TAKE_MAX).map(function (g) {
         seq = Math.max(seq, +g.id.slice(1));
         var o = { id: g.id, name: typeof g.name === "string" ? g.name.slice(0, 60) : TAKE_NAMES[g.kind], kind: g.kind, color: validColor(g.color, "red") };
-        if (g.kind === "count") o.mark = TAKE_MARKS.indexOf(g.mark) >= 0 ? g.mark : "circle";
+        if (g.kind === "count") { o.mark = TAKE_MARKS.indexOf(g.mark) >= 0 ? g.mark : "circle"; if (cleanPre(g.pre)) o.pre = cleanPre(g.pre); }
         // a height or depth, to the millimetre as the field keeps it, so the figure shown is the one worked with
         else if (typeof g.h === "number" && isFinite(g.h) && g.h <= 1000 && Math.round(g.h * 1000) > 0) o.h = Math.round(g.h * 1000) / 1000;
         var vals = cleanVals(g.vals); if (vals) o.vals = vals;
