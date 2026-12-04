@@ -6,7 +6,10 @@
 //    what is open there, so a window with markup on it is handed the files instead: it stays, and asks first, as
 //    Open does.
 // 2. Offline: every request for one of the app's own files goes to the network first, and the answer is kept, so a
-//    published update is seen as soon as there is a connection; only when there is none is the kept copy used.
+//    published update is seen as soon as there is a connection; only when there is none is the kept copy used. The
+//    network is asked past the browser's own cache (which GitHub Pages lets keep a file for ten minutes): the site
+//    answers "not changed" in a few bytes when the file is the same, and the new file when it is not, so an
+//    installed app starts on the newest version every time.
 //
 // Requests to other sites (the Pro licence check with Polar, Check grammar with LanguageTool) and anything that is
 // not a plain GET, other than the share, are never answered here: the browser sends them exactly as it would with
@@ -14,7 +17,7 @@
 
 // A new version (raise it when this file changes) keeps its copies under a new name and drops the old ones, once
 // it has taken over what they kept that it has not.
-var VERSION = 1;
+var VERSION = 2;
 var PREFIX = "render-markup-app-";
 var CACHE = PREFIX + VERSION;
 var SHARED = "render-markup-shared";
@@ -96,7 +99,7 @@ function networkFirst(event) {
   var req = event.request, nav = req.mode === "navigate";
   // a page is kept under its address without the query, so ./?shared=1 and ./ are the one page
   var key = nav ? req.url.split("?")[0].split("#")[0] : req;
-  return fetch(req).then(function (res) {
+  return fetch(req, { cache: "no-cache" }).then(function (res) {
     if (res.status === 200 && res.type === "basic") {
       var copy = res.clone();
       event.waitUntil(caches.open(CACHE).then(function (cache) {
