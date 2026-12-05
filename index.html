@@ -246,10 +246,11 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel .fly { position: absolute; top: calc(var(--key) + 4px); left: -8px; z-index: 5; display: flex; flex-wrap: wrap; gap: var(--gap);
   width: calc(var(--grid) + 16px); padding: 8px; border-radius: 8px; background: var(--card); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.2); }
 .panel .fly[hidden] { display: none; }
+/* a flyout's second group, under its name (the gutter under the columns) */
+.panel .fly .disp { flex: 0 0 100%; }
+.panel .fly .fcap { flex: 0 0 100%; margin: 4px 0 0; font-size: var(--fs); font-weight: 600; color: var(--muted); }
 .panel :is(.keys, .pal)[hidden] { display: none; }
-/* Shapes: its shapes in two rows of four */
-.panel .keys.shapes { flex-wrap: wrap; height: auto; }
-#eraserSize, #totScope, #picScope { display: contents; }
+#penShape, #eraserSize, #totScope, #picScope { display: contents; }
 /* a column's name typed in the Totals card; a table's cell typed in on the drawing */
 .panel #colList input { width: 100%; height: var(--key); padding: 0 8px; border: none; border-radius: 6px; background: var(--fill); color: var(--ink); font: inherit; }
 #cellEdit { position: fixed; z-index: 6; margin: 0; padding: 0; border: 0; border-radius: 0; background: #fff07a; color: #111214; box-sizing: border-box; outline: none; transform-origin: center; }
@@ -348,15 +349,12 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 /* a field's or a typed box's words beside its value: its name at the left (a sign), its unit at the right */
 .panel .fld .fn, .panel .disp .w, .panel .disp .u { flex: none; white-space: nowrap; }
 .panel .disp .w:empty { display: none; }
-/* Measure: the group's swatch in its name field, the sum under a group's figure, the line over the Groups foot, and the
-   lettering under More (#allNotes, moved in from the Notes panel; only the Notes panel has the case row) */
-#takeSw { display: contents; }
+/* a box filling the rest of its row: the scale beside its corner menu, the Pen's scale beside Length */
+#scaleRow > .disp, #lenRow > .disp { flex: 1 1 auto; }
+.panel .fly .ftail { display: flex; flex: 0 0 100%; flex-direction: column; gap: var(--gap); }
 #takeList .der { display: block; }
 #takeCap { text-align: left; padding-left: 38px; }      /* Page · All, over the figures, lined up with them */
 #takeHint { white-space: pre-line; }
-#measLetter:empty { display: none; }
-#measLetter > #allNotes.section { padding: 0; border: 0; border-radius: 0; background: none; gap: var(--gap); }
-#measLetter :has(> #caseAs) { display: none; }
 /* Move: the Pictures list's rows in the kit's look (over the older list rules it shares with the Note list) */
 #movePanel #picList { gap: var(--gap); }
 #movePanel #picList li button.lrow { width: 100%; justify-content: flex-start; padding: 0 8px; gap: 8px; border: 0; border-radius: 6px; background: transparent; }
@@ -872,27 +870,27 @@ body.has-pages #stripGrip { display: block; }
       </div>
       <button type="button" class="wcmd" id="cmpClouds" title="Mark with clouds: a red revision cloud round every change, on every page">Mark with clouds</button>
     </section>
-    <!-- Pen, Shapes and Highlighter (the Shapes' rows of shapes first, and their fill; the arrowheads for a line, and for
-         Shapes' curve and polyline), and the Eraser: panels of the panel kit (see its CSS).
+    <!-- Pen, Shapes and Highlighter (each a row of four forms first: the Pen's and the Highlighter's three and the line,
+         Shapes' shapes; then Shapes' fill, line and brush, or the Pen's arrowheads and brush), and the Eraser: panels of
+         the panel kit (see its CSS).
          The rows of keys are made by the script (penRows, eraseRows); what is here is what never changes. -->
     <section class="panel" id="penPanel" aria-labelledby="penTitle" hidden>
       <div class="tbar">
         <h2 class="tname" id="penTitle">Pen</h2>
-        <button type="button" class="key" id="showLen" aria-pressed="true" aria-label="Length" title="Length: a straight line shows its length while you draw it (with Shift, or Ortho on)"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14M21 5v14M6 12h12M8.5 9.5 6 12l2.5 2.5M15.5 9.5 18 12l-2.5 2.5"/></svg></button>
+        <button type="button" class="key" id="penSee" hidden aria-pressed="false" aria-label="See-through" title="See-through · the shape drawn as the Highlighter draws, the drawing showing through it"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="20" height="13" rx="1.5" fill="currentColor" fill-opacity=".35" stroke="none"/><path d="m16.5 14.5 9-9 3 3-9 9h-3z"/><path d="M22.5 8.5l3 3"/></svg></button>
         <button type="button" class="cmd more" id="penMore" aria-expanded="false" aria-controls="penFold" aria-label="More" title="More"></button>
       </div>
       <canvas class="screen" id="penScreen" role="img" aria-label="Preview"></canvas>
+      <!-- the forms (#penShape, made by the script); for the Pen and the Highlighter the line beside them -->
+      <div class="keys" id="penFormRow" role="group" aria-label="Form"><div id="penShape"></div><button type="button" class="key opens" id="penLine" aria-haspopup="true" aria-expanded="false" aria-label="Line" title="Line · Solid"></button></div>
       <div class="pal" id="penColors" role="group" aria-label="Colour"></div>
       <div class="keys" id="penWidth" role="group" aria-label="Width"></div>
-      <!-- Shapes' fill: a switch with a menu (see-through or solid), the fill's colour; and See-through, the shape drawn
-           as the Highlighter draws -->
-      <div class="keys" id="penFillRow" role="group" aria-label="Fill" hidden>
+      <!-- Shapes' fill: a switch with a menu (see-through or solid), the fill's colour; the line and the brush come in
+           beside them -->
+      <div class="keys" id="penFillRow" role="group" aria-label="Fill, line and brush" hidden>
         <span class="slot"><button type="button" class="key" id="penFill" aria-pressed="false" aria-label="Fill" title="Fill"></button><button type="button" class="tri" id="penFillMenu" aria-haspopup="true" aria-expanded="false" aria-label="Which fill" title="Which fill"></button></span>
         <button type="button" class="key opens" id="penFillc" aria-haspopup="true" aria-expanded="false" aria-label="Fill colour" title="Fill colour · As the line"></button>
-        <button type="button" class="key" id="penSee" aria-pressed="false" aria-label="See-through" title="See-through · the shape drawn as the Highlighter draws, the drawing showing through it"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="20" height="13" rx="1.5" fill="currentColor" fill-opacity=".35" stroke="none"/><path d="m16.5 14.5 9-9 3 3-9 9h-3z"/><path d="M22.5 8.5l3 3"/></svg></button>
       </div>
-      <div class="keys" id="penShape" role="group" aria-label="Form"></div>
-      <div class="keys" id="penDash" role="group" aria-label="Line"></div>
       <!-- the arrowheads: a switch at each end, its menu the twelve looks; their size, drawn in the look set; the brush -->
       <div class="keys" id="penArrows" role="group" aria-label="Arrowheads and brush">
         <span class="slot"><button type="button" class="key" id="arrowStart" aria-pressed="false" aria-label="Arrowhead at the start" title="Arrowhead at the start"></button><button type="button" class="tri" id="arrowStartMenu" aria-haspopup="true" aria-expanded="false" aria-label="Start arrowhead look" title="Start arrowhead look"></button></span>
@@ -903,7 +901,10 @@ body.has-pages #stripGrip { display: block; }
       <div class="fold" id="penFold" hidden>
         <div class="rule"></div>
         <div class="blk">
-          <label class="disp" for="lenScale" id="lenScaleWrap" title="Scale: the drawing's scale, such as 1:100, for lengths in real units (the same as under Measure)"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h20v6H2zM7 8v6M12 8v6M17 8v6M2 18h20"/><path d="M2 8h5v6H2zM12 8h5v6h-5z" fill="currentColor"/></svg><input id="lenScale" type="text" autocomplete="off" spellcheck="false" placeholder="1:100" aria-label="Scale"></label>
+          <div class="row" id="lenRow">
+            <button type="button" class="key" id="showLen" aria-pressed="true" aria-label="Length" title="Length: a straight line shows its length while you draw it (with Shift, or Ortho on)"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14M21 5v14M6 12h12M8.5 9.5 6 12l2.5 2.5M15.5 9.5 18 12l-2.5 2.5"/></svg></button>
+            <label class="disp" for="lenScale" id="lenScaleWrap" title="Scale: the drawing's scale, such as 1:100, for lengths in real units (the same as under Measure)"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h20v6H2zM7 8v6M12 8v6M17 8v6M2 18h20"/><path d="M2 8h5v6H2zM12 8h5v6h-5z" fill="currentColor"/></svg><input id="lenScale" type="text" autocomplete="off" spellcheck="false" placeholder="1:100" aria-label="Scale"></label>
+          </div>
           <button type="button" class="wcmd" id="clearDraw">Delete all lines and take-offs</button>
         </div>
       </div>
@@ -917,10 +918,10 @@ body.has-pages #stripGrip { display: block; }
         <button type="button" class="key opens" id="eraseShape" aria-haspopup="true" aria-expanded="false" aria-label="Shape" title="Shape · Round"></button>
       </div>
     </section>
-    <!-- Measure: a panel of the panel kit. The title bar (Cut-out for Area, More), the modes, the scale (not for Count),
-         then Dimension's colour or the take-off groups; under More the group picked, the label size on its screen, the
-         labels, the unit (Dimension's), where the scale's paper size comes from (not for Count), and the lettering
-         (#allNotes, moved in from the Notes panel). -->
+    <!-- Measure: a panel of the panel kit. The title bar (Cut-out for Area, More), the modes, the scale with its corner
+         menu (where its paper size comes from, an image's resolution; not for Count), then Dimension's colour or the
+         take-off groups; under More the group picked, and the screen with one row of keys: the label size, the unit
+         (Dimension's) or the labels (Area's and Length's), the typeface and bold (the notes' too). -->
     <section class="panel" id="measurePanel" aria-labelledby="measTitle" hidden>
       <div class="tbar">
         <h2 class="tname" id="measTitle">Measure</h2>
@@ -933,7 +934,15 @@ body.has-pages #stripGrip { display: block; }
         <button type="button" class="key pro-mark" data-v="len" data-mode="len" aria-pressed="false" aria-label="Length" title="Length: click along it · m"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 18.5l5-10 6 6 6-10"/><circle cx="3.5" cy="18.5" r="1.6" fill="currentColor"/><circle cx="8.5" cy="8.5" r="1.6" fill="currentColor"/><circle cx="14.5" cy="14.5" r="1.6" fill="currentColor"/><circle cx="20.5" cy="4.5" r="1.6" fill="currentColor"/></svg></button>
         <button type="button" class="key pro-mark" data-v="count" data-mode="count" aria-pressed="false" aria-label="Count" title="Count: click each one · pcs"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.3 8h5.2l-2.9 3.4c2 0 3.4 1 3.4 2.6 0 1.7-1.5 2.8-3.3 2.8-1.2 0-2.3-.5-2.9-1.4"/></svg></button>
       </div>
-      <label class="disp" for="scaleRatio" id="scaleWrap" title="Scale: the scale the drawing is drawn at, such as 1:100. Or right-click a dimension and set its length."><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h20v6H2zM7 8v6M12 8v6M17 8v6M2 18h20"/><path d="M2 8h5v6H2zM12 8h5v6h-5z" fill="currentColor"/></svg><input id="scaleRatio" type="text" autocomplete="off" spellcheck="false" placeholder="1:100" aria-label="Scale"></label>
+      <!-- the scale; its corner's menu, what it works from: the page's size on paper, or the image's resolution -->
+      <div class="row" id="scaleRow">
+        <label class="disp" for="scaleRatio" id="scaleWrap" title="Scale: the scale the drawing is drawn at, such as 1:100. Or right-click a dimension and set its length."><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h20v6H2zM7 8v6M12 8v6M17 8v6M2 18h20"/><path d="M2 8h5v6H2zM12 8h5v6h-5z" fill="currentColor"/></svg><input id="scaleRatio" type="text" autocomplete="off" spellcheck="false" placeholder="1:100" aria-label="Scale"></label>
+        <button type="button" class="tri" id="scaleMore" aria-haspopup="true" aria-expanded="false" aria-label="Paper size and resolution" title="Paper size and resolution"></button>
+      </div>
+      <div id="scaleMoreHome" hidden><div class="ftail" id="scaleMoreBox">
+    <p class="ro" id="scaleFrom"></p>
+            <label class="disp" for="scaleDpi" id="dpiWrap" title="Image resolution: how many pixels of this image make an inch on paper. Read from the file when it says; otherwise 96."><span class="w" id="dpiSay"></span><input id="scaleDpi" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Image resolution"><span class="u">dpi</span></label>
+      </div></div>
       <div class="pal" id="dimColors" role="group" aria-label="Dimension colour"></div>
       <div class="list" id="takeOpts" hidden>
         <div class="lhead"><h3 class="lname" id="takeHead">Groups</h3><button type="button" class="cmd" id="takeAdd" aria-label="Add group" title="Add group"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
@@ -960,37 +969,28 @@ body.has-pages #stripGrip { display: block; }
         <div class="rule"></div>
         <div class="blk" id="takeEdit" hidden>
           <div class="row">
-            <label class="fld" for="takeName"><span id="takeSw"></span><input id="takeName" type="text" maxlength="60" autocomplete="off" spellcheck="false" aria-label="Group name"></label>
+            <button type="button" class="key opens" id="takeColor" aria-haspopup="true" aria-expanded="false" aria-label="Group colour" title="Group colour"></button>
+            <label class="fld" for="takeName"><input id="takeName" type="text" maxlength="60" autocomplete="off" spellcheck="false" aria-label="Group name"></label>
             <button type="button" class="cmd" id="takeDel" aria-label="Delete group" title="Delete group"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16M9.5 6.5V4h5v2.5M6 6.5l1 14h10l1-14M10 10.5V17M14 10.5V17"/></svg></button>
           </div>
-          <div class="pal" id="takeColors" role="group" aria-label="Group colour"></div>
           <label class="disp" for="takeH" id="takeHWrap" title="Lengths: the height, for the wall's area in m². Areas: the depth, for the volume in m³. ↑ and ↓ step it."><span class="w" id="takeHName">Depth</span><input id="takeH" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="—" aria-label="Depth"><span class="u">m</span></label>
-          <div class="keys" id="takeMark" role="group" aria-label="Marker" hidden>
-            <button type="button" class="key" data-v="circle" data-mark="circle" aria-pressed="false" aria-label="Circle" title="Circle"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="currentColor"/></svg></button>
-            <button type="button" class="key" data-v="square" data-mark="square" aria-pressed="false" aria-label="Square" title="Square"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="6" width="12" height="12" fill="currentColor"/></svg></button>
-            <button type="button" class="key" data-v="diamond" data-mark="diamond" aria-pressed="false" aria-label="Diamond" title="Diamond"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 4.5 19.5 12 12 19.5 4.5 12z" fill="currentColor"/></svg></button>
-            <button type="button" class="key" data-v="triangle" data-mark="triangle" aria-pressed="false" aria-label="Triangle" title="Triangle"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5 19.5 18.5h-15z" fill="currentColor"/></svg></button>
+          <div class="row" id="takeCountRow" hidden>
+            <button type="button" class="key opens" id="takeMark" aria-haspopup="true" aria-expanded="false" aria-label="Marker" title="Marker"></button>
+            <label class="disp" for="takePre" id="takePreWrap" title="Letters before the markers' numbers, up to 4: S makes them S1, S2, S3. Empty: 1, 2, 3."><span class="w">Prefix</span><input id="takePre" type="text" maxlength="4" autocomplete="off" spellcheck="false" placeholder="—" aria-label="Prefix of the numbers"></label>
           </div>
-          <label class="disp" for="takePre" id="takePreWrap" title="Letters before the markers' numbers, up to 4: S makes them S1, S2, S3. Empty: 1, 2, 3." hidden><span class="w">Prefix</span><input id="takePre" type="text" maxlength="4" autocomplete="off" spellcheck="false" placeholder="—" aria-label="Prefix of the numbers"></label>
         </div>
         <div class="blk">
           <canvas class="screen" id="measScreen" role="img" aria-label="Preview"></canvas>
-          <div class="keys" id="dimSize" role="group" aria-label="Label size" title="The size of the labels: dimensions and take-offs"></div>
-          <div class="keys" id="takeLab" role="group" aria-label="Labels">
-            <button type="button" class="key" data-v="none" data-lab="none" aria-pressed="false" aria-label="No labels" title="No labels"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="22" height="14" rx="2"/></svg></button>
-            <button type="button" class="key" data-v="value" data-lab="value" aria-pressed="true" aria-label="Quantity" title="Labels: the quantity"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="22" height="14" rx="2"/><path d="M11 12h10"/></svg></button>
-            <button type="button" class="key" data-v="both" data-lab="both" aria-pressed="false" aria-label="Name and quantity" title="Labels: the name and the quantity"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="22" height="14" rx="2"/><path d="M10 9.5h12M12 14.5h8"/></svg></button>
+          <!-- the labels, one key each: their size; what a take-off's says, or a dimension's unit; the typeface and bold
+               (of the notes too) -->
+          <div class="keys" id="measLab" role="group" aria-label="Labels">
+            <button type="button" class="key opens" id="dimSize" aria-haspopup="true" aria-expanded="false" aria-label="Label size" title="Label size"></button>
+            <button type="button" class="key opens" id="takeLab" aria-haspopup="true" aria-expanded="false" aria-label="Labels" title="Labels"></button>
+            <button type="button" class="key opens" id="unit" aria-haspopup="true" aria-expanded="false" aria-label="Dimension unit" title="Dimension unit"></button>
+            <button type="button" class="key opens" id="measFont" aria-haspopup="true" aria-expanded="false" aria-label="Typeface" title="Typeface · notes and labels"></button>
+            <button type="button" class="key" id="measBold" aria-pressed="false" aria-label="Bold" title="Bold · notes and labels"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5h6a3.5 3.5 0 0 1 0 7H7zM7 11.5h7a3.75 3.75 0 0 1 0 7.5H7z" stroke-width="3"/></svg></button>
           </div>
-          <div class="keys" id="unit" role="group" aria-label="Dimension unit" title="The units of dimensions. Areas, lengths and counts are always in m², m and pieces.">
-            <button type="button" class="key" data-v="mm" aria-pressed="true" aria-label="mm" title="Millimetres">mm</button>
-            <button type="button" class="key" data-v="cm" aria-pressed="false" aria-label="cm" title="Centimetres">cm</button>
-            <button type="button" class="key" data-v="m" aria-pressed="false" aria-label="m" title="Metres">m</button>
-            <button type="button" class="key" data-v="ft" aria-pressed="false" aria-label="ft-in" title="Feet and inches, to the nearest eighth of an inch: 12'-6 1/2&quot;">ft-in</button>
-          </div>
-          <p class="ro" id="scaleFrom"></p>
-          <label class="disp" for="scaleDpi" id="dpiWrap" title="Image resolution: how many pixels of this image make an inch on paper. Read from the file when it says; otherwise 96."><span class="w" id="dpiSay"></span><input id="scaleDpi" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Image resolution"><span class="u">dpi</span></label>
         </div>
-        <div class="blk" id="measLetter"></div>
       </div>
     </section>
     <!-- Move: a panel of the panel kit. What is picked comes first, under a title bar of its own (its name, Delete): a
@@ -1131,29 +1131,38 @@ body.has-pages #stripGrip { display: block; }
           <button type="button" class="key" id="txtU" aria-pressed="false" aria-label="Underline" title="Underline · Ctrl+U"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v7a5 5 0 0 0 10 0V4M5 20.5h14"/></svg></button>
           <button type="button" class="key" id="txtS" aria-pressed="false" aria-label="Strikethrough" title="Strikethrough"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"/><path d="M17 6.5c-1-1.5-2.8-2-4.8-2-2.6 0-4.7 1.3-4.7 3.5 0 4.6 10 2.6 10 8 0 2.3-2.2 3.6-5 3.6-2.3 0-4.3-.8-5.4-2.4"/></svg></button>
         </div>
-        <!-- the layout: the case, a switch with a menu (off: as typed); the align and the words up and down a frame taller
-             than they are, keys with a menu; a list, a switch with a menu (off: none); then the columns, a switch with a
-             menu (off: one), the gutter between them (off with one column), the leading, the tracking -->
-        <div class="keys" id="txtLayRow" role="group" aria-label="Layout">
-          <span class="slot"><button type="button" class="key" id="txtCase" aria-pressed="false" aria-label="Case" title="Case · off: as typed"></button><button type="button" class="tri" id="txtCaseMenu" aria-haspopup="true" aria-expanded="false" aria-label="Which case" title="Which case"></button></span>
-          <button type="button" class="key opens" id="txtAlign" aria-haspopup="true" aria-expanded="false" aria-label="Align" title="Align · Align left"></button>
-          <button type="button" class="key opens" id="txtVAlign" aria-haspopup="true" aria-expanded="false" aria-label="Vertical align" title="Vertical align · Top"></button>
-          <span class="slot"><button type="button" class="key" id="txtList" aria-pressed="false" aria-label="List" title="List · off"></button><button type="button" class="tri" id="txtListMenu" aria-haspopup="true" aria-expanded="false" aria-label="Which list" title="Which list"></button></span>
-        </div>
-        <div class="keys" id="txtColRow" role="group" aria-label="Columns and spacing">
-          <span class="slot"><button type="button" class="key" id="txtCols" aria-pressed="false" aria-label="Columns" title="Columns · off: one column"></button><button type="button" class="tri" id="txtColsMenu" aria-haspopup="true" aria-expanded="false" aria-label="How many columns" title="How many columns"></button></span>
-          <button type="button" class="key opens" id="txtGap" aria-haspopup="true" aria-expanded="false" aria-label="Gutter" title="Gutter · Normal"></button>
-          <button type="button" class="key opens" id="txtLead" aria-haspopup="true" aria-expanded="false" aria-label="Leading" title="Leading · Normal"></button>
-          <button type="button" class="key opens" id="txtTrack" aria-haspopup="true" aria-expanded="false" aria-label="Tracking" title="Tracking · Normal"></button>
-        </div>
-        <label class="disp" for="txtPt" id="txtPtWrap" title="Size in points, on paper"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="16.5" r="3"/><path d="M8.5 13.5V20M11.5 20 16.5 4l5 16M13.4 14h6.2"/></svg><input id="txtPt" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Size in points"><span class="u">pt</span></label>
         <button type="button" class="wcmd" id="txtAutoW" hidden title="The frame just round the words again, wrapping at about ten words">Fit frame to text</button>
+        <div class="fold" id="txtFold" hidden>
+          <div class="rule"></div>
+          <div class="blk">
+            <!-- under More, the layout: the case, a switch with a menu (off: as typed); the align and the words up and down
+                 a frame taller than they are, keys with a menu; a list, a switch with a menu (off: none); then the columns, a
+                 switch whose menu has the gutter between them too; the outline round the frame, a switch with a menu (off:
+                 none); the leading, the tracking -->
+            <div class="keys" id="txtLayRow" role="group" aria-label="Layout">
+              <span class="slot"><button type="button" class="key" id="txtCase" aria-pressed="false" aria-label="Case" title="Case · off: as typed"></button><button type="button" class="tri" id="txtCaseMenu" aria-haspopup="true" aria-expanded="false" aria-label="Which case" title="Which case"></button></span>
+              <button type="button" class="key opens" id="txtAlign" aria-haspopup="true" aria-expanded="false" aria-label="Align" title="Align · Align left"></button>
+              <button type="button" class="key opens" id="txtVAlign" aria-haspopup="true" aria-expanded="false" aria-label="Vertical align" title="Vertical align · Top"></button>
+              <span class="slot"><button type="button" class="key" id="txtList" aria-pressed="false" aria-label="List" title="List · off"></button><button type="button" class="tri" id="txtListMenu" aria-haspopup="true" aria-expanded="false" aria-label="Which list" title="Which list"></button></span>
+            </div>
+            <div class="keys" id="txtColRow" role="group" aria-label="Columns, outline and spacing">
+              <span class="slot"><button type="button" class="key" id="txtCols" aria-pressed="false" aria-label="Columns" title="Columns · off: one column"></button><button type="button" class="tri" id="txtColsMenu" aria-haspopup="true" aria-expanded="false" aria-label="How many columns" title="How many columns"></button></span>
+              <span class="slot"><button type="button" class="key" id="txtOut" aria-pressed="false" aria-label="Outline" title="Outline · off"></button><button type="button" class="tri" id="txtOutMenu" aria-haspopup="true" aria-expanded="false" aria-label="Which outline" title="Which outline"></button></span>
+              <button type="button" class="key opens" id="txtLead" aria-haspopup="true" aria-expanded="false" aria-label="Leading" title="Leading · Normal"></button>
+              <button type="button" class="key opens" id="txtTrack" aria-haspopup="true" aria-expanded="false" aria-label="Tracking" title="Tracking · Normal"></button>
+            </div>
+          </div>
+        </div>
+        <!-- (the size in points: shown in the size slot's menu) -->
+        <div id="txtPtHome" hidden>
+          <label class="disp" for="txtPt" id="txtPtWrap" title="Size in points, on paper"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="16.5" r="3"/><path d="M8.5 13.5V20M11.5 20 16.5 4l5 16M13.4 14h6.2"/></svg><input id="txtPt" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Size in points"><span class="u">pt</span></label>
+        </div>
       </div>
     </div>
     <div class="fold" id="noteFold" hidden>
       <div class="rule"></div>
-      <!-- Lettering: the typeface, bold and case of every note (and the face and bold of the measure labels). A block of
-           its own that looks the same wherever it is put: Measure's More takes it while Measure is on. -->
+      <!-- Lettering: the typeface, bold and case of every note (and the face and bold of the measure labels, which
+           Measure's More also has, as keys) -->
       <!-- a note's own colours inside and for its words (its frame and leader keep the note's colour), and its leader's
            line weight and the size of its end (the arrowhead, open arrow or dot) -->
       <div class="blk" id="noteInks" role="group" aria-label="Fill, words and leader">
@@ -1178,12 +1187,7 @@ body.has-pages #stripGrip { display: block; }
             <option value="mono">IBM Plex Mono</option>
           </select>
           <button type="button" class="key" id="boldBtn" aria-pressed="false" aria-label="Bold" title="Bold · notes and labels"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5h6a3.5 3.5 0 0 1 0 7H7zM7 11.5h7a3.75 3.75 0 0 1 0 7.5H7z" stroke-width="3"/></svg></button>
-        </div>
-        <div class="keys" id="noteCase" role="group" aria-label="Case of every note">
-          <button type="button" class="key" id="caseAs" data-v="" aria-pressed="true" aria-label="As typed" title="As typed">Aa</button>
-          <button type="button" class="key" id="caseUp" data-v="upper" aria-pressed="false" aria-label="Capitals" title="Capitals · every note; what you typed is kept">AA</button>
-          <button type="button" class="key" id="caseLow" data-v="lower" aria-pressed="false" aria-label="Lower case" title="Lower case · every note; what you typed is kept">aa</button>
-          <button type="button" class="key" id="caseTitle" data-v="title" aria-pressed="false" aria-label="Title case" title="Title case · every note, Each Word With A Capital; what you typed is kept">Ab</button>
+          <button type="button" class="key opens" id="noteCase" aria-haspopup="true" aria-expanded="false" aria-label="Case" title="Case · every note"></button>
         </div>
       </div>
     </div>
@@ -1394,8 +1398,9 @@ body.has-pages #stripGrip { display: block; }
   // panel offers four presets of each ink; Ctrl/Cmd+drag on the drawing sets any width between, to the hundredth.
   var PEN_MIN = 0.3, PEN_MAX = 24, HI_ALPHA = 0.4;
   // The Pen, the Highlighter and Shapes. Each is an ink with its own colour (two fixed and two slots of its own), width
-  // (a preset, or any width), form (the Pen and the Highlighter freehand, Shapes a shape: see SHAPE_FIXED), line (three
-  // fixed and a slot), brush (tip), arrowheads, and whether its More is open; Shapes a fill too, and see-through. The
+  // (a preset, or any width), form (the Pen and the Highlighter freehand, a polyline or a curve: see PEN_FORMS; Shapes a
+  // shape: see SHAPE_FIXED), line (one of LINES), brush (tip), arrowheads, and whether its More is open; Shapes a fill
+  // too, and see-through. (lineSlot: the line the row's slot held, when the lines were a row; still kept.) The
   // slots hold the person's own favourites and are kept with the rest. Old settings (a Shape tool, its shapeKind, the
   // Highlighter's forms and fill) are read into these.
   var INKS = {
@@ -1421,10 +1426,9 @@ body.has-pages #stripGrip { display: block; }
     if (kind !== undefined) { c.kind = kind; c.hi = kind === "hi"; }
     return c;
   }
-  // Forms: freehand, two shapes dragged from corner to corner, then the slot's: an arrow and a straight line (dragged
-  // from end to end), a curve and a polyline (clicked out point by point: their points little white squares, as they
-  // are while one is clicked out), a rounded rectangle and a pill. A form other
-  // than freehand and the straight line is the stroke's shape (s.shape), as the Shape tool drew it.
+  // Forms: the Pen's and the Highlighter's freehand, polyline and curve (the last two clicked out point by point: their
+  // points little white squares, as they are while one is clicked out), and Shapes' shapes. A form other than freehand
+  // is the stroke's shape (s.shape).
   var FORMS = {
     free:    { name: "Freehand", title: "Freehand · Shift for a straight line", svg: '<path d="M5 16C8 7 12 6 15 11S22 18 27 8"/>' },
     rect:    { name: "Rectangle", title: "Rectangle · Shift keeps it square", svg: '<rect x="5" y="5" width="22" height="14"/>', closed: true },
@@ -1451,13 +1455,14 @@ body.has-pages #stripGrip { display: block; }
   // Rounded rectangle, Circle or Pill, Curve or Polyline. What the slots held is still kept, in forms.
   var FORM_GROUPS = [["rect", "round"], ["ellipse", "pill"], ["curve", "poly"]];
   function formGroup(f) { for (var g = 0; g < FORM_GROUPS.length; g++) if (FORM_GROUPS[g].indexOf(f) >= 0) return g; return -1; }
-  // The Shapes tool's rows of shapes, four to a row: Rectangle, a slot holding Rounded rectangle or Pill, Circle, a
-  // slot holding a regular polygon (Triangle, Pentagon, Hexagon or Octagon), a Star, a Cross (X) or a Tick;
-  // Polyline, Polygon, Curve, Block arrow.
-  // The Pen and the Highlighter are freehand only (Shift for a straight line). (FORM_GROUPS: the forms they offered
-  // before, still read from old settings.)
-  var SHAPE_FIXED = ["rect", "ellipse", "poly", "polygon", "curve", "barrow"], SHAPE_GROUPS = [["round", "pill"], ["tri", "pent", "hex", "oct", "star", "cross", "tick"]], SHAPE_SLOT_AT = [1, 3];
-  var SHAPE_OTHERS = ["Rounded rectangle or pill", "Polygon, star, cross or tick"];
+  // The Pen's and the Highlighter's forms, in their row with the line: Freehand (Shift for a straight line), Polyline
+  // and Curve. (FORM_GROUPS: the forms they offered before, still read from old settings.)
+  var PEN_FORMS = ["free", "poly", "curve"];
+  // The Shapes tool's row of four shapes: Rectangle, a slot holding Rounded rectangle or Pill, Circle, a slot holding
+  // a regular polygon (Triangle, Pentagon, Hexagon or Octagon), a Star, a Cross (X), a Tick, a Polygon clicked out
+  // corner by corner, or a Block arrow. (A polyline or a curve, Shapes' before, is the Pen's and the Highlighter's.)
+  var SHAPE_FIXED = ["rect", "ellipse"], SHAPE_GROUPS = [["round", "pill"], ["tri", "pent", "hex", "oct", "star", "cross", "tick", "polygon", "barrow"]], SHAPE_SLOT_AT = [1, 3];
+  var SHAPE_OTHERS = ["Rounded rectangle or pill", "Polygon, star, cross, tick or block arrow"];
   function shapeForms() { return SHAPE_FIXED.concat.apply(SHAPE_FIXED, SHAPE_GROUPS); }
   function shapeGroup(f) { for (var g = 0; g < SHAPE_GROUPS.length; g++) if (SHAPE_GROUPS[g].indexOf(f) >= 0) return g; return -1; }
   // A shape's fill (s.fill): none, see-through or solid; in the line's colour, or in one of its own (s.fillc: a white
@@ -1529,7 +1534,8 @@ body.has-pages #stripGrip { display: block; }
   }
   // the size the heads of line s are drawn at (a multiple of the medium)
   function headK(s) { return END_SIZES[endSize(s)].k; }
-  // Lines (the stroke's dash): three fixed and a slot. The renderer draws the ones it knows; the rest are kept.
+  // Lines (the stroke's dash): one key, its menu all ten (LINE_FIXED were the row's three, LINE_SLOT its slot's). The
+  // renderer draws the ones it knows; the rest are kept.
   var LINES = {
     "":         { name: "Solid", svg: '<path d="M3 12h26"/>' },
     dash:       { name: "Dashed", svg: '<path d="M3 12h26" stroke-dasharray="4 6"/>' },
@@ -1543,7 +1549,7 @@ body.has-pages #stripGrip { display: block; }
     "break":    { name: "Break line", svg: '<path d="M3 12h9.5l1.5-4.5 3 9 1.5-4.5h9.5"/>' }
   };
   var LINE_FIXED = ["", "dash", "cloud"], LINE_SLOT = ["dot", "dashdot", "long", "dashdotdot", "centre", "hidden", "break"];
-  // Brushes (the stroke's tip): one key under More, its flyout holding all six. Each pictogram is an S stroke as the
+  // Brushes (the stroke's tip): one key, its flyout holding all six. Each pictogram is an S stroke as the
   // brush lays it down.
   var S_STROKE = "M6 16C11 4 21 20 26 8";
   var BRUSHES = {
@@ -1676,7 +1682,9 @@ body.has-pages #stripGrip { display: block; }
   // made before it had these takes the notes' face, bold and case.
   // the cases (as typed, capitals, lower case, title case), alignments and lists a text can have
   var CASES = ["", "upper", "lower", "title"], ALIGNS = ["left", "center", "right", "justify"], VALIGNS = ["top", "middle", "bottom"], LISTS = ["", "bullet", "check", "number", "letter", "dash"];
-  var LEAD = 1.2, GAP = 1.5, TYPE_KEYS = ["font", "bold", "italic", "under", "strike", "caps", "align", "valign", "list", "lead", "track", "bg", "cols", "gap"];
+  var LEAD = 1.2, GAP = 1.5, TYPE_KEYS = ["font", "bold", "italic", "under", "strike", "caps", "align", "valign", "list", "lead", "track", "bg", "out", "cols", "gap"];
+  // a frame's outline, in the words' colour: thin, medium or thick, its weight a share of the type size
+  var OUTS = ["thin", "medium", "thick"], OUT_W = { thin: 0.05, medium: 0.1, thick: 0.18 };
   function own(o, k) { return typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k); }
   function typeOf(n) {
     var fin = function (v, lo, hi, d) { return typeof v === "number" && isFinite(v) ? clamp(v, lo, hi) : d; };
@@ -1687,7 +1695,7 @@ body.has-pages #stripGrip { display: block; }
              list: LISTS.indexOf(n.list) >= 0 ? n.list : "",
              lead: fin(n.lead, 0.8, 3, LEAD), track: fin(n.track, -100, 500, 0),
              cols: n.cols === 2 || n.cols === 3 || n.cols === 4 ? n.cols : 1, gap: fin(n.gap, 0.5, 6, GAP),
-             bg: own(COLORS, n.bg) || isHex(n.bg) ? n.bg : "" };
+             bg: own(COLORS, n.bg) || isHex(n.bg) ? n.bg : "", out: OUTS.indexOf(n.out) >= 0 ? n.out : "" };
   }
   // a note is 0.2 to 4 per cent of the page width tall, a text 0.1 to 12
   var TEXT_SIZE = [0.1, 12];
@@ -1855,11 +1863,12 @@ body.has-pages #stripGrip { display: block; }
     var n = state.notes[h.i], k = tickAt(n, p);
     return k >= 0 ? { n: n, para: k } : null;
   }
-  // A text: its background, if it has one, then the words, marks and lines in the colour, plain, with no outline.
-  // Drawn in the text's own axes, its box centred on the origin.
+  // A text: its background, if it has one, and its outline round the frame, then the words, marks and lines in the
+  // colour (the words plain, with no outline). Drawn in the text's own axes, its box centred on the origin.
   function drawText(c, n, L) {
     var t = L.type, col = colorOf(n), fs = L.fs;
     if (t.bg) { c.fillStyle = colorDef(t.bg, "white").fill; c.fillRect(-L.w / 2, -L.h / 2, L.w, L.h); }
+    if (t.out) { var ow = Math.max(0.75, fs * OUT_W[t.out]); c.strokeStyle = col.fill; c.lineWidth = ow; c.lineJoin = "miter"; c.strokeRect(-L.w / 2 + ow / 2, -L.h / 2 + ow / 2, L.w - ow, L.h - ow); }
     c.font = typeFont(t, fs); c.textBaseline = "middle"; c.textAlign = "left"; c.lineJoin = "round";
     var mx = c.measureText("x"), down = mx.actualBoundingBoxDescent, xh = mx.actualBoundingBoxAscent + down;
     if (!isFinite(down) || !isFinite(xh) || xh <= 0) { down = fs * 0.3; xh = fs * 0.52; }   // where the baseline is, below the middle
@@ -5340,14 +5349,11 @@ body.has-pages #stripGrip { display: block; }
     $("erasePanel").hidden = t !== "erase";
     $("notesPanel").hidden = t !== "note";
     $("textPanel").hidden = t !== "text";
-    // one editor, in the Notes panel or the Text panel, at its head; Lettering in the Notes panel's More, but under
-    // Measure's More while Measure is on
-    if (t !== "measure") seatLettering(false);
+    // one editor, in the Notes panel or the Text panel, at its head; Lettering in the Notes panel's More
     var ed = $("editor"), home = t === "text" ? $("textPanel") : $("notesPanel");
     var into = home.querySelector(":scope > .pcard") || home;
     if (ed.parentNode !== into) into.insertBefore(ed, into.firstChild);
     if (t === "note" && $("allNotes").parentNode !== $("noteFold")) $("noteFold").appendChild($("allNotes"));
-    if (t === "measure") seatLettering(true);
     $("movePanel").hidden = t !== "move";
     $("measurePanel").hidden = t !== "measure";
     var meas = state.measMode === "dim" ? "Left-drag measures" : state.measMode === "count" ? "Left click counts one" : "Left click adds a corner, Enter or a double-click finishes";
@@ -5502,7 +5508,7 @@ body.has-pages #stripGrip { display: block; }
         span.className = "slot";
         var open = function () {
           var c = el._cfg;
-          kitFlyOpen(el, tri, { label: c.flyLabel, kind: c.kind, options: c.slotOptions ? c.slotOptions[k] : c.options, marked: v, item: c.item, preview: c.preview, own: c.own,
+          kitFlyOpen(el, tri, { label: c.flyLabel, kind: c.kind, options: c.slotOptions ? c.slotOptions[k] : c.options, marked: v, item: c.item, preview: c.preview, own: c.own, tail: c.tail ? c.tail(k) : null,
             pick: function (w) {
               var cc = el._cfg;
               if (cc.fixed.indexOf(w) < 0 && cc.slots.indexOf(w) < 0) cc.fill(k, w);   // what a row shows already is just used
@@ -5541,12 +5547,13 @@ body.has-pages #stripGrip { display: block; }
     kitFlyClose(false);
     var fly = document.createElement("div");
     fly.className = "fly"; fly.setAttribute("role", "group"); fly.setAttribute("aria-label", cfg.label || "");
-    var add = function (b, v) {
-      b.addEventListener("click", function () { kitFlyClose(true); cfg.pick(v); });
-      if (cfg.preview) {
-        b.addEventListener("pointerenter", function (e) { if (e.pointerType !== "touch") cfg.preview(v); });
-        b.addEventListener("pointerleave", function () { cfg.preview(null); });
-        b.addEventListener("focus", function () { if (!kitFlyQuiet) cfg.preview(v); });
+    var add = function (b, v, g) {
+      g = g || cfg;
+      b.addEventListener("click", function () { kitFlyClose(true); g.pick(v); });
+      if (g.preview) {
+        b.addEventListener("pointerenter", function (e) { if (e.pointerType !== "touch") g.preview(v); });
+        b.addEventListener("pointerleave", function () { g.preview(null); });
+        b.addEventListener("focus", function () { if (!kitFlyQuiet) g.preview(v); });
       }
       fly.appendChild(b);
     };
@@ -5556,6 +5563,19 @@ body.has-pages #stripGrip { display: block; }
       if (cfg.ids && cfg.ids[v]) b.id = cfg.ids[v];
       add(b, v);
     });
+    // a second setting that goes with the first, under its name (the gutter with the columns, the words up and down
+    // with the align): cfg.more { label, options, marked, item, ids, pick, preview }
+    if (cfg.more) {
+      var mo = cfg.more, cap = document.createElement("p");
+      cap.className = "fcap"; cap.textContent = mo.label;
+      fly.appendChild(cap);
+      mo.options.forEach(function (v) {
+        var it = mo.item(v), b = kitKey(it.name, it.svg, { v: v, title: it.title });
+        b.setAttribute("aria-pressed", String(v === mo.marked));
+        if (mo.ids && mo.ids[v]) b.id = mo.ids[v];
+        add(b, v, mo);
+      });
+    }
     if (cfg.own) {
       // Own colour: the browser's colour picker, starting from the colour the slot holds if it is one of its own
       var mine = isHex(cfg.marked), ob = kitChip(mine ? cfg.marked : state.ownColor || "#ff7a00", { own: true, ownNow: mine ? cfg.marked : state.ownColor, title: "Own colour: pick any colour" });
@@ -5568,6 +5588,9 @@ body.has-pages #stripGrip { display: block; }
       });
       fly.appendChild(ob);
     }
+    // a field the flyout shows under its keys (the size in points under the sizes), back home when it closes
+    var tail = cfg.tail || null, tailHome = tail && tail.parentNode;
+    if (tail) fly.appendChild(tail);
     row.appendChild(fly);
     // In the column on a computer's screen, a flyout with no room under its row (above the column's foot) opens over
     // the row instead, when there is room there: the column never grows a scroll bar to show it.
@@ -5578,7 +5601,7 @@ body.has-pages #stripGrip { display: block; }
     }
     opener.setAttribute("aria-expanded", "true");
     var slot = opener.closest(".slot"); if (slot) slot.classList.add("open");
-    kitFlyNow = { el: fly, row: row, opener: opener, cfg: cfg };
+    kitFlyNow = { el: fly, row: row, opener: opener, cfg: cfg, tail: tail, tailHome: tailHome };
     var first = fly.querySelector('[aria-pressed="true"]') || fly.querySelector("button");
     kitFlyQuiet = true;                     // the keyboard goes to what it holds, which is not a preview
     if (first) first.focus({ preventScroll: true });
@@ -5589,17 +5612,24 @@ body.has-pages #stripGrip { display: block; }
     var f = kitFlyNow; if (!f) return;
     kitFlyNow = null;
     var had = f.el.contains(document.activeElement);
+    if (f.tail && f.tailHome) f.tailHome.appendChild(f.tail);
     f.el.remove();
     f.opener.setAttribute("aria-expanded", "false");
     var slot = f.opener.closest(".slot"); if (slot) slot.classList.remove("open");
     if (f.cfg.preview) f.cfg.preview(null);
     if ((back || had) && f.opener.isConnected) f.opener.focus({ preventScroll: true });
   }
-  // Esc closes the flyout as it was (and does nothing else); the arrow keys move along it, four to a line
+  // Esc closes the flyout as it was (and does nothing else; a box in it, the size in pt or the resolution, goes back to
+  // what it held when it took the focus, so leaving it changes nothing); the arrow keys move along it, four to a line
   document.addEventListener("keydown", function (e) {
     if (!kitFlyNow) return;
     var f = kitFlyNow, items = Array.prototype.slice.call(f.el.querySelectorAll("button")), at = items.indexOf(document.activeElement);
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); kitFlyClose(true); return; }
+    if (e.key === "Escape") {
+      e.preventDefault(); e.stopPropagation();
+      var a = document.activeElement;
+      if (a && a.tagName === "INPUT" && f.el.contains(a) && a._was != null) { a.value = a._was; a.removeAttribute("aria-invalid"); }
+      kitFlyClose(true); return;
+    }
     var step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 4, ArrowUp: -4 }[e.key];
     if (step && at >= 0) { e.preventDefault(); e.stopPropagation(); items[clamp(at + step, 0, items.length - 1)].focus(); }
   }, true);
@@ -5612,6 +5642,7 @@ body.has-pages #stripGrip { display: block; }
     kitFlyClose(false);
   }, true);
   document.addEventListener("focusin", function (e) {
+    if (kitFlyNow && kitFlyNow.el.contains(e.target) && e.target.tagName === "INPUT") e.target._was = e.target.value;
     if (!kitFlyNow || kitFlyNow.el.contains(e.target)) return;
     var o = kitFlyNow.opener, slot = o.closest(".slot");
     if (o === e.target || (slot && slot.contains(e.target))) return;
@@ -5626,7 +5657,7 @@ body.has-pages #stripGrip { display: block; }
     btn.addEventListener("click", function () {
       if (kitFlyNow && kitFlyNow.opener === btn) { kitFlyClose(true); return; }
       var c = btn._cfg;
-      kitFlyOpen(btn.parentNode, btn, { label: c.flyLabel, kind: c.kind || "key", own: c.own, options: c.options, marked: c.value, item: c.item, preview: c.preview, ids: c.ids, pick: c.pick });
+      kitFlyOpen(btn.parentNode, btn, { label: c.flyLabel, kind: c.kind || "key", own: c.own, options: c.options, marked: c.value, item: c.item, preview: c.preview, ids: c.ids, pick: c.pick, more: c.more });
     });
   }
   function kitSwitch(btn, cfg) {
@@ -5639,7 +5670,7 @@ body.has-pages #stripGrip { display: block; }
     var open = function () {
       var c = btn._cfg;
       kitFlyOpen(btn.parentNode.closest(".keys, .row, .pal") || btn.parentNode.parentNode, tri, { label: c.flyLabel, kind: c.kind || "key", own: c.own, options: c.options,
-        marked: c.on ? c.value : null, item: c.item, preview: c.preview, ids: c.ids, pick: c.pick });
+        marked: c.on ? c.value : null, item: c.item, preview: c.preview, ids: c.ids, pick: c.pick, more: c.more });
     };
     btn.addEventListener("click", function () {
       if (kitFlyNow && kitFlyNow.opener === tri) kitFlyClose(false);
@@ -5785,31 +5816,35 @@ body.has-pages #stripGrip { display: block; }
   }, true);
 
   // ---------- the Pen, the Highlighter and Shapes ----------
-  // Their panel (spec 4.1): the title bar (the name, Length, More), the screen, then the colour, width, line and
-  // arrowhead rows (Shapes: its shapes first, and its fill and See-through after the widths; its arrowheads only for a
-  // curve or a polyline), the brush beside them; under More the scale for Length, and Delete all lines and take-offs.
+  // Their panel (spec 4.1): the title bar (the name, More; Shapes' See-through between), the screen, then a row of four
+  // forms (the Pen and the Highlighter: Freehand, Polyline, Curve and the Line; Shapes: its shapes), the colour and
+  // width rows, and a row of four after them (the Pen and the Highlighter: the arrowheads at the start and the end,
+  // their size and the Brush; Shapes, whose shapes are all closed: Fill, Fill colour, the Line and the Brush). Under
+  // More: Length and the scale, and Delete all lines and take-offs.
   // The same panel serves the three inks: its rows are made again for the other ink's colours and widths.
   var penLook = null;     // what the pointer is over in the panel (a key, or a flyout's option), previewed on the screen
   function penPreview(o) { penLook = o; paintPen(); }
   function inkKind() { return state.pen.kind || (state.pen.hi ? "hi" : "pen"); }
   // the Shapes tool's shapes in the order of its rows, the slot's one in its place
   function shapeOrder(forms) { var r = SHAPE_FIXED.slice(); forms.forEach(function (f, k) { r.splice(SHAPE_SLOT_AT[k], 0, f); }); return r; }
-  // An ink's settings made to fit its rows: its colour is one of the two fixed or a slot, its form and line the fixed
-  // ones or what the slot holds (one that is neither goes into the slot). The Pen and the Highlighter are freehand;
-  // Shapes has a shape, and a fill.
+  // An ink's settings made to fit its rows: its colour is one of the two fixed or a slot, its form one of its row's (or
+  // what a slot holds). The Pen and the Highlighter draw freehand, polylines and curves; Shapes has a shape, and a fill.
   function fitInk(ink, kind) {
     if (INKS[kind].fixed.indexOf(ink.color) < 0 && ink.slots.indexOf(ink.color) < 0) ink.slots[0] = ink.color;
     if (kind === "shape") {
-      // (a Line, which Shapes no longer has, becomes a Rectangle; a slot that holds none of its shapes, its first)
+      // (a Line, a polyline or a curve, which Shapes no longer has, becomes a Rectangle; a slot that holds none of its
+      // shapes, its first)
       if (shapeForms().indexOf(ink.form) < 0) ink.form = INKS.shape.def.form;
       ink.forms = SHAPE_GROUPS.map(function (g, k) { return g.indexOf(ink.forms[k]) >= 0 ? ink.forms[k] : INKS.shape.def.forms[k]; });
       var sg = shapeGroup(ink.form); if (sg >= 0) ink.forms[sg] = ink.form;
       ink.fill = fillOk(ink.fill); ink.fillc = validColor(ink.fillc, "");
       if (ink.fill) ink.fillLook = ink.fill;
     } else {
-      // the Pen and the Highlighter: freehand, with no fill (the Highlighter's shapes, before, are Shapes' now)
+      // the Pen and the Highlighter: freehand, a polyline or a curve, with no fill (the Highlighter's shapes, before,
+      // are Shapes' now)
       var fg = formGroup(ink.form); if (fg >= 0) ink.forms[fg] = ink.form;
-      ink.form = "free"; ink.fill = ""; ink.fillc = ""; ink.see = false;
+      if (PEN_FORMS.indexOf(ink.form) < 0) ink.form = "free";
+      ink.fill = ""; ink.fillc = ""; ink.see = false;
     }
     if (LINE_FIXED.indexOf(ink.dash) < 0) ink.lineSlot = ink.dash;
     // (a switch on shows the look it has)
@@ -5860,8 +5895,11 @@ body.has-pages #stripGrip { display: block; }
       pick: function (v) { state.pen.width = v; sync(); render(); },
       preview: function (v) { penPreview(v != null ? { width: +v } : null); } });
     var formItem = function (f) { return { name: FORMS[f].name, title: COARSE && FORMS[f].touch || FORMS[f].title, svg: kitSvg(FORMS[f].svg, true) }; };
-    // the Pen and the Highlighter draw freehand only; Shapes has its two rows of shapes, and its fill
-    if (kind === "shape") {
+    // the Pen and the Highlighter: freehand, a polyline and a curve, the line beside them; Shapes: its row of shapes,
+    // and its fill
+    if (kind !== "shape") kitRow($("penShape"), { sig: "pen", kind: "key", fixed: PEN_FORMS, value: p.form, item: formItem, pick: setForm,
+      preview: function (f) { penPreview(f ? { form: f } : null); } });
+    else {
       kitRow($("penShape"), { sig: kind + "|" + p.forms.join(), kind: "key", fixed: SHAPE_FIXED, slots: p.forms, slotOptions: SHAPE_GROUPS, slotAt: SHAPE_SLOT_AT, value: p.form,
         other: "Other shape", others: SHAPE_OTHERS, flyLabel: "Shape for this slot", item: formItem,
         pick: setForm, fill: function (k, f) { state.pen.forms[k] = f; },
@@ -5887,14 +5925,15 @@ body.has-pages #stripGrip { display: block; }
         pick: function (v) { state.pen.fillc = v || ""; if (v && !fillOk(state.pen.fill)) state.pen.fill = state.pen.fillLook = "solid"; sync(); },
         preview: function (v) { penPreview(v != null ? { fillc: v, fill: fillOk(p.fill) || (v ? "solid" : p.fillLook) } : null); } });
     }
-    var lineItem = function (d) { return { name: LINES[d].name, title: LINES[d].title, svg: kitSvg(LINES[d].svg, true) }; };
-    kitRow($("penDash"), { sig: kind + "|" + p.lineSlot, kind: "key", fixed: LINE_FIXED, slots: [p.lineSlot], options: LINE_SLOT, value: p.dash || "",
-      other: "Other line", flyLabel: "Line for this slot", item: lineItem,
+    // the line: one key, its menu all ten (ids: lineSolid, lineDash, lineCloud...)
+    var lineItem = function (d) { return { name: LINES[d].name, title: "Line · " + (LINES[d].title || LINES[d].name), svg: kitSvg(LINES[d].svg, true) }; };
+    var lineIds = {}; LINE_FIXED.concat(LINE_SLOT).forEach(function (d) { lineIds[d] = "line" + (d ? d.charAt(0).toUpperCase() + d.slice(1) : "Solid"); });
+    kitMenuKey($("penLine"), { value: p.dash || "", title: "Line · " + LINES[p.dash || ""].name, options: LINE_FIXED.concat(LINE_SLOT), item: lineItem, flyLabel: "Line", ids: lineIds,
       pick: function (d) { state.pen.dash = d; sync(); },
-      fill: function (k, d) { state.pen.lineSlot = d; },
       preview: function (d) { penPreview(d != null ? { dash: d } : null); } });
-    // the arrowheads: a switch at each end (off: none; on: the look picked last, or the one picked in its menu), then
-    // their size and the brush. A closed shape takes no arrowheads: its switches and the size are off, the brush on.
+    // the arrowheads (the Pen's and the Highlighter's): a switch at each end (off: none; on: the look picked last, or
+    // the one picked in its menu), then their size and the brush. (Shapes' are all closed, and take none: the row is
+    // hidden, its switches and the size off.)
     var noEnd = !!FORMS[p.form].closed;
     [["arrowStart", "start", "startLook", "start", "Start"], ["arrowEnd", "end", "endLook", "end", "End"]].forEach(function (a) {
       var on = noEnd ? "" : headOk(p[a[1]]), face = on || headOk(p[a[2]]) || "arrow", ids = {};
@@ -5937,24 +5976,23 @@ body.has-pages #stripGrip { display: block; }
   function syncPen() {
     var p = state.pen, kind = inkKind(), presets = INKS[kind].widths.map(function (a) { return a[0]; });
     $("penTitle").textContent = INKS[kind].name;
-    // Shapes: its rows of shapes first, under the screen, and its fill; the Pen and the Highlighter have neither
-    var sh = $("penShape");
-    sh.hidden = kind !== "shape";
-    $("penFillRow").hidden = kind !== "shape";
-    if (sh.nextElementSibling !== $("penColors")) sh.parentNode.insertBefore(sh, $("penColors"));
-    sh.classList.add("shapes");
+    // Shapes: its fill row, with the line and the brush, and See-through in the title bar; the Pen and the
+    // Highlighter: the line beside their forms, the brush beside the arrowheads. (Moved only when they are elsewhere,
+    // so that a key keeps the focus.)
+    var shp = kind === "shape", line = $("penLine"), brush = $("penBrush");
+    $("penFillRow").hidden = !shp; $("penArrows").hidden = shp; $("penSee").hidden = !shp;
+    if (shp && line.parentNode !== $("penFillRow")) { $("penFillRow").appendChild(line); $("penFillRow").appendChild(brush); }
+    if (!shp && line.parentNode !== $("penFormRow")) { $("penFormRow").appendChild(line); $("penArrows").appendChild(brush); }
     penRows();
     $("showLen").setAttribute("aria-pressed", String(!!state.showLen));
     kitFold($("penMore"), $("penFold"), p.fold);
-    // Arrowheads: for freehand and straight lines, and Shapes' curves and polylines (left open); not for the closed
-    // shapes, whose arrowhead keys are off (the row stays, for the brush). A fill: for those, and a curve or a
-    // polyline closed on its first point.
+    // Arrowheads: for freehand and straight lines, polylines and curves (left open); not for Shapes' shapes, all
+    // closed. A fill: for those (Shapes' own).
     var noEnd = !!FORMS[p.form].closed, en = headOk(p.end), st = headOk(p.start);
     $("orthoBtn").setAttribute("aria-pressed", String(!!state.ortho));
     $("snapBtn").setAttribute("aria-pressed", String(!!state.snap));
     $("rulers").checked = !!state.rulers;
     syncSide();
-    $("lenScaleWrap").hidden = !state.showLen;
     $("clearDraw").disabled = state.strokes.length === 0;
     // the screen: what the next line will look like; for a screen reader, the same in words
     var between = presets.indexOf(p.width) < 0;
@@ -6332,6 +6370,10 @@ body.has-pages #stripGrip { display: block; }
     3: "M3 6h3M3 10h3M3 14h3M3 18h3M10.5 6h3M10.5 10h3M10.5 14h3M10.5 18h3M18 6h3M18 10h3M18 14h3M18 18h3",
     4: "M3 6h1.6M3 10h1.6M3 14h1.6M3 18h1.6M8.47 6h1.6M8.47 10h1.6M8.47 14h1.6M8.47 18h1.6M13.93 6h1.6M13.93 10h1.6M13.93 14h1.6M13.93 18h1.6M19.4 6h1.6M19.4 10h1.6M19.4 14h1.6M19.4 18h1.6" };
   function colsItem(v) { var n = +v, name = n + (n === 1 ? " column" : " columns"); return { name: name, title: n === 1 ? name : name + " · the lines shared out between them", svg: kitSvg('<path d="' + COL_PATHS[n] + '"/>') }; }
+  function outItem(v) {
+    var w = { thin: 1, medium: 2, thick: 3 }[v], name = { thin: "Thin", medium: "Medium", thick: "Thick" }[v];
+    return { name: name, title: "Outline · " + name + " · round the frame, in the words' colour", svg: kitSvg('<rect x="' + (2.5 + w / 2) + '" y="' + (3.5 + w / 2) + '" width="' + (19 - w) + '" height="' + (17 - w) + '" stroke-width="' + w + '" stroke-linejoin="miter"/><path d="M8 10h8M8 14h6" stroke-width="1.5"/>') };
+  }
   function gapItem(v) { var a = GAPS.filter(function (g) { return g[0] === +v; })[0] || GAPS[1]; return { name: a[1], title: "Gutter · " + a[1], svg: gapSvg(a[2]) }; }
   // the gutter: two upright bars as far apart as it is wide, an arrow between them (not a column of lines, so it
   // is not taken for another columns key beside them)
@@ -6379,7 +6421,7 @@ body.has-pages #stripGrip { display: block; }
     var sslot = inSlot(ui.sizeSlot) ? ui.sizeSlot : presets[SIZE_SLOT];
     kitRow($("noteSize"), { sig: kind + "|" + sslot, kind: "key", fixed: keyed, slots: [sslot], slotOptions: [presets], others: ["Other size"], flyLabel: "Size", value: look.size,
       item: function (v) { var k = presets.indexOf(v); return { name: sizes[k][1], title: "Size · " + sizes[k][1], svg: kitSizeSvg(LADDER_PX[k]) }; },
-      fill: function (k, v) { edUi(edText).sizeSlot = v; },
+      fill: function (k, v) { edUi(edText).sizeSlot = v; }, tail: asText ? function () { return $("txtPtWrap"); } : null,
       pick: setNoteSize, preview: function (v) { edPreview(v != null ? { size: +v } : null); } });
     $("noteShapes").hidden = $("noteForm").hidden = asText;
     $("textType").hidden = !asText;
@@ -6424,11 +6466,10 @@ body.has-pages #stripGrip { display: block; }
         pick: function (v) { setPicked(function (m) { if (v) m.endSize = v; else delete m.endSize; }, function (l) { if (v) l.endSize = v; else delete l.endSize; }); },
         preview: function (v) { edPreview(v != null ? { endSize: v } : null); } });
     }
-    // More: for a note, its fill, words colour and leader, and Lettering (with the case of every note); a text has
-    // everything in its rows, and no More
-    $("noteMore").hidden = asText;
-    if (!asText) { kitFold($("noteMore"), $("noteFold"), ui.fold); $("noteMore").setAttribute("aria-controls", "noteFold"); }
-    $("noteCase").hidden = !$("notesPanel").contains($("allNotes"));
+    // More: for a note, its fill, words colour and leader, and Lettering (with the case of every note); for a text,
+    // its layout: case, align, list, columns, outline and spacing (each with its own More, kept)
+    kitFold($("noteMore"), $(asText ? "txtFold" : "noteFold"), ui.fold); $("noteMore").setAttribute("aria-controls", asText ? "txtFold" : "noteFold");
+    if (asText) $("noteFold").hidden = true;
     // the screen: the note or text as it will be; for a screen reader, the same in words
     var between = presets.indexOf(look.size) < 0, sz = textLabel(look);
     $("noteScreen").title = between ? "A size between the presets · Ctrl+drag on the drawing sets any" : "Any size · Ctrl+drag on the drawing";
@@ -6536,11 +6577,12 @@ body.has-pages #stripGrip { display: block; }
   };
   // The kinds the Text panel's switches turn on: the ones used last (kept with the settings), at first Capitals,
   // Bullets, two columns and a white background
-  var TEXT_LAST = { caps: "upper", list: "bullet", cols: 2, bg: "white" };
+  var TEXT_LAST = { caps: "upper", list: "bullet", cols: 2, bg: "white", out: "medium" };
   function textLast() {
     var l = state.textUi.last || {};
     return { caps: CASES.indexOf(l.caps) > 0 ? l.caps : TEXT_LAST.caps, list: LIST_ORDER.indexOf(l.list) > 0 ? l.list : TEXT_LAST.list,
-             cols: [2, 3, 4].indexOf(l.cols) >= 0 ? l.cols : TEXT_LAST.cols, bg: validColor(l.bg, "") || TEXT_LAST.bg };
+             cols: [2, 3, 4].indexOf(l.cols) >= 0 ? l.cols : TEXT_LAST.cols, bg: validColor(l.bg, "") || TEXT_LAST.bg,
+             out: OUTS.indexOf(l.out) >= 0 ? l.out : TEXT_LAST.out };
   }
   // a switch clicked: off, back to none (off), the kind it had kept for next time; on, the kind kept (face)
   function textSwitch(key, off, face) {
@@ -6580,17 +6622,21 @@ body.has-pages #stripGrip { display: block; }
       item: function (v) { return { name: VALIGN_ITEMS[v].name, title: "Vertical align · " + VALIGN_ITEMS[v].name + " · in a frame taller than its words", svg: kitSvg('<rect x="4" y="3.5" width="16" height="17" rx="1.5" stroke-width="1.5"/><path d="' + VALIGN_ITEMS[v].svg + '"/>') }; },
       ids: { top: "valignTop", middle: "valignMid", bottom: "valignBot" },
       pick: function (v) { setType(function (m) { m.valign = v; }); }, preview: function (v) { edPreview(v != null ? { valign: v } : null); } });
-    // the columns, one to four; the gutter beside them
+    // the columns, one to four; with two or more, their menu has the gutter between them under them
     var colOn = t.cols > 1, colFace = colOn ? t.cols : last.cols;
-    kitSwitch($("txtCols"), { on: colOn, value: colFace, options: [2, 3, 4], flyLabel: "Columns", ids: { 2: "col2", 3: "col3", 4: "col4" },
-      title: colOn ? "Columns · " + colsItem(t.cols).name : "Columns · off: one column · a click sets " + colsItem(colFace).name,
-      item: colsItem, toggle: function () { textSwitch("cols", 1, colFace); }, pick: function (v) { textPick("cols", +v); },
-      flip: colOn ? 1 : colFace, preview: function (v) { edPreview(v != null ? { cols: +v } : null); } });
     var gv = GAPS.reduce(function (b, a) { return Math.abs(a[0] - t.gap) < Math.abs(b[0] - t.gap) ? a : b; })[0];
-    kitMenuKey($("txtGap"), { value: gv, title: t.cols === 1 ? "Gutter · with two columns or more" : "Gutter · " + gapItem(gv).name, options: GAPS.map(function (a) { return a[0]; }),
-      item: gapItem, flyLabel: "Gutter", ids: { 1: "gapNarrow", 1.5: "gapNormal", 3: "gapWide" },
-      pick: function (v) { setType(function (m) { m.gap = v; }); }, preview: function (v) { edPreview(v != null ? { gap: v } : null); } });
-    $("txtGap").disabled = t.cols === 1;
+    kitSwitch($("txtCols"), { on: colOn, value: colFace, options: [2, 3, 4], flyLabel: "Columns", ids: { 2: "col2", 3: "col3", 4: "col4" },
+      title: colOn ? "Columns · " + colsItem(t.cols).name + " · gutter " + gapItem(gv).name.toLowerCase() : "Columns · off: one column · a click sets " + colsItem(colFace).name,
+      item: colsItem, toggle: function () { textSwitch("cols", 1, colFace); }, pick: function (v) { textPick("cols", +v); },
+      flip: colOn ? 1 : colFace, preview: function (v) { edPreview(v != null ? { cols: +v } : null); },
+      more: colOn ? { label: "Gutter", options: GAPS.map(function (a) { return a[0]; }), marked: gv, item: gapItem, ids: { 1: "gapNarrow", 1.5: "gapNormal", 3: "gapWide" },
+                      pick: function (v) { setType(function (m) { m.gap = v; }); }, preview: function (v) { edPreview(v != null ? { gap: v } : null); } } : null });
+    // the outline round the frame, in the words' colour: a switch (off: none), its menu thin, medium or thick
+    var ov = t.out || "", oface = ov || last.out;
+    kitSwitch($("txtOut"), { on: !!ov, value: oface, options: OUTS, flyLabel: "Outline", ids: { thin: "outThin", medium: "outMedium", thick: "outThick" },
+      title: ov ? "Outline · " + outItem(ov).name : "Outline · off · a click sets " + outItem(oface).name.toLowerCase(),
+      item: outItem, toggle: function () { textSwitch("out", "", oface); }, pick: function (v) { textPick("out", v); },
+      flip: ov ? "" : oface, preview: function (v) { edPreview(v != null ? { out: v } : null); } });
     var bgFace = t.bg || last.bg;
     kitSwitch($("txtBg"), { on: !!t.bg, value: bgFace, kind: "colour", own: true, options: Object.keys(COLORS), item: bgItem, flyLabel: "Background",
       title: t.bg ? "Background · " + bgItem(t.bg).name : "Background · off · a click sets " + bgItem(bgFace).name.toLowerCase(),
@@ -6821,7 +6867,12 @@ body.has-pages #stripGrip { display: block; }
     // Lettering: the typeface, bold and case of every note
     $("boldBtn").setAttribute("aria-pressed", String(!!state.bold));
     $("font").style.fontFamily = FONTS[state.font].family;   // the chosen face, shown in itself
-    kitLight($("noteCase"), state.caps || "");
+    var NOTE_CASES = { "": ["As typed", "As typed", "Aa"], upper: ["Capitals", "Capitals · every note; what you typed is kept", "AA"], lower: ["Lower case", "Lower case · every note; what you typed is kept", "aa"],
+                       title: ["Title case", "Title case · every note, Each Word With A Capital; what you typed is kept", "Ab"] }, ncv = state.caps || "";
+    kitMenuKey($("noteCase"), { value: ncv, title: "Case · " + NOTE_CASES[ncv][0] + " · every note", options: ["", "upper", "lower", "title"], flyLabel: "Case of every note",
+      ids: { "": "caseAs", upper: "caseUp", lower: "caseLow", title: "caseTitle" },
+      item: function (v) { return { name: NOTE_CASES[v][0], title: NOTE_CASES[v][1], svg: NOTE_CASES[v][2] }; },
+      pick: function (v) { state.caps = v; sync(); render(); backToText(); } });
     inkKeys(state.tool);
     syncPen();
     syncEraser();
@@ -6959,9 +7010,6 @@ body.has-pages #stripGrip { display: block; }
     state.bold = !state.bold; sync(); backToText();
     document.fonts.load(fontStr(40)).then(render, render);
   });
-  [["caseAs", ""], ["caseUp", "upper"], ["caseLow", "lower"], ["caseTitle", "title"]].forEach(function (c) {
-    $(c[0]).addEventListener("click", function () { state.caps = c[1]; sync(); render(); backToText(); });
-  });
   function fillRange(r) {
     var lo = parseFloat(r.min) || 0, hi = parseFloat(r.max) || 100;
     r.style.setProperty("--f", String(clamp((parseFloat(r.value) - lo) / (hi - lo), 0, 1)));
@@ -7067,10 +7115,9 @@ body.has-pages #stripGrip { display: block; }
     writeKeys();           // and the shortcuts in Options say what the buttons do now
     status(state.wheelErase ? "Legacy controls on." : "Legacy controls off: the wheel button opens the tool wheel.");
   });
-  // Length, the switch in the pen's title bar: on, with no scale yet, it opens More at the scale and asks for it there
+  // Length, the switch beside the scale under the pen's More: on, with no scale yet, it asks for the scale beside it
   $("showLen").addEventListener("click", function () {
     state.showLen = !state.showLen;
-    if (state.showLen && !pageRatio()) state.pen.fold = true;
     sync();
     if (state.showLen && !pageRatio()) {
       $("lenScale").focus();
@@ -7122,21 +7169,26 @@ body.has-pages #stripGrip { display: block; }
   // A panel of the panel kit (spec 4.3): the title bar (Cut-out for Area, More), the modes, the scale, then Dimension's
   // colour (two fixed and two slots) or the take-off groups of the mode (Add group in their head), and the Totals card
   // (one row: This page, All pages, Place table, Copy totals); under More the group picked (its name, colour, depth or height, or a count's marker), the screen with the
-  // label size presets, the labels, the unit, where the paper size comes from (and an image's resolution), and the
-  // lettering, moved in from the Notes panel while Measure is on. The totals are worked out only while the list shows.
+  // label size, the unit or the labels, the typeface and bold (one key each); the scale's corner menu says where its
+  // paper size comes from (and holds an image's resolution). The totals are worked out only while the list shows.
   var DIM_FIXED = ["black", "red"], TAKE_FIXED = ["red", "blue"];
   // the label size presets: the size (as a note's, a share of the page's width) and the A each key draws
   var LABEL_SIZES = [[0.7, "Small", 11], [1, "Medium", 15], [1.5, "Large", 20], [2.25, "Extra large", 26]];
+  // the labels' keys' menus: what a take-off's label says, a count's marker, a dimension's unit ([name, title, face])
+  var TAKE_LABS = {"none": ["No labels", "No labels", "<svg class=\"pg w\" viewBox=\"0 0 32 24\" width=\"27\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"5\" width=\"22\" height=\"14\" rx=\"2\"/></svg>"], "value": ["Quantity", "Labels: the quantity", "<svg class=\"pg w\" viewBox=\"0 0 32 24\" width=\"27\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"5\" width=\"22\" height=\"14\" rx=\"2\"/><path d=\"M11 12h10\"/></svg>"], "both": ["Name and quantity", "Labels: the name and the quantity", "<svg class=\"pg w\" viewBox=\"0 0 32 24\" width=\"27\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"5\" width=\"22\" height=\"14\" rx=\"2\"/><path d=\"M10 9.5h12M12 14.5h8\"/></svg>"]};
+  var MARK_NAMES = {"circle": ["Circle", "Circle", "<svg class=\"pg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"6.5\" fill=\"currentColor\"/></svg>"], "square": ["Square", "Square", "<svg class=\"pg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\"><rect x=\"6\" y=\"6\" width=\"12\" height=\"12\" fill=\"currentColor\"/></svg>"], "diamond": ["Diamond", "Diamond", "<svg class=\"pg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\"><path d=\"M12 4.5 19.5 12 12 19.5 4.5 12z\" fill=\"currentColor\"/></svg>"], "triangle": ["Triangle", "Triangle", "<svg class=\"pg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\"><path d=\"M12 5 19.5 18.5h-15z\" fill=\"currentColor\"/></svg>"]};
+  var UNIT_NAMES = { mm: ["mm", "Millimetres"], cm: ["cm", "Centimetres"], m: ["m", "Metres"], ft: ["ft-in", "Feet and inches, to the nearest eighth of an inch: 12'-6 1/2\""] };
+  // a typeface's key: Aa in it
+  function fontSvg(f) { return '<svg class="pg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><text x="12" y="17" text-anchor="middle" font-size="14" font-family="' + String(FONTS[f].family).replace(/"/g, "&quot;") + '" fill="currentColor">Aa</text></svg>'; }
+  function fontKeys() { return Array.prototype.map.call($("font").options, function (o) { return o.value; }).filter(function (f) { return own(FONTS, f); }); }
+  function setFont(f) {
+    state.font = f; $("font").value = f; $("font").style.fontFamily = FONTS[f].family;
+    backToText(); saveSettings(); touchDoc(); sync();
+    document.fonts.load(fontStr(40)).then(render, render);
+  }
   var measLook = null, measQty = "";    // what is hovered in the panel, previewed on the screen; the picked group's figure
   function measPreview(o) { measLook = o; paintMeas(); }
   // the lettering: in the Notes panel where it was put, or under Measure's More
-  var letteringHome = { parent: $("allNotes").parentNode, next: $("allNotes").nextElementSibling };
-  function seatLettering(inMeasure) {
-    var el = $("allNotes"), h = letteringHome;
-    if (inMeasure) { if (el.parentNode !== $("measLetter")) $("measLetter").appendChild(el); return; }
-    if (el.parentNode === h.parent) return;
-    if (h.next && h.next.parentNode === h.parent) h.parent.insertBefore(el, h.next); else h.parent.appendChild(el);
-  }
   // what a label says on the screen: a dimension's length in the unit, the picked group's figure, or a sample of it
   function measSample(mode) {
     if (mode === "dim") return state.unit === "ft" ? "7'-10 1/2\"" : (state.unit === "mm" ? "2400" : state.unit === "cm" ? "240" : "2.40") + " " + state.unit;
@@ -7147,7 +7199,7 @@ body.has-pages #stripGrip { display: block; }
     kitScreen($("measScreen"), function (c, w, h) {
       var o = measLook || {}, mode = state.measMode, g = mode === "dim" ? null : takeChosen();
       var size = o.size != null ? o.size : state.dim.size, col = colorDef(o.color != null ? o.color : mode === "dim" ? state.dim.color : g ? g.color : "red", "red");
-      var fs = Math.min(15 * size, h - 10), text = mode !== "dim" && state.takeLab === "none" ? "" : measSample(mode);
+      var fs = Math.min(15 * size, h - 10), text = (mode === "area" || mode === "len") && state.takeLab === "none" ? "" : measSample(mode);
       c.font = fontStr(fs); c.textAlign = "center"; c.textBaseline = "alphabetic"; c.lineCap = "round"; c.lineJoin = "round";
       if (text && text.indexOf(" · ") > 0 && c.measureText(text).width > w - 12) text = text.split(" · ")[0];
       c.strokeStyle = col.fill; c.fillStyle = col.fill;
@@ -7198,22 +7250,34 @@ body.has-pages #stripGrip { display: block; }
       pick: function (c) { state.dim.color = c; sync(); },
       fill: function (k, c) { state.dim.slots[k] = c; },
       preview: function (c) { measPreview(c ? { color: c } : null); } });
-    kitRow($("dimSize"), { sig: "size", kind: "key", fixed: LABEL_SIZES.map(function (a) { return a[0]; }), value: d.size,
-      item: function (v) { var a = LABEL_SIZES.filter(function (b) { return b[0] === v; })[0]; return { name: a[1], svg: kitSizeSvg(a[2]) }; },
+    // the labels: their size, what a take-off's says or a dimension's unit, the typeface and bold; one key each
+    var szv = LABEL_SIZES.reduce(function (b, a) { return Math.abs(a[0] - d.size) < Math.abs(b[0] - d.size) ? a : b; });
+    kitMenuKey($("dimSize"), { value: szv[0], title: "Label size · " + szv[1], options: LABEL_SIZES.map(function (a) { return a[0]; }), flyLabel: "Label size",
+      ids: { 0.7: "labSmall", 1: "labMedium", 1.5: "labLarge", 2.25: "labXlarge" },
+      item: function (v) { var a = LABEL_SIZES.filter(function (b) { return b[0] === v; })[0]; return { name: a[1], title: "Label size · " + a[1], svg: kitSizeSvg(a[2]) }; },
       pick: function (v) { state.dim.size = v; sync(); render(); },
       preview: function (v) { measPreview(v != null ? { size: +v } : null); } });
-    kitLight($("takeLab"), state.takeLab);
-    kitLight($("unit"), state.unit);
+    kitMenuKey($("takeLab"), { value: state.takeLab, title: "Labels · " + TAKE_LABS[state.takeLab][0], options: ["none", "value", "both"], flyLabel: "Labels",
+      ids: { none: "labNone", value: "labValue", both: "labBoth" },
+      item: function (v) { var a = TAKE_LABS[v]; return { name: a[0], title: a[1], svg: a[2] }; },
+      pick: function (v) { state.takeLab = v; sync(); render(); } });
+    kitMenuKey($("unit"), { value: state.unit, title: "Dimension unit · " + UNIT_NAMES[state.unit][1], options: ["mm", "cm", "m", "ft"], flyLabel: "Dimension unit",
+      ids: { mm: "unitMm", cm: "unitCm", m: "unitM", ft: "unitFt" },
+      item: function (v) { return { name: UNIT_NAMES[v][0], title: UNIT_NAMES[v][1], svg: UNIT_NAMES[v][0] }; },
+      pick: function (v) { state.unit = v; sync(); render(); } });
+    kitMenuKey($("measFont"), { value: state.font, title: "Typeface · " + fontName(state.font) + " · notes and labels", options: fontKeys(), flyLabel: "Typeface",
+      item: function (f) { return { name: fontName(f), title: "Typeface · " + fontName(f), svg: fontSvg(f) }; },
+      pick: setFont });
+    $("measBold").setAttribute("aria-pressed", String(!!state.bold));
     // Count counts pieces: no scale, no units. Areas and lengths are in m² and m whatever the unit, which is for
     // dimensions only (and the rulers, set in Dimension).
     $("unit").hidden = mode !== "dim";
-    $("scaleWrap").hidden = mode === "count";
+    $("scaleRow").hidden = mode === "count";
     $("scaleFrom").textContent = scaleFrom();
     $("scaleFrom").hidden = !doc || mode === "count";
     $("scaleFrom").title = doc ? "The page's size on paper, which the scale works from" : "";
-    $("takeLab").hidden = !take;
+    $("takeLab").hidden = mode !== "area" && mode !== "len";     // (a count's markers always show their numbers)
     $("dpiSay").textContent = !doc && !state.dpiRead && state.dpi === 96 ? "assumed" : "";
-    if (state.tool === "measure") $("allNotes").hidden = false;     // notes' and labels' lettering, whatever is picked
     measQty = "";
     if (take && state.tool === "measure") syncGroups(mode);
     var between = !LABEL_SIZES.some(function (a) { return a[0] === d.size; });
@@ -7306,24 +7370,25 @@ body.has-pages #stripGrip { display: block; }
     $("takeAdd").disabled = liveGroups().length >= TAKE_MAX;
     if (!g) return;
     if (document.activeElement !== $("takeName")) $("takeName").value = g.name;
-    var sw = groupSwatch(g, mode);
-    if ($("takeSw").getAttribute("data-key") !== sw) { $("takeSw").innerHTML = sw; $("takeSw").setAttribute("data-key", sw); }
-    var sl = state.takeSlots;
-    if (TAKE_FIXED.indexOf(g.color) < 0 && sl.indexOf(g.color) < 0) sl[0] = g.color;
-    kitRow($("takeColors"), { sig: sl.join(), kind: "colour", fixed: TAKE_FIXED, slots: sl, options: Object.keys(COLORS), value: g.color,
-      other: "Other colour", flyLabel: "Colour for this slot", own: true,
+    // its colour, one key showing the group's swatch (its menu every colour, and one's own)
+    var sw = groupSwatch(g, mode).replace(/width="16" height="16"/, 'width="22" height="22"'), ck = $("takeColor");
+    if (ck._sw !== sw) { ck._sw = sw; ck._v = undefined; }
+    kitMenuKey(ck, { value: g.color, title: "Group colour · " + kitColourName(g.color), kind: "colour", own: true, options: Object.keys(COLORS), flyLabel: "Group colour",
+      item: function (c) { return { name: kitColourName(c), svg: c === g.color ? sw : "" }; },
       pick: function (c) { var sg = takeChosen(); if (sg) { sg.color = c; sync(); render(); } },
-      fill: function (k, c) { state.takeSlots[k] = c; },
       preview: function (c) { measPreview(c ? { color: c } : null); } });
-    $("takeMark").hidden = mode !== "count";
-    $("takePreWrap").hidden = mode !== "count";
+    $("takeCountRow").hidden = mode !== "count";
     if (document.activeElement !== $("takePre")) $("takePre").value = g.pre || "";
     $("takeHWrap").hidden = mode === "count";
     $("takeHName").textContent = TAKE_H[mode] || "";
     $("takeH").setAttribute("aria-label", TAKE_H[mode] || "");
     $("takeHWrap").title = (TAKE_H[mode] || "") + " · m: " + (mode === "len" ? "for the wall's area in m²" : "for the volume in m³") + " · ↑ and ↓ step it";
     if (document.activeElement !== $("takeH")) { $("takeH").value = depthText(g.h); $("takeH").removeAttribute("aria-invalid"); }
-    kitLight($("takeMark"), g.mark || "circle");
+    var mv = g.mark || "circle";
+    kitMenuKey($("takeMark"), { value: mv, title: "Marker · " + MARK_NAMES[mv][0], options: ["circle", "square", "diamond", "triangle"], flyLabel: "Marker",
+      ids: { circle: "markCircle", square: "markSquare", diamond: "markDiamond", triangle: "markTriangle" },
+      item: function (v) { return { name: MARK_NAMES[v][0], title: MARK_NAMES[v][1], svg: MARK_NAMES[v][2] }; },
+      pick: function (v) { var sg = takeChosen(); if (!sg) return; sg.mark = v; sync(); render(); } });
   }
   function takeChosen() { var g = groupOf(state.takeSel[state.measMode]); return g && !g.gone && g.kind === state.measMode ? g : null; }
   // A group's name typed over in its row, after a double-click on it: the name changes everywhere as it is typed;
@@ -7388,9 +7453,6 @@ body.has-pages #stripGrip { display: block; }
     e.target.value = depthText(v); e.target.removeAttribute("aria-invalid");
     sync(); render();
   });
-  Array.prototype.forEach.call($("takeMark").children, function (b) {
-    b.addEventListener("click", function () { var g = takeChosen(); if (!g) return; g.mark = b.getAttribute("data-mark"); sync(); render(); });
-  });
   // a count group's prefix, a setting too: the markers change as it is typed; spaces are left out
   $("takePre").addEventListener("input", function (e) {
     var g = takeChosen(); if (!g || g.kind !== "count") return;
@@ -7400,13 +7462,13 @@ body.has-pages #stripGrip { display: block; }
     sync(); render();
   });
   $("takePre").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); e.stopPropagation(); e.target.blur(); canvas.focus({ preventScroll: true }); } });
-  Array.prototype.forEach.call($("takeLab").children, function (b) {
-    b.addEventListener("click", function () { state.takeLab = b.getAttribute("data-lab"); sync(); render(); });
-  });
   $("takeCut").addEventListener("click", function () { armCut(!takeCut); });
   $("measMore").addEventListener("click", function () { state.measFold = !state.measFold; sync(); });
-  Array.prototype.forEach.call($("unit").children, function (b) {
-    b.addEventListener("click", function () { state.unit = b.getAttribute("data-v"); sync(); render(); });
+  $("measBold").addEventListener("click", function () { $("boldBtn").click(); });
+  // the scale's corner: the paper size the page has, or the image's resolution, in a menu under it
+  $("scaleMore").addEventListener("click", function () {
+    if (kitFlyNow && kitFlyNow.opener === $("scaleMore")) { kitFlyClose(true); return; }
+    kitFlyOpen($("scaleRow"), $("scaleMore"), { label: "Paper size and resolution", options: [], tail: $("scaleMoreBox"), pick: function () {} });
   });
   $("measScreen").addEventListener("pointerdown", function (e) { e.preventDefault(); });
   $("takePlace").addEventListener("click", function () { if (needPro("takeoff", placeTotals)) placeTotals(); });
@@ -9922,7 +9984,7 @@ body.has-pages #stripGrip { display: block; }
     if (e.key === "d" || e.key === "D") toInk("pen");
     if (e.key === "h" || e.key === "H") toInk("hi");
     // S: Shapes, from any other tool (the Pen and the Highlighter too); with Shapes on, its next shape along the
-    // rows, the slot's one in its place, then the first again
+    // row, the slots' ones in their places, then the first again
     if (e.key === "F8") { e.preventDefault(); setOrtho(!state.ortho); return; }
     if (e.key === "F3") { e.preventDefault(); setSnap(!state.snap); return; }
     if (e.key === "s" || e.key === "S") {
@@ -13980,6 +14042,7 @@ body.has-pages #stripGrip { display: block; }
       if (has(n, "gap")) o.gap = num(n.gap, 0, 100);
       if (has(n, "cols")) o.cols = oneOf(n.cols, [1, 2, 3, 4]);
       if (has(n, "bg")) o.bg = n.bg === "" ? "" : color(n.bg);
+      if (has(n, "out")) o.out = oneOf(n.out, ["", "thin", "medium", "thick"]);
       made(n, o);
       return o;
     };
