@@ -15174,10 +15174,32 @@ body.has-pages #stripGrip { display: block; }
     var behind = null;
     try { behind = window.opener; } catch (err) { /* none it may reach */ }
     if (behind) {
-      var handed = false, waiting = null;
+      // A report is some 50 MB and takes as long to reach the page behind as its download would, a minute and more
+      // on a slow line, with the person looking at this tab the whole time. So that page says how much of it has
+      // arrived (a "progress" message, a few times a second) and this one shows it. Nothing is given up on while
+      // there is word from behind; with none for three minutes, the page behind has gone, or has said on its own
+      // tab what went wrong.
+      var handed = false, waiting = null, heard = Date.now(), got = null;
+      var mb = function (n) { return n < 10e6 ? (n / 1e6).toFixed(1) : String(Math.round(n / 1e6)); };
+      var size = function (v) { return typeof v === "number" && isFinite(v) && v > 0 ? v : 0; };
+      var wait = function () {
+        if (handed) return;
+        if (Date.now() - heard > 180000) { clearInterval(waiting); status("The drawing did not arrive. Download its PDF and open it here."); return; }
+        status(!got ? "Waiting for the drawing from Site Analyst…"
+             : got.total ? "Receiving the drawing from Site Analyst… " + mb(got.loaded) + " of " + mb(got.total) + " MB"
+                         : "Receiving the drawing from Site Analyst… " + mb(got.loaded) + " MB");
+      };
       window.addEventListener("message", function (e) {
         var d = e.data;
-        if (handed || e.source !== behind || !handsOver(e.origin) || !d || d.drawingEditor !== "open") return;
+        if (handed || e.source !== behind || !handsOver(e.origin) || !d) return;
+        if (d.drawingEditor === "progress") {
+          heard = Date.now();
+          var loaded = size(d.loaded), total = size(d.total);
+          got = { loaded: loaded, total: total >= loaded ? total : 0 };
+          whenBooted(wait);
+          return;
+        }
+        if (d.drawingEditor !== "open") return;
         var files = Array.prototype.filter.call(d.files || [], function (f) { return f instanceof File && f.size > 0; });
         if (!files.length) return;
         handed = true;
@@ -15186,14 +15208,8 @@ body.has-pages #stripGrip { display: block; }
         try { e.source.postMessage({ drawingEditor: "opened" }, e.origin); } catch (err) { /* it has gone: the file is here all the same */ }
       });
       behind.postMessage({ drawingEditor: "ready" }, "*");
-      // A large drawing takes a while to reach the page that hands it over, so the wait is said until it is here,
-      // and for two minutes at most: after that the page behind has gone, or has said on its own tab what went wrong.
+      // The wait is said until the drawing is here: the status goes after a few seconds, so it is said again.
       whenBooted(function () {
-        var said = 0, wait = function () {
-          if (handed) return;
-          if (++said > 40) { clearInterval(waiting); status("The drawing did not arrive. Download its PDF and open it here."); return; }
-          status("Waiting for the drawing from Site Analyst…");
-        };
         wait();
         waiting = setInterval(wait, 3000);
       });
