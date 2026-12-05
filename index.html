@@ -170,7 +170,7 @@ aside h2 {
    .keys                  a row of at most four keys (role=group, aria-label the row's name)
    .key                   a 36 × 36 key: a choice (aria-pressed, lemon when on), a preset, or an on/off switch
    .key.opens             a key whose whole key opens a flyout (Brush): aria-haspopup, aria-expanded, a corner triangle
-   .pal  .pc  .chip       a colour row; a colour key (.pc) is a round chip; the chosen one has the ink ring, never lemon
+   .pal  .pc  .chip       a colour row; a colour key (.pc) is a square key with a round chip; the chosen one has the ink ring, never lemon
    .chip.own              the own-colour chip: a ring of colours, the own colour inside (--own)
    .slot  .tri            a slot (the last cell of a row): its key or chip, and its corner triangle, a button of its own
                           (aria-haspopup, aria-expanded, aria-label "Other colour" / "Other form" / "Other line"); and
@@ -226,13 +226,10 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel :is(.key, .cmd, .wcmd):disabled { opacity: 0.4; cursor: default; background: var(--fill); }
 .panel .key.opens::after, .panel .tri::after { content: ""; position: absolute; right: 3px; bottom: 4px; border-bottom: 5px solid var(--ink); border-left: 5px solid transparent; pointer-events: none; }
 .panel .key.opens[aria-expanded="true"] { background: var(--press); }
-/* colour keys: a round chip; the chosen one ringed in ink */
-.panel .pc { position: relative; display: flex; flex: none; align-items: center; justify-content: center; width: var(--key); height: var(--key); border-radius: 50%; background: transparent; }
-.panel .pc::before { content: ""; position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; }
-@media (hover: hover) { .panel .pc:hover::before { background: var(--hover); } }
-.panel .pc:active::before { background: var(--press); }
-.panel .pc:focus-visible { outline: none; }
-.panel .pc:focus-visible::before { background: var(--hover); box-shadow: 0 0 0 2px var(--ink); }
+/* colour keys: a square key like the others, its colour a round chip inside; the chosen one ringed in ink, never lemon */
+.panel .pc { position: relative; display: flex; flex: none; align-items: center; justify-content: center; width: var(--key); height: var(--key); border-radius: 6px; background: var(--fill); }
+@media (hover: hover) { .panel .pc:hover { background: var(--hover); } }
+.panel .pc:active { background: var(--press); }
 .panel .chip { position: relative; display: block; flex: none; width: 20px; height: 20px; border: 1px solid var(--chip-edge); border-radius: 50%; background: var(--k, #ffffff); }
 .panel .pc[aria-pressed="true"] .chip { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink); }
 .panel .chip.own { background: conic-gradient(#e53935, #fdd835, #43a047, #00acc1, #1e63c8, #8e24aa, #e53935); }
@@ -241,7 +238,7 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel .slot { position: relative; display: block; flex: none; width: var(--key); height: var(--key); }
 .panel .tri { position: absolute; right: 0; bottom: 0; z-index: 1; width: 14px; height: 14px; border-radius: 3px; background: transparent; }
 @media (hover: hover) { .panel .tri:hover { background: rgba(0, 0, 0, 0.1); } }
-.panel .slot.open .key, .panel .slot.open .pc::before { background: var(--press); }
+.panel .slot.open .key, .panel .slot.open .pc { background: var(--press); }
 .panel .slot.open .key[aria-pressed="true"] { background: var(--chosen-down); }
 .panel .fly { position: absolute; top: calc(var(--key) + 4px); left: -8px; z-index: 5; display: flex; flex-wrap: wrap; gap: var(--gap);
   width: calc(var(--grid) + 16px); padding: 8px; border-radius: 8px; background: var(--card); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.2); }
@@ -342,7 +339,6 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
   .panel .pg.c { width: 12px; height: 12px; }
   .panel .chip { width: 24px; height: 24px; }
   .panel .tri { width: 18px; height: 18px; }
-  .panel .pc::before { width: 36px; height: 36px; margin: -18px 0 0 -18px; }
   .panel .pg.sz { width: 44px; height: 44px; }
 }
 /* within a panel, what is hidden is hidden, whatever a piece's own display */
@@ -438,7 +434,7 @@ body.rulers #tools { top: 32px; left: 32px; }
 #dock button:hover { background: var(--chosen-tint); border-color: transparent; }
 #dock button[aria-pressed="true"] { background: var(--chosen); color: var(--on-chosen); border-color: var(--chosen); }
 #dock svg { flex: none; }
-@media (max-width: 760px) { #dock .lbl { display: none; } #dock button { padding: 0; } }
+@media (max-width: 760px) { #dock button { padding: 0; } }
 /* An on/off switch, the one Loriini uses: a 28 x 16 pill with a 12 px knob two pixels in from the edge.
    Off it is grey with a white knob; on it is ink with a knob in Loriini's pale lemon. */
 label.check { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink); cursor: pointer; }
@@ -772,9 +768,10 @@ body.has-pages #stripGrip { display: block; }
   body.has-pages aside, body.has-pages aside:has(> .panel:not([hidden])) { left: calc(var(--strip, 132px) + 12px); }
   body.rulers aside, body.rulers aside:has(> .panel:not([hidden])) { top: 140px; left: 32px; max-height: calc(100% - 152px); }
   body.rulers.has-pages aside, body.rulers.has-pages aside:has(> .panel:not([hidden])) { left: calc(var(--strip, 132px) + 32px); }
-  /* the four keys share the card's width by their names (Options the longest), so no name runs into the next key */
-  aside > #dock { position: static; flex: none; width: 100%; box-sizing: border-box; display: flex; }
-  #dock button { flex: 1 1 auto; flex-direction: column; height: 50px; padding: 0; gap: 2px; min-width: 0; }
+  /* the four keys as pictures alone (their names in their tooltips), in the same columns as the tools above */
+  aside > #dock { position: static; flex: none; width: 100%; box-sizing: border-box; display: grid; grid-template-columns: repeat(4, 36px);
+    justify-content: space-between; gap: 4px; padding: 11px; }
+  #dock button { width: 36px; height: 36px; padding: 0; min-width: 0; }
   /* Panels on the right (Options): the column down the right of the stage instead, the zoom at the top left */
   body.side-right #tools { left: auto; right: 12px; }
   body.side-right aside, body.side-right aside:has(> .panel:not([hidden])),
@@ -825,10 +822,10 @@ body.has-pages #stripGrip { display: block; }
     <!-- Ortho, Snap and Options: a card of their own, under the settings on a computer (see placeDock), over the
          drawing at its foot on a phone -->
     <div id="dock" role="toolbar" aria-label="Drawing aids">
-      <button id="orthoBtn" aria-pressed="false" aria-label="Ortho" title="Ortho (F8): lines, curves' and outlines' points, dimensions and leaders drawn near level or upright go onto it, and onto 45° from within half a degree (Shift: always)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v15h15"/><path d="M5 19 16 8"/><path d="M5 15h4v4"/></svg><span class="lbl">Ortho</span></button>
-      <button id="snapBtn" aria-pressed="true" aria-label="Snap" title="Snap (F3): the ends of lines, the corners of shapes, take-offs and dimensions pull a point drawn close to them onto them"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v9a6 6 0 0 0 12 0V3"/><path d="M6 7.5h3.5M14.5 7.5H18"/></svg><span class="lbl">Snap</span></button>
-      <button id="setBtn" aria-label="Options" title="Options: how the mouse works, and the shortcuts (?)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="lbl">Options</span></button>
-      <button id="clearDraw" aria-label="Delete all lines and take-offs" title="Delete all lines and take-offs on this page · Undo brings them back"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16M9.5 6.5V4h5v2.5M6 6.5l1 14h10l1-14M10 10.5V17M14 10.5V17"/></svg><span class="lbl">Clear</span></button>
+      <button id="orthoBtn" aria-pressed="false" aria-label="Ortho" title="Ortho (F8): lines, curves' and outlines' points, dimensions and leaders drawn near level or upright go onto it, and onto 45° from within half a degree (Shift: always)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v15h15"/><path d="M5 19 16 8"/><path d="M5 15h4v4"/></svg></button>
+      <button id="snapBtn" aria-pressed="true" aria-label="Snap" title="Snap (F3): the ends of lines, the corners of shapes, take-offs and dimensions pull a point drawn close to them onto them"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v9a6 6 0 0 0 12 0V3"/><path d="M6 7.5h3.5M14.5 7.5H18"/></svg></button>
+      <button id="setBtn" aria-label="Options" title="Options: how the mouse works, and the shortcuts (?)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <button id="clearDraw" aria-label="Delete all lines and take-offs" title="Delete all lines and take-offs on this page · Undo brings them back"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16M9.5 6.5V4h5v2.5M6 6.5l1 14h10l1-14M10 10.5V17M14 10.5V17"/></svg></button>
     </div>
     <div id="editBar" class="floatbar" role="group" aria-label="Edit text" hidden><span>Edit text: click words · click blank to add · drag to white out</span><button id="editDone" class="primary">Done</button></div>
     <input id="txtEdit" type="text" autocomplete="off" spellcheck="true" aria-label="Text" hidden>
@@ -901,12 +898,16 @@ body.has-pages #stripGrip { display: block; }
       <div class="keys" id="penArrows" role="group" aria-label="Arrowheads and brush">
         <span class="slot"><button type="button" class="key" id="arrowStart" aria-pressed="false" aria-label="Arrowhead at the start" title="Arrowhead at the start"></button><button type="button" class="tri" id="arrowStartMenu" aria-haspopup="true" aria-expanded="false" aria-label="Start arrowhead look" title="Start arrowhead look"></button></span>
         <span class="slot"><button type="button" class="key" id="arrowEnd" aria-pressed="false" aria-label="Arrowhead at the end" title="Arrowhead at the end"></button><button type="button" class="tri" id="arrowEndMenu" aria-haspopup="true" aria-expanded="false" aria-label="End arrowhead look" title="End arrowhead look"></button></span>
-        <button type="button" class="key" id="penSketch" aria-pressed="false" aria-label="Sketching" title="Sketching · off"></button>
+        <span class="slot"><button type="button" class="key" id="penSketch" aria-pressed="false" aria-label="Sketching" title="Sketching · off"></button><button type="button" class="tri" id="penSketchMenu" aria-haspopup="true" aria-expanded="false" aria-label="How much Sketching evens out" title="How much Sketching evens out"></button></span>
         <button type="button" class="key opens" id="penBrush" aria-haspopup="true" aria-expanded="false" aria-label="Brush" title="Brush · Circle"></button>
       </div>
+      <!-- how much Sketching evens a line out: a slider under its four amounts, in its menu -->
+      <div id="sketchKHome" hidden><div class="ftail" id="sketchKBox">
+        <label class="disp" for="sketchK" id="sketchKWrap" title="How much a line is evened out: any amount from a touch to the most"><span class="w">Amount</span><input id="sketchK" type="range" min="0" max="100" step="5" aria-label="How much Sketching evens out"><span class="u" id="sketchKSay">50 %</span></label>
+      </div></div>
       <!-- the arrowheads' size, both ends': a slider under the looks in either end's menu, eight sizes -->
       <div id="arrowSizeHome" hidden><div class="ftail" id="arrowSizeBox">
-        <label class="disp" for="arrowSize" id="arrowSizeWrap" title="Arrowhead size · both ends"><span class="w">Size</span><input id="arrowSize" type="range" min="0" max="7" step="1" aria-label="Arrowhead size"><span class="u" id="arrowSizeSay">Medium</span></label>
+        <label class="disp" for="arrowSize" id="arrowSizeWrap" title="Arrowhead size · this end's alone"><span class="w">Size</span><input id="arrowSize" type="range" min="0" max="7" step="1" aria-label="Arrowhead size"><span class="u" id="arrowSizeSay">Medium</span></label>
       </div></div>
       <div class="fold" id="penFold" hidden>
         <div class="rule"></div>
@@ -1411,32 +1412,34 @@ body.has-pages #stripGrip { display: block; }
   }
   function validColor(c, fallback) { return COLORS[c] ? c : isHex(c) ? c.toLowerCase() : fallback; }
   // Line width is a multiple of a unit that scales with the image (0.22% of its width), from PEN_MIN to PEN_MAX. The
-  // panel offers four presets of each ink; Ctrl/Cmd+drag on the drawing sets any width between, to the hundredth.
+  // panel offers twelve named widths of each ink, four at a time in its keys; Ctrl/Cmd+drag on the drawing sets any width
+  // between, to the hundredth.
   var PEN_MIN = 0.3, PEN_MAX = 24, HI_ALPHA = 0.4;
-  // The Pen, the Highlighter and Shapes. Each is an ink with its own colour (two fixed and two slots of its own), width
-  // (a preset, or any width), form (the Pen and the Highlighter freehand, a polyline or a curve: see PEN_FORMS; Shapes a
+  // The Pen, the Highlighter and Shapes. Each is an ink with its own colour (four slots of its own; was: the two its
+  // first keys held when they were fixed, for older settings), width (four slots of its twelve named widths, or any
+  // width), form (the Pen and the Highlighter freehand, a polyline or a curve: see PEN_FORMS; Shapes a
   // shape: see SHAPE_FIXED), line (one of LINES), brush (tip), arrowheads, and whether its More is open; Shapes a fill
   // too, and see-through. (lineSlot: the line the row's slot held, when the lines were a row; still kept.) The
   // slots hold the person's own favourites and are kept with the rest. Old settings (a Shape tool, its shapeKind, the
   // Highlighter's forms and fill) are read into these.
   var INKS = {
-    pen: { name: "Pen", fixed: ["black", "red"], widths: [[0.5, "Thin"], [1, "Medium"], [2, "Thick"], [4, "Heavy"]],
-           def: { color: "red", width: 1, tip: "round", dash: "", end: "", start: "", endLook: "arrow", startLook: "arrow", endSize: "", form: "free", forms: ["rect", "ellipse", "curve"], lineSlot: "dot", slots: ["blue", "green"], fold: false, sketch: false } },
-    hi:  { name: "Highlighter", fixed: ["yellow", "green"], widths: [[3, "Narrow"], [6, "Medium"], [12, "Wide"], [20, "Extra wide"]],
-           def: { color: "yellow", width: 6, tip: "round", dash: "", end: "", start: "", endLook: "arrow", startLook: "arrow", endSize: "", form: "free", forms: ["rect", "ellipse", "curve"], lineSlot: "dot", slots: ["magenta", "blue"], fold: false, sketch: false } },
-    shape: { name: "Shapes", fixed: ["black", "red"], widths: [[0.5, "Thin"], [1, "Medium"], [2, "Thick"], [4, "Heavy"]],
-           def: { color: "red", width: 1, tip: "round", dash: "", end: "", start: "", endLook: "arrow", startLook: "arrow", endSize: "", form: "rect", forms: ["round", "tri"], lineSlot: "dot", slots: ["blue", "green"], fold: false, fill: "", fillc: "", fillLook: "tint", see: false } }
+    pen: { name: "Pen", was: ["black", "red"], widths: [[0.3, "Hairline"], [0.5, "Thin"], [0.75, "Light"], [1, "Medium"], [1.5, "Firm"], [2, "Thick"], [3, "Bold"], [4, "Heavy"], [6, "Extra heavy"], [8, "Broad"], [12, "Extra broad"], [16, "Widest"]],
+           def: { color: "red", width: 1, tip: "round", dash: "", end: "", start: "", endLook: "arrow", startLook: "arrow", endSize: "", startSize: "", form: "free", forms: ["rect", "ellipse", "curve"], lineSlot: "dot", slots: ["black", "red", "blue", "green"], wslots: [0.5, 1, 2, 4], fold: false, sketch: false, sketchK: 0.5 } },
+    hi:  { name: "Highlighter", was: ["yellow", "green"], widths: [[1, "Finest"], [2, "Fine"], [3, "Narrow"], [4, "Slim"], [6, "Medium"], [8, "Full"], [10, "Broad"], [12, "Wide"], [14, "Wider"], [16, "Very wide"], [20, "Extra wide"], [24, "Widest"]],
+           def: { color: "yellow", width: 6, tip: "round", dash: "", end: "", start: "", endLook: "arrow", startLook: "arrow", endSize: "", startSize: "", form: "free", forms: ["rect", "ellipse", "curve"], lineSlot: "dot", slots: ["yellow", "green", "magenta", "blue"], wslots: [3, 6, 12, 20], fold: false, sketch: false, sketchK: 0.5 } },
+    shape: { name: "Shapes", was: ["black", "red"], widths: [[0.3, "Hairline"], [0.5, "Thin"], [0.75, "Light"], [1, "Medium"], [1.5, "Firm"], [2, "Thick"], [3, "Bold"], [4, "Heavy"], [6, "Extra heavy"], [8, "Broad"], [12, "Extra broad"], [16, "Widest"]],
+           def: { color: "red", width: 1, tip: "round", dash: "", end: "", start: "", endLook: "arrow", startLook: "arrow", endSize: "", startSize: "", form: "rect", forms: ["round", "tri"], lineSlot: "dot", slots: ["black", "red", "blue", "green"], wslots: [0.5, 1, 2, 4], fold: false, fill: "", fillc: "", fillLook: "tint", see: false, sketchK: 0.5 } }
   };
   // (the arrowheads at the end and the start, or none, and the look each switch turns on: the one used last; their
   // size; the fill, or none, and the look the Fill switch turns on; whether a shape is drawn see-through, as the
   // Highlighter draws; and whether a freehand line is evened out into a curve, Sketching)
-  var INK_KEYS = ["color", "width", "tip", "dash", "end", "start", "endLook", "startLook", "endSize", "form", "forms", "lineSlot", "slots", "fold", "fill", "fillc", "fillLook", "see", "sketch"];
+  var INK_KEYS = ["color", "width", "tip", "dash", "end", "start", "endLook", "startLook", "endSize", "startSize", "form", "forms", "lineSlot", "slots", "wslots", "fold", "fill", "fillc", "fillLook", "see", "sketch", "sketchK"];
   // an ink's settings, copied (its slots too), with its kind (pen, hi, shape) when it is the live one (state.pen):
   // hi is true for the Highlighter's
   function inkCopy(o, kind) {
     var c = {};
     INK_KEYS.forEach(function (k) {
-      c[k] = k === "slots" || k === "forms" ? o[k].slice() : k === "fill" || k === "fillc" || k === "endSize" ? o[k] || "" : k === "endLook" || k === "startLook" ? headOk(o[k]) || "arrow"
+      c[k] = k === "slots" || k === "forms" || k === "wslots" ? o[k].slice() : k === "sketchK" ? (typeof o[k] === "number" ? o[k] : 0.5) : k === "fill" || k === "fillc" || k === "endSize" || k === "startSize" ? o[k] || "" : k === "endLook" || k === "startLook" ? headOk(o[k]) || "arrow"
            : k === "fillLook" ? (o[k] === "solid" ? "solid" : "tint") : k === "see" || k === "sketch" ? !!o[k] : o[k];
     });
     if (kind !== undefined) { c.kind = kind; c.hi = kind === "hi"; }
@@ -1499,9 +1502,10 @@ body.has-pages #stripGrip { display: block; }
   // how a fill reads: "solid fill", "see-through fill in blue"
   function fillWords(fill, fillc) { return FILLS[fillOk(fill)].name.toLowerCase() + (fillc ? " in " + kitColourName(fillc).toLowerCase() : ""); }
   // Arrowheads: what a pen's, a highlighter's or an open shape's line has at its end (s.end) and at its start
-  // (s.start), each one of twelve looks or none, and how big both are (s.endSize: tiny, extra small, small, large, extra
-  // large, huge or giant; medium is no field).
-  // The Arrows row has a switch for each end (its menu the looks) and the size. Each look's pictogram is a line with
+  // (s.start), each one of twelve looks or none, and how big each is: the end's s.endSize (tiny, extra small, small,
+  // large, extra large, huge or giant; medium is no field), the start's s.startSize (the same, or "medium"; with no
+  // field the start is as big as the end, as both were on every line drawn before the two had sizes of their own).
+  // The Arrows row has a switch for each end (its menu the looks, and the size of that end). Each look's pictogram is a line with
   // the head at its right (x 28); the start's is the same turned round.
   var HEAD_LOOKS = {
     arrow:   { name: "Arrow", svg: '<path d="M4 12h18"/><path d="M28 12 21 8v8z" fill="currentColor" stroke="none"/>' },
@@ -1545,11 +1549,13 @@ body.has-pages #stripGrip { display: block; }
   // a new open line takes the ink's ends, and their size
   function penEnds(s) {
     if (state.pen.end) s.end = state.pen.end; if (state.pen.start) s.start = state.pen.start;
-    if ((s.end || s.start) && endSize(state.pen)) s.endSize = state.pen.endSize;
+    if (s.end && endSize(state.pen)) s.endSize = state.pen.endSize;
+    var ss = inkStartSize(state.pen);
+    if (s.start && ss !== (s.endSize || "")) s.startSize = ss || "medium";
     return s;
   }
-  // the size the heads of line s are drawn at (a multiple of the medium)
-  function headK(s) { return END_SIZES[endSize(s)].k; }
+  // the size the head at line s's end (or, start true, at its start) is drawn at (a multiple of the medium)
+  function headK(s, start) { return END_SIZES[start ? startSize(s) : endSize(s)].k; }
   // Lines (the stroke's dash): one key, its menu all ten (LINE_FIXED were the row's three, LINE_SLOT its slot's). The
   // renderer draws the ones it knows; the rest are kept.
   var LINES = {
@@ -2663,17 +2669,30 @@ body.has-pages #stripGrip { display: block; }
   // 1-2-1 average, its ends staying put), then thinned to those that shape it, the rest within a share of its size (a
   // fortieth, between 2.5 and 10 screen pixels) of the line through them (Ramer-Douglas-Peucker); the curve goes through
   // what is left. One that ends where it began closes, a smooth loop with no arrowheads.
-  function sketchLine(s) {
+  // how much Sketching evens out: four amounts in its menu (and a slider for any between), Medium as it always was
+  var SKETCH_KS = [0.25, 0.5, 0.75, 1];
+  function sketchWord(k) { return k <= 0.3 ? "a touch" : k <= 0.6 ? "medium" : k <= 0.85 ? "strong" : "the most"; }
+  function sketchItem(k) {
+    // a line drawn with a shaky hand, evened out the more the more it is set to
+    var d = "", wob = (1 - k) * 2.6;
+    for (var i = 0; i <= 12; i++) { var x = 4 + i * 2, y = 12 + 5 * Math.sin((x - 4) / 24 * Math.PI * 1.6) * (i % 2 ? 1 : 1) + (i % 2 ? wob : -wob) * (i > 0 && i < 12 ? 1 : 0); d += (i ? "L" : "M") + x + " " + y.toFixed(1); }
+    var nm = { 0.25: "A touch", 0.5: "Medium", 0.75: "Strong", 1: "The most" }[k] || Math.round(k * 100) + " %";
+    return { name: nm, title: "Sketching · " + nm.toLowerCase() + (k === 0.5 ? " (as it began)" : ""), svg: kitSvg('<path d="' + d + '"/>', true) };
+  }
+  function sketchLine(s, amount) {
     var P = s.points.map(function (p) { return [p[0], p[1]]; }), n = P.length, i, k;
     if (n < 3) return;
-    for (k = 0; k < 3; k++) {
+    // the amount (0 to 1, a half as it always was): how many times the points are averaged, and how far a point may
+    // stray from the curve kept before it is let go
+    var am = typeof amount === "number" ? clamp(amount, 0, 1) : 0.5, passes = Math.round(1 + 4 * am), f = Math.pow(2, (am - 0.5) * 2);
+    for (k = 0; k < passes; k++) {
       var Q = [P[0]];
       for (i = 1; i < n - 1; i++) Q.push([(P[i - 1][0] + 2 * P[i][0] + P[i + 1][0]) / 4, (P[i - 1][1] + 2 * P[i][1] + P[i + 1][1]) / 4]);
       Q.push(P[n - 1]); P = Q;
     }
     var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     P.forEach(function (p) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); });
-    var tol = clamp(Math.hypot(x1 - x0, y1 - y0) / 40, 2.5 / view.s, 10 / view.s);
+    var tol = clamp(Math.hypot(x1 - x0, y1 - y0) / 40 * f, 2.5 * f / view.s, 10 * f / view.s);
     // (from a point to the line through a and b)
     var off = function (p, a, b) {
       var dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
@@ -2689,7 +2708,7 @@ body.has-pages #stripGrip { display: block; }
     var pts = P.filter(function (p, j) { return keep[j]; });
     var a = pts[0], b = pts[pts.length - 1];
     if (pts.length >= 4 && Math.hypot(b[0] - a[0], b[1] - a[1]) < Math.max(tol * 3, 12 / view.s)) {
-      pts.pop(); s.closed = true; delete s.end; delete s.start; delete s.endSize;
+      pts.pop(); s.closed = true; delete s.end; delete s.start; delete s.endSize; delete s.startSize;
     }
     s.shape = "curve"; s.points = pts;
   }
@@ -3095,7 +3114,7 @@ body.has-pages #stripGrip { display: block; }
     }
     var pad = inkHalf(s) + 2;
     if (s.dash === "cloud") pad += 1.1 * Math.max(lw * 7, refMin() / 50);
-    if (s.end || s.start || s.shape === "arrow") pad += 0.6 * Math.max(lw * 5, refMin() / 45) * headK(s);
+    if (s.end || s.start || s.shape === "arrow") pad += 0.6 * Math.max(lw * 5, refMin() / 45) * Math.max(headK(s), s.start ? headK(s, true) : 0);
     if (s.dash === "break") pad += breakAmp(lw);
     return [x0 - pad, y0 - pad, x1 + pad, y1 + pad];
   }
@@ -3105,7 +3124,7 @@ body.has-pages #stripGrip { display: block; }
     if (m.b || m.c || !(k > 0) || Math.abs(m.d - k) > 1e-9 * k) return false;
     var p = s.points, a = p[0], b = p[p.length - 1], lw = penPx(s);
     var sig = [p.length, a[0], a[1], b[0], b[1], lw, refMin(), s.tip, s.dash || "", s.shape || "", !!s.closed, !!s.flat, !!s.straight,
-               s.end || "", s.start || "", s.endSize || "", s.color, !!s.hi, s.seed].join(" ");
+               s.end || "", s.start || "", s.endSize || "", s.startSize || "", s.color, !!s.hi, s.seed].join(" ");
     var e = inkPics.get(s), r = e && e.sig === sig && e.pts === p ? k / e.k : 0, part = false;
     // (moved by part of a pixel, as a finger pans: it stands in, a little soft, until the screen is drawn again)
     if (r === 1) { var px = k * e.ix + m.e, py = k * e.iy + m.f; part = Math.abs(px - Math.round(px)) > 0.02 || Math.abs(py - Math.round(py)) > 0.02; if (part && !inkStaleOk) r = 0; }
@@ -3389,15 +3408,18 @@ body.has-pages #stripGrip { display: block; }
   // shaft is worked out once and kept (memoOf).
   function drawArrowLine(c, s) {
     var lw = penPx(s), m = taperOf(s) || s.dash === "break" ? memoOf(s, lw) : null;
-    var he = headOk(s.end), hs = headOk(s.start), hk = headK(s), key = hs + " " + he + " " + hk;
+    var he = headOk(s.end), hs = headOk(s.start), hke = headK(s), hks = headK(s, true), key = hs + " " + he + " " + hks + " " + hke;
     var g = m && m.arrow && m.arrow.key === key ? m.arrow : null;
     if (!g) {
       var path = s.points.length > 2 || byPoints(s) ? (m ? flatten(s, inkGap(lw)) : flatten(s)) : s.points, len = 0, i;
       for (i = 1; i < path.length; i++) len += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
-      // (a panel's screen caps the head, headMax, so the sample shows it whole)
-      var hl = Math.min(len * (he && hs ? 0.4 : 0.6), Math.max(lw * 5, refMin() / 45) * hk, s.headMax || Infinity), dotR = Math.max(lw * 1.25, hl * 0.24);
-      // (a circle's radius, to the middle of its ring, and half a square's side)
-      var ringR = Math.max(lw * 1.75, hl * 0.28), sqH = Math.max(lw * 1.1, hl * 0.21);
+      // each end's head: how long (a panel's screen caps it, headMax, so the sample shows it whole), a dot's radius, a
+      // circle's (to the middle of its ring) and half a square's side
+      var dims = function (k) {
+        var hl = Math.min(len * (he && hs ? 0.4 : 0.6), Math.max(lw * 5, refMin() / 45) * k, s.headMax || Infinity);
+        return { hl: hl, dotR: Math.max(lw * 1.25, hl * 0.24), ringR: Math.max(lw * 1.75, hl * 0.28), sqH: Math.max(lw * 1.1, hl * 0.21) };
+      };
+      var de = dims(hke), ds = dims(hks);
       // the point so far back along the line from its end, and the line cut short to it; and the same from its start
       var back = function (dist) {
         var walked = 0;
@@ -3420,32 +3442,32 @@ body.has-pages #stripGrip { display: block; }
       // how far from its tip a head cuts the line: well under a solid head, to a hollow one's base, to just short of an
       // open or half one's point, to a dot's or a square's edge (under it), to a circle's ring; not at all for a slash
       // or a bar, which cross the end
-      var cutOf = function (h) {
+      var cutOf = function (h, d) {
         switch (h) {
-          case "arrow": case "slim": return hl * 0.7;
-          case "stealth": return hl * 0.5;
-          case "hollow": return hl;
-          case "diamond": return hl * 0.4;
+          case "arrow": case "slim": return d.hl * 0.7;
+          case "stealth": return d.hl * 0.5;
+          case "hollow": return d.hl;
+          case "diamond": return d.hl * 0.4;
           case "open": case "half": return lw * 0.5;
-          case "dot": return Math.max(0, dotR - lw * 0.5);
-          case "square": return Math.max(0, sqH - lw * 0.5);
-          case "circle": return ringR;
+          case "dot": return Math.max(0, d.dotR - lw * 0.5);
+          case "square": return Math.max(0, d.sqH - lw * 0.5);
+          case "circle": return d.ringR;
         }
         return 0;
       };
       var big = function (h) { return h === "arrow" || h === "slim" || h === "stealth" || h === "hollow" || h === "diamond"; };
       var segs = s.shape === "curve" ? curveSegs(s.points, false) : null, heads = [];
       if (he) {
-        var A = back(hl).at, B = path[path.length - 1], dx = B[0] - A[0], dy = B[1] - A[1];
+        var A = back(de.hl).at, B = path[path.length - 1], dx = B[0] - A[0], dy = B[1] - A[1];
         if (segs) { var lb = segs[segs.length - 1], tx = lb[3][0] - lb[2][0], ty = lb[3][1] - lb[2][1]; if (Math.hypot(tx, ty) > 1e-9) { dx = tx; dy = ty; } }
-        heads.push({ kind: he, T: B, dx: dx, dy: dy });
+        heads.push({ kind: he, T: B, dx: dx, dy: dy, d: de });
       }
       if (hs) {
-        var A2 = on(hl).at, B2 = path[0], dx2 = B2[0] - A2[0], dy2 = B2[1] - A2[1];
+        var A2 = on(ds.hl).at, B2 = path[0], dx2 = B2[0] - A2[0], dy2 = B2[1] - A2[1];
         if (segs) { var fb = segs[0], sx = fb[0][0] - fb[1][0], sy = fb[0][1] - fb[1][1]; if (Math.hypot(sx, sy) > 1e-9) { dx2 = sx; dy2 = sy; } }
-        heads.push({ kind: hs, T: B2, dx: dx2, dy: dy2, start: true });
+        heads.push({ kind: hs, T: B2, dx: dx2, dy: dy2, start: true, d: ds });
       }
-      var ce = cutOf(he), cs = cutOf(hs), endCut = ce ? back(ce) : null, startCut = cs ? on(cs) : null;
+      var ce = cutOf(he, de), cs = cutOf(hs, ds), endCut = ce ? back(ce) : null, startCut = cs ? on(cs) : null;
       var pts = [startCut ? startCut.at : path[0]].concat(path.slice(startCut ? startCut.keep : 1, endCut ? endCut.keep : path.length - 1)).concat([endCut ? endCut.at : path[path.length - 1]]);
       var shaft = {}; for (var key2 in s) shaft[key2] = s[key2];
       shaft.end = ""; delete shaft.start; shaft.flat = true; shaft.points = pts;
@@ -3454,7 +3476,10 @@ body.has-pages #stripGrip { display: block; }
       if (m) { shaft.headed = true; shaft.breakAt = breakAt(s); }
       // a curve's shaft is the run of points along it, drawn with the corners and ends a polyline has
       if (byPoints(s)) { shaft.shape = "poly"; delete shaft.closed; }
-      g = { key: key, shaft: shaft, show: pts.length > 1 && len > Math.max(big(he) || big(hs) ? hl * 0.75 : 0, (ce + cs) * 1.05), heads: heads, hl: hl, dotR: dotR, ringR: ringR, sqH: sqH };
+      var on2 = heads.map(function (h) { return h.d; });
+      g = { key: key, shaft: shaft, show: pts.length > 1 && len > Math.max(big(he) ? de.hl * 0.75 : 0, big(hs) ? ds.hl * 0.75 : 0, (ce + cs) * 1.05), heads: heads,
+            hl: Math.max.apply(null, on2.map(function (d) { return d.hl; }).concat(0)), dotR: Math.max.apply(null, on2.map(function (d) { return d.dotR; }).concat(0)),
+            ringR: Math.max.apply(null, on2.map(function (d) { return d.ringR; }).concat(0)) };
       if (m) m.arrow = g;
     }
     if (s.hi) { hiHeaded(c, s, g, lw); return; }
@@ -3468,7 +3493,7 @@ body.has-pages #stripGrip { display: block; }
     if (g.show) drawLine(c, shaft);
     var col = colorDef(s.color, "red").fill;
     g.heads.forEach(function (h) {
-      var dl = Math.hypot(h.dx, h.dy), T = h.T, kd = h.kind, L = g.hl;
+      var dl = Math.hypot(h.dx, h.dy), T = h.T, kd = h.kind, L = h.d.hl;
       if (dl < 0.01 && kd !== "dot" && kd !== "circle") return;
       var ux = dl ? h.dx / dl : 1, uy = dl ? h.dy / dl : 0;
       // the point a back from the tip along the line and b to its side
@@ -3480,9 +3505,9 @@ body.has-pages #stripGrip { display: block; }
       var br = brushOn(c, s, lw, col), sq = s.tip === "square";
       c.lineWidth = br.w; c.lineCap = sq ? "butt" : "round"; c.lineJoin = sq ? "miter" : "round";
       c.beginPath();
-      if (kd === "dot") { c.arc(T[0], T[1], g.dotR, 0, Math.PI * 2); br.fill(); }
-      else if (kd === "circle") { c.arc(T[0], T[1], g.ringR, 0, Math.PI * 2); br.stroke(); }
-      else if (kd === "square") { var q = g.sqH; shape([[-q, q], [q, q], [q, -q], [-q, -q]]); br.fill(); }
+      if (kd === "dot") { c.arc(T[0], T[1], h.d.dotR, 0, Math.PI * 2); br.fill(); }
+      else if (kd === "circle") { c.arc(T[0], T[1], h.d.ringR, 0, Math.PI * 2); br.stroke(); }
+      else if (kd === "square") { var q = h.d.sqH; shape([[-q, q], [q, q], [q, -q], [-q, -q]]); br.fill(); }
       else if (kd === "open") {
         // two strokes of the line's width, meeting at the tip
         var A = at(L, L * 0.42), B = at(L, -L * 0.42);
@@ -5756,12 +5781,22 @@ body.has-pages #stripGrip { display: block; }
     if (btn._face !== it.svg) { btn.innerHTML = it.svg; btn._face = it.svg; }
     btn.setAttribute("aria-pressed", String(!!cfg.on));
     btn.title = cfg.title; btn._cfg = cfg;
+    // its menu, while it is open (a slider in it moved), marks what is now in use and draws its options as they now
+    // are (an arrowhead's looks at the size the slider gives): its own options, the first in it
+    if (kitFlyNow && kitFlyNow.opener === tri) {
+      var mk = String(cfg.marked !== undefined ? cfg.marked : cfg.on ? cfg.value : null);
+      Array.prototype.slice.call(kitFlyNow.el.querySelectorAll(":scope > [data-v]"), 0, cfg.options.length).forEach(function (b, i) {
+        b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === mk));
+        if ((cfg.kind || "key") === "key") { var sv = cfg.item(cfg.options[i]).svg; if (b._svg !== sv) { b.innerHTML = sv; b._svg = sv; } }
+      });
+    }
     if (btn._made) return;
     btn._made = true;
     var open = function () {
       var c = btn._cfg;
       kitFlyOpen(btn.parentNode.closest(".keys, .row, .pal") || btn.parentNode.parentNode, tri, { label: c.flyLabel, kind: c.kind || "key", own: c.own, options: c.options,
-        marked: c.on ? c.value : null, item: c.item, preview: c.preview, ids: c.ids, pick: c.pick, more: c.more, tail: c.tail });
+        marked: c.marked !== undefined ? c.marked : c.on ? c.value : null, item: c.item, preview: c.preview, ids: c.ids, pick: c.pick, more: c.more, tail: c.tail });
+      if (c.opened) c.opened();     // (what its menu's tail shows may hang on which menu holds it)
     };
     btn.addEventListener("click", function () {
       if (kitFlyNow && kitFlyNow.opener === tri) kitFlyClose(false);
@@ -5831,7 +5866,7 @@ body.has-pages #stripGrip { display: block; }
           s.points.push(P(x, clamp(y, m - 2, h - m + 2)));
         }
       }
-      if (!FORMS[f].closed) { if (look.end) s.end = look.end; if (look.start) s.start = look.start; if (look.endSize) s.endSize = look.endSize; }
+      if (!FORMS[f].closed) { if (look.end) s.end = look.end; if (look.start) s.start = look.start; if (look.endSize) s.endSize = look.endSize; if (look.start && inkStartSize(look) !== (look.endSize || "")) s.startSize = inkStartSize(look) || "medium"; }
       else if (look.fill) { s.fill = look.fill; if (look.fillc) s.fillc = look.fillc; }
       return { s: s, k: k };
     };
@@ -5921,7 +5956,7 @@ body.has-pages #stripGrip { display: block; }
   // An ink's settings made to fit its rows: its colour is one of the two fixed or a slot, its form one of its row's (or
   // what a slot holds). The Pen and the Highlighter draw freehand, polylines and curves; Shapes has a shape, and a fill.
   function fitInk(ink, kind) {
-    if (INKS[kind].fixed.indexOf(ink.color) < 0 && ink.slots.indexOf(ink.color) < 0) ink.slots[0] = ink.color;
+    if (ink.slots.indexOf(ink.color) < 0) ink.slots[ink.slots.length - 1] = ink.color;
     if (kind === "shape") {
       // (a Line, a polyline or a curve, which Shapes no longer has, becomes a Rectangle; a slot that holds none of its
       // shapes, its first)
@@ -5942,10 +5977,19 @@ body.has-pages #stripGrip { display: block; }
     if (ink.end) ink.endLook = ink.end; if (ink.start) ink.startLook = ink.start;
     return ink;
   }
-  function widthSvg(kind, k, tip) {
-    // a stroke 24 px long in the brush in use: the pen's 2, 4, 7 and 11 px thick, the highlighter's 4, 8, 13 and 19
-    // see-through
-    var t = (kind === "hi" ? [4, 8, 13, 19] : [2, 4, 7, 11])[k], hi = kind === "hi", op = hi ? ' fill-opacity=".4"' : "", y = 10 - t / 2, out;
+  // a width's name: the four first ones their own (Thin, Medium...), with what it is on the drawing; any other just that
+  // a width by its name alone, never a number (Thin, Heavy...; one set by Ctrl+drag or kept from before, Own width)
+  function widthName(kind, v) {
+    var w = INKS[kind].widths.filter(function (a) { return a[0] === v; })[0];
+    return w ? w[1] : "Own width";
+  }
+  function widthSvg(kind, v, tip) {
+    // a stroke 24 px long in the brush in use, as thick as the width it shows: the pen's widths to 4 (2, 4, 7 and 11 px
+    // thick for 0.5, 1, 2 and 4) and the highlighter's to 12 to scale; the wider ones closer together (to 16 for the pen, to 24 the
+    // highlighter), so that every width in a menu still shows thicker than the one before, up to 19 px
+    var hi = kind === "hi", top = hi ? 12 : 4, base = hi ? 4 * Math.pow(v / 3, 0.86) : 4 * Math.pow(v, 0.72),
+        edge = hi ? 4 * Math.pow(4, 0.86) : 4 * Math.pow(4, 0.72), wide = v > top ? edge + (19 - edge) * Math.log(v / top) / Math.log(hi ? 2 : 4) : base,
+        t = Math.round(clamp(wide, 1.5, 19) * 2) / 2, op = hi ? ' fill-opacity=".4"' : "", y = 10 - t / 2, out;
     if (tip === "square") out = '<rect x="3" y="' + y + '" width="24" height="' + t + '"' + op + "/>";
     else if (tip === "pen" || tip === "brushpen") {
       var top = [], bot = [];
@@ -5981,14 +6025,18 @@ body.has-pages #stripGrip { display: block; }
   }
   function penRows() {
     var p = state.pen, kind = inkKind(), ink = INKS[kind];
-    kitRow($("penColors"), { sig: kind + "|" + p.slots.join(), kind: "colour", fixed: ink.fixed, slots: p.slots, options: Object.keys(COLORS), value: p.color,
-      other: "Other colour", flyLabel: "Colour for this slot", own: true,
+    // the colours and the widths: four keys each, every one with its corner menu to choose what it holds (a click on
+    // the key lit opens it too)
+    kitRow($("penColors"), { sig: kind + "|" + p.slots.join(), kind: "colour", fixed: [], slots: p.slots, options: Object.keys(COLORS), value: p.color,
+      other: "Choose this key's colour", flyLabel: "Colour for this key", own: true,
       pick: function (c) { state.pen.color = c; sync(); },
       fill: function (k, c) { state.pen.slots[k] = c; },
       preview: function (c) { penPreview(c ? { color: c } : null); } });
-    kitRow($("penWidth"), { sig: kind + "|" + p.tip, kind: "key", fixed: ink.widths.map(function (a) { return a[0]; }), value: p.width,
-      item: function (v) { var k = ink.widths.map(function (a) { return a[0]; }).indexOf(v); return { name: ink.widths[k][1], svg: widthSvg(kind, k, state.pen.tip) }; },
+    kitRow($("penWidth"), { sig: kind + "|" + p.tip + "|" + p.wslots.join(), kind: "key", fixed: [], slots: p.wslots, options: ink.widths.map(function (a) { return a[0]; }), value: p.width,
+      other: "Choose this key's width", flyLabel: "Width for this key",
+      item: function (v) { return { name: widthName(kind, v), title: "Width · " + widthName(kind, v), svg: widthSvg(kind, v, state.pen.tip) }; },
       pick: function (v) { state.pen.width = v; sync(); render(); },
+      fill: function (k, v) { state.pen.wslots[k] = v; },
       preview: function (v) { penPreview(v != null ? { width: +v } : null); } });
     var formItem = function (f) { return { name: FORMS[f].name, title: COARSE && FORMS[f].touch || FORMS[f].title, svg: kitSvg(FORMS[f].svg, true) }; };
     // the Pen and the Highlighter: freehand, a polyline and a curve, the line beside them; Shapes: its row of shapes,
@@ -6028,33 +6076,41 @@ body.has-pages #stripGrip { display: block; }
       pick: function (d) { state.pen.dash = d; sync(); },
       preview: function (d) { penPreview(d != null ? { dash: d } : null); } });
     // the arrowheads (the Pen's and the Highlighter's): a switch at each end (off: none; on: the look picked last, or
-    // the one picked in its menu), then their size and the brush. (Shapes' are all closed, and take none: the row is
-    // hidden, its switches and the size off.)
+    // the one picked in its menu), each with its own size, then the brush. A switch and its menu's looks show the
+    // look at that end's size. (Shapes' are all closed, and take none: the row is hidden, its switches and the size off.)
     var noEnd = !!FORMS[p.form].closed;
-    [["arrowStart", "start", "startLook", "start", "Start"], ["arrowEnd", "end", "endLook", "end", "End"]].forEach(function (a) {
-      var on = noEnd ? "" : headOk(p[a[1]]), face = on || headOk(p[a[2]]) || "arrow", ids = {};
+    [["arrowStart", "start", "startLook", "start", "Start", inkStartSize(p)], ["arrowEnd", "end", "endLook", "end", "End", endSize(p)]].forEach(function (a) {
+      var on = noEnd ? "" : headOk(p[a[1]]), face = on || headOk(p[a[2]]) || "arrow", ids = {}, k = END_SIZES[a[5]].k;
       HEAD_KEYS.forEach(function (v) { ids[v] = a[0] + "_" + v; });
       kitSwitch($(a[0]), { on: !!on, value: face, options: HEAD_KEYS, flyLabel: a[4] + " arrowhead", ids: ids, tail: $("arrowSizeBox"),
-        title: "Arrowhead at the " + a[3] + " · " + (on ? HEAD_LOOKS[on].name + (endSize(p) ? " · " + END_SIZES[endSize(p)].name.toLowerCase() : "") : "off: a click puts on " + HEAD_LOOKS[face].name.toLowerCase()),
-        item: function (v) { var h = HEAD_LOOKS[v]; return { name: h.name, title: h.title || h.name, svg: headSvg(v, a[1] === "start") }; },
+        title: "Arrowhead at the " + a[3] + " · " + (on ? HEAD_LOOKS[on].name + (a[5] ? " · " + END_SIZES[a[5]].name.toLowerCase() : "") : "off: a click puts on " + HEAD_LOOKS[face].name.toLowerCase()),
+        item: function (v) { var h = HEAD_LOOKS[v]; return { name: h.name, title: h.title || h.name, svg: k === 1 ? headSvg(v, a[1] === "start") : headSizeSvg(v, a[1] === "start", k) }; },
         toggle: function () { state.pen[a[1]] = headOk(state.pen[a[1]]) ? "" : headOk(state.pen[a[2]]) || "arrow"; sync(); },
         pick: function (v) { state.pen[a[1]] = state.pen[a[2]] = v; sync(); },
-        flip: on ? "" : face,
+        flip: on ? "" : face, opened: sync,
         preview: function (v) { var o = null; if (v != null) { o = {}; o[a[1]] = v; } penPreview(o); } });
       $(a[0]).disabled = $(a[0] + "Menu").disabled = noEnd;
       if (noEnd) $(a[0]).title = "Arrowhead at the " + a[3] + " · for lines, and curves and polylines left open";
     });
-    // the size of both: the slider under the looks in either end's menu, eight sizes
-    var szv = endSize(p), sz = $("arrowSize");
+    // the size of an end: the slider under the looks in that end's menu (the start's in the start's), eight sizes
+    var atStart = arrowSizeSide() === "start", szv = atStart ? inkStartSize(p) : endSize(p), sz = $("arrowSize");
     if (document.activeElement !== sz) sz.value = String(ARROW_SIZES.indexOf(szv));
     sz.setAttribute("aria-valuetext", END_SIZES[szv].name);
+    sz.setAttribute("aria-label", "Arrowhead size at the " + (atStart ? "start" : "end"));
+    $("arrowSizeWrap").title = "Arrowhead size · the " + (atStart ? "start" : "end") + "'s alone";
     $("arrowSizeSay").textContent = END_SIZES[szv].name;
     // Sketching: a freehand line let go is drawn again as an even curve through the points that shape it (sketchLine)
-    var skb = $("penSketch"), free = p.form === "free";
-    if (!skb._made) { skb._made = true; skb.innerHTML = kitSvg('<path d="M4 19C8 8 12 7 16 12.5S24 18 28 7"/><path d="M7.5 3.5v4M5.5 5.5h4" stroke-width="1.5"/>', true); }
-    skb.setAttribute("aria-pressed", String(!!p.sketch && free));
-    skb.disabled = !free;
-    skb.title = !free ? "Sketching · for freehand lines" : "Sketching · " + (p.sketch ? "on: a line you draw is evened out into a smooth curve as you let go" : "off: lines stay as drawn");
+    var skb = $("penSketch"), free = p.form === "free", skk = typeof p.sketchK === "number" ? p.sketchK : 0.5, skr = $("sketchK");
+    kitSwitch(skb, { on: !!p.sketch && free, value: "face", marked: skk, options: SKETCH_KS, flyLabel: "How much it evens out", tail: $("sketchKBox"),
+      ids: { 0.25: "sketchLight", 0.5: "sketchMedium", 0.75: "sketchStrong", 1: "sketchMost" },
+      item: function (v) { return v === "face" ? { name: "Sketching", svg: kitSvg('<path d="M4 19C8 8 12 7 16 12.5S24 18 28 7"/><path d="M7.5 3.5v4M5.5 5.5h4" stroke-width="1.5"/>', true) } : sketchItem(v); },
+      title: !free ? "Sketching · for freehand lines" : "Sketching · " + (p.sketch ? "on, " + sketchWord(skk) + ": a line you draw is evened out into a smooth curve as you let go" : "off: lines stay as drawn"),
+      toggle: function () { state.pen.sketch = !state.pen.sketch; sync(); status(state.pen.sketch ? "Sketching on: a line you draw is evened out into a smooth curve as you let go." : "Sketching off: lines stay as drawn."); },
+      pick: function (v) { state.pen.sketchK = v; state.pen.sketch = true; sync(); } });
+    skb.disabled = $("penSketchMenu").disabled = !free;
+    if (document.activeElement !== skr) skr.value = String(Math.round(skk * 100));
+    $("sketchKSay").textContent = Math.round(skk * 100) + " %";
+    skr.setAttribute("aria-valuetext", Math.round(skk * 100) + " % · " + sketchWord(skk));
     var brushItem = function (b) { return { name: BRUSHES[b].name, svg: kitSvg(BRUSHES[b].svg, true) }; };
     kitMenuKey($("penBrush"), { value: p.tip, title: "Brush · " + BRUSHES[p.tip].name, options: BRUSH_KEYS, item: brushItem, flyLabel: "Brush",
       ids: { round: "tipRound", square: "tipSquare" },
@@ -6064,13 +6120,13 @@ body.has-pages #stripGrip { display: block; }
   function paintPen() {
     kitScreen($("penScreen"), function (c, w, h) {
       var p = state.pen, o = penLook || {}, look = {};
-      ["color", "width", "tip", "dash", "end", "start", "endSize", "form", "fill", "fillc"].forEach(function (k) { look[k] = o[k] != null ? o[k] : p[k]; });
+      ["color", "width", "tip", "dash", "end", "start", "endSize", "startSize", "form", "fill", "fillc"].forEach(function (k) { look[k] = o[k] != null ? o[k] : p[k]; });
       look.hi = o.see != null ? !!o.see : inkHi(); look.ortho = !!state.ortho;
       kitMark(c, w, h, look);
     });
   }
   function syncPen() {
-    var p = state.pen, kind = inkKind(), presets = INKS[kind].widths.map(function (a) { return a[0]; });
+    var p = state.pen, kind = inkKind(), presets = p.wslots;
     $("penTitle").textContent = INKS[kind].name;
     // Shapes: its fill row, with the line and the brush, and See-through in the title bar; the Pen and the
     // Highlighter: the line beside their forms, the brush beside the arrowheads. (Moved only when they are elsewhere,
@@ -6093,8 +6149,8 @@ body.has-pages #stripGrip { display: block; }
     // the screen: what the next line will look like; for a screen reader, the same in words
     var between = presets.indexOf(p.width) < 0;
     $("penScreen").title = between ? "A width between the presets · Ctrl+drag on the drawing sets any" : "Any width · Ctrl+drag on the drawing";
-    var heads = noEnd ? [] : [].concat(st ? [HEAD_LOOKS[st].name.toLowerCase() + " at the start"] : [], en ? [HEAD_LOOKS[en].name.toLowerCase() + " at the end"] : [],
-                                       (st || en) && endSize(p) ? [END_SIZES[endSize(p)].name.toLowerCase() + " arrowheads"] : []);
+    var sizeWord = function (v) { return v ? END_SIZES[v].name.toLowerCase() + " " : ""; };
+    var heads = noEnd ? [] : [].concat(st ? [sizeWord(inkStartSize(p)) + HEAD_LOOKS[st].name.toLowerCase() + " at the start"] : [], en ? [sizeWord(endSize(p)) + HEAD_LOOKS[en].name.toLowerCase() + " at the end"] : []);
     $("penScreen").setAttribute("aria-label", "Preview · " + [kitColourName(p.color), penLabel(p.width), FORMS[p.form].name].concat(kind === "shape" && fillOk(p.fill) ? [fillWords(p.fill, p.fillc)] : [],
       kind === "shape" && p.see ? ["see-through"] : [], [LINES[p.dash || ""].name, BRUSHES[p.tip].name + " brush"], heads).join(" · ")
       + (state.ortho && p.form === "free" ? " · ortho" : ""));
@@ -6501,6 +6557,12 @@ body.has-pages #stripGrip { display: block; }
   var ARROW_SIZES = ["tiny", "xsmall", "small", "", "large", "xlarge", "huge", "giant"];
   function leadWeight(n) { return n && n.leadW && own(LEAD_WEIGHTS, n.leadW) ? n.leadW : ""; }
   function endSize(n) { return n && n.endSize && own(END_SIZES, n.endSize) ? n.endSize : ""; }
+  // a line's start: its own size ("medium" for the medium, which the end's has no field for), else the end's
+  function startSize(s) { return s && s.startSize === "medium" ? "" : s && s.startSize && own(END_SIZES, s.startSize) ? s.startSize : endSize(s); }
+  // an ink's start: its own size, "" the medium (the next line's start is given it, startSize, when it differs from its end)
+  function inkStartSize(p) { return p && p.startSize && own(END_SIZES, p.startSize) ? p.startSize : ""; }
+  // the end whose menu the arrowhead size slider is in (the end's when neither is open)
+  function arrowSizeSide() { return kitFlyNow && kitFlyNow.opener && kitFlyNow.opener.id === "arrowStartMenu" ? "start" : "end"; }
   // a text's spacing, three presets each: leading (a multiple of the size), tracking (thousandths of an em), the gutter
   // between columns (ems). Each key draws what it sets: three lines 3, 5 and 7 apart; AV closer or wider; two
   // bars 8, 12 and 18 apart. The gutter is a menu key beside the columns, off with one column.
@@ -7744,11 +7806,11 @@ body.has-pages #stripGrip { display: block; }
     status(n ? g.name + " deleted, with its " + n + (n === 1 ? " take-off" : " take-offs") + ". Undo, on each page, brings them back." : g.name + " deleted.");
   });
   // the arrowheads' size, as the slider in an end's menu goes (a setting of the ink, as the rest)
-  $("arrowSize").addEventListener("input", function (e) { state.pen.endSize = ARROW_SIZES[+e.target.value] || ""; sync(); render(); });
-  $("penSketch").addEventListener("click", function () {
-    state.pen.sketch = !state.pen.sketch; sync();
-    status(state.pen.sketch ? "Sketching on: a line you draw is evened out into a smooth curve as you let go." : "Sketching off: lines stay as drawn.");
-  });
+  // (the pen's size is for the next line: nothing drawn changes, so the drawing is not painted again)
+  $("arrowSize").addEventListener("input", function (e) { state.pen[arrowSizeSide() === "start" ? "startSize" : "endSize"] = ARROW_SIZES[+e.target.value] || ""; sync(); });
+  // the slider in Sketching's menu: any amount, Sketching on with it (a setting, as a width is: nothing to undo)
+  $("sketchK").addEventListener("input", function (e) { state.pen.sketchK = clamp(+e.target.value / 100, 0, 1); state.pen.sketch = true; sync(); });
+  $("sketchK").addEventListener("change", function () { saveSettings(); });
   $("clearDraw").addEventListener("click", function () {
     if (!state.strokes.length) return;
     var nt = state.strokes.filter(function (s) { return s.take; }).length;
@@ -9508,8 +9570,7 @@ body.has-pages #stripGrip { display: block; }
     var px = [d[0], d[1], d[2]];
     if (hi) px = px.map(function (v) { return clamp(Math.round(255 - (255 - v) / HI_ALPHA), 0, 255); });
     var c = best || "#" + px.map(function (v) { return ("0" + v.toString(16)).slice(-2); }).join("");
-    var fixed = INKS[inkKind()].fixed;
-    if (fixed.indexOf(c) < 0 && pen.slots.indexOf(c) < 0) pen.slots[pen.slots.length - 1] = c;
+    if (pen.slots.indexOf(c) < 0) pen.slots[pen.slots.length - 1] = c;
     if (isHex(c)) state.ownColor = c;
     pen.color = c;
     sync(); render(); saveSettings();
@@ -9696,7 +9757,7 @@ body.has-pages #stripGrip { display: block; }
         if (cancelled !== true) status("Drag to draw " + (own(FORMS, ks.shape) ? "the " + FORMS[ks.shape].name.toLowerCase() : "the shape") + ": a click alone draws nothing.");
       }
       // with Sketching on, a freehand line (not one held straight) is evened out into a curve as it is let go
-      else if (cancelled !== true && !ks.shape && !ks.straight && state.pen.sketch && state.pen.form === "free" && ks.points.length > 2) sketchLine(ks);
+      else if (cancelled !== true && !ks.shape && !ks.straight && state.pen.sketch && state.pen.form === "free" && ks.points.length > 2) sketchLine(ks, state.pen.sketchK);
       sync(); render(); return;                              // render: a length shown while drawing goes
     }
     if (d.part === "takePress") {
@@ -14253,6 +14314,7 @@ body.has-pages #stripGrip { display: block; }
       if (has(s, "end")) o.end = oneOf(s.end, HEADS);
       if (has(s, "start")) o.start = oneOf(s.start, HEADS);
       if (has(s, "endSize")) o.endSize = oneOf(s.endSize, ARROW_SIZES.filter(Boolean));
+      if (has(s, "startSize")) o.startSize = oneOf(s.startSize, ARROW_SIZES.filter(Boolean).concat(["medium"]));
       if (has(s, "shape")) o.shape = oneOf(s.shape, SHAPE_KINDS);
       if (has(s, "fill")) { if (s.fill === "white") { o.fill = "solid"; o.fillc = "white"; } else o.fill = oneOf(s.fill, FILL_KEYS.slice(1)); }
       if (has(s, "fillc")) o.fillc = color(s.fillc);
@@ -14931,7 +14993,9 @@ body.has-pages #stripGrip { display: block; }
     var num = function (v, lo, hi, dflt) { return typeof v === "number" && isFinite(v) ? clamp(v, lo, hi) : dflt; };
     var ink = function (o, kind) {
       o = o && typeof o === "object" ? o : {};
-      var dflt = INKS[kind].def, sl = Array.isArray(o.slots) ? o.slots : [];
+      var dflt = INKS[kind].def, sl = Array.isArray(o.slots) ? o.slots : [], ws = Array.isArray(o.wslots) ? o.wslots : [];
+      // (two colour slots, kept before every key could be chosen: the third and fourth keys, after the two that were fixed)
+      if (sl.length <= 2) sl = INKS[kind].was.concat(sl.length ? sl : dflt.slots.slice(2));
       // The Arrow and Straight line forms, offered before: freehand now (with Ortho, or Shift, a line is straight), an
       // arrow with its arrow end on. A slot that held one holds a curve.
       // (a Line kept for Shapes, which no longer has one, becomes a Rectangle: see fitInk)
@@ -14939,10 +15003,12 @@ body.has-pages #stripGrip { display: block; }
       return fitInk({ color: validColor(o.color, dflt.color), width: num(o.width, PEN_MIN, PEN_MAX, dflt.width),
                tip: tipOk(o.tip), dash: dashOk(o.dash), end: headOk(o.end) || (arrow ? "arrow" : ""), start: headOk(o.start),
                endLook: headOk(o.endLook) || headOk(o.end) || "arrow", startLook: headOk(o.startLook) || headOk(o.start) || "arrow", endSize: endSize(o),
+               startSize: o.startSize != null ? inkStartSize(o) : endSize(o),
                fillLook: o.fillLook === "solid" || o.fill === "solid" || o.fill === "white" ? "solid" : "tint", see: o.see === true,
                form: gone ? "free" : own(FORMS, o.form) ? o.form : dflt.form, forms: kind === "shape" ? (Array.isArray(o.forms) ? o.forms.slice(0, SHAPE_GROUPS.length) : dflt.forms.slice()) : inkForms(o, dflt),
                lineSlot: LINE_SLOT.indexOf(o.lineSlot) >= 0 ? o.lineSlot : dflt.lineSlot,
-               slots: [validColor(sl[0], dflt.slots[0]), validColor(sl[1], dflt.slots[1])], fold: o.fold === true, fill: o.fill === "white" ? "solid" : fillOk(o.fill), fillc: o.fill === "white" ? "white" : validColor(o.fillc, ""), sketch: o.sketch === true }, kind);
+               slots: dflt.slots.map(function (c, k) { return validColor(sl[k], c); }), wslots: dflt.wslots.map(function (w, k) { return num(ws[k], PEN_MIN, PEN_MAX, w); }),
+               sketchK: num(o.sketchK, 0, 1, 0.5), fold: o.fold === true, fill: o.fill === "white" ? "solid" : fillOk(o.fill), fillc: o.fill === "white" ? "white" : validColor(o.fillc, ""), sketch: o.sketch === true }, kind);
     };
     // what an ink's three form slots hold: as kept, or from the one form slot kept before (whatever it held goes into
     // its own slot now)
