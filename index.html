@@ -170,7 +170,7 @@ aside h2 {
    .keys                  a row of at most four keys (role=group, aria-label the row's name)
    .key                   a 36 × 36 key: a choice (aria-pressed, lemon when on), a preset, or an on/off switch
    .key.opens             a key whose whole key opens a flyout (Brush): aria-haspopup, aria-expanded, a corner triangle
-   .pal  .pc  .chip       a colour row; a colour key (.pc) is a square key with a round chip; the chosen one has the ink ring, never lemon
+   .pal  .pc  .chip       a colour row; a colour key (.pc) is a square key all its colour; the chosen one ringed inside in ink, never lemon
    .chip.own              the own-colour chip: a ring of colours, the own colour inside (--own)
    .slot  .tri            a slot (the last cell of a row): its key or chip, and its corner triangle, a button of its own
                           (aria-haspopup, aria-expanded, aria-label "Other colour" / "Other form" / "Other line"); and
@@ -226,19 +226,24 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel :is(.key, .cmd, .wcmd):disabled { opacity: 0.4; cursor: default; background: var(--fill); }
 .panel .key.opens::after, .panel .tri::after { content: ""; position: absolute; right: 3px; bottom: 4px; border-bottom: 5px solid var(--ink); border-left: 5px solid transparent; pointer-events: none; }
 .panel .key.opens[aria-expanded="true"] { background: var(--press); }
-/* colour keys: a square key like the others, its colour a round chip inside; the chosen one ringed in ink, never lemon */
-.panel .pc { position: relative; display: flex; flex: none; align-items: center; justify-content: center; width: var(--key); height: var(--key); border-radius: 6px; background: var(--fill); }
-@media (hover: hover) { .panel .pc:hover { background: var(--hover); } }
-.panel .pc:active { background: var(--press); }
+/* colour keys: a square key like the others, the whole of it its colour (the chip filling it); the chosen one ringed
+   inside in ink with a line of the card between, so it shows on black and white alike; never lemon */
+.panel .pc { position: relative; display: block; flex: none; width: var(--key); height: var(--key); padding: 0; border-radius: 6px; background: transparent; }
+.panel .pc .chip { position: absolute; inset: 0; width: auto; height: auto; border-radius: 6px; }
+@media (hover: hover) { .panel .pc:hover .chip { filter: brightness(0.92); } }
+.panel .pc:active .chip, .panel .slot.open .pc .chip { filter: brightness(0.82); }
 .panel .chip { position: relative; display: block; flex: none; width: 20px; height: 20px; border: 1px solid var(--chip-edge); border-radius: 50%; background: var(--k, #ffffff); }
-.panel .pc[aria-pressed="true"] .chip { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink); }
+.panel .pc[aria-pressed="true"] .chip { box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 4px var(--card); }
 .panel .chip.own { background: conic-gradient(#e53935, #fdd835, #43a047, #00acc1, #1e63c8, #8e24aa, #e53935); }
 .panel .chip.own::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--own, transparent); }
+.panel .pc .chip.own::after { inset: 8px; border-radius: 3px; }
+/* a colour key's corner triangle: white with a dark edge, to be seen on any colour */
+.panel .pc ~ .tri::after { border-bottom-color: #ffffff; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)); }
 /* a slot and its corner triangle; the flyout under the row */
 .panel .slot { position: relative; display: block; flex: none; width: var(--key); height: var(--key); }
 .panel .tri { position: absolute; right: 0; bottom: 0; z-index: 1; width: 14px; height: 14px; border-radius: 3px; background: transparent; }
 @media (hover: hover) { .panel .tri:hover { background: rgba(0, 0, 0, 0.1); } }
-.panel .slot.open .key, .panel .slot.open .pc { background: var(--press); }
+.panel .slot.open .key { background: var(--press); }
 .panel .slot.open .key[aria-pressed="true"] { background: var(--chosen-down); }
 .panel .fly { position: absolute; top: calc(var(--key) + 4px); left: -8px; z-index: 5; display: flex; flex-wrap: wrap; gap: var(--gap);
   width: calc(var(--grid) + 16px); padding: 8px; border-radius: 8px; background: var(--card); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.2); }
@@ -1351,9 +1356,9 @@ body.has-pages #stripGrip { display: block; }
 </div>
 <div class="modal" id="folderModal" role="dialog" aria-modal="true" aria-labelledby="folderTitle">
   <div class="box savebox">
-    <h3 id="folderTitle">The pictures in this folder</h3>
+    <h3 id="folderTitle">The files in this folder</h3>
     <p class="note" id="folderNote"></p>
-    <div class="actions"><button id="folderCancel">Not now</button><button id="folderGo" class="primary">Choose the folder…</button></div>
+    <div class="actions"><button id="folderCancel">Not now</button><button id="folderFiles">Choose the files…</button><button id="folderGo" class="primary">Choose the folder…</button></div>
   </div>
 </div>
 <div class="modal" id="saveModal" role="dialog" aria-modal="true" aria-labelledby="saveTitle">
@@ -2665,51 +2670,92 @@ body.has-pages #stripGrip { display: block; }
     }
     return out;
   }
-  // Sketching: a freehand line let go, drawn again as an even curve. Its points are first smoothed (three passes of a
-  // 1-2-1 average, its ends staying put), then thinned to those that shape it, the rest within a share of its size (a
-  // fortieth, between 2.5 and 10 screen pixels) of the line through them (Ramer-Douglas-Peucker); the curve goes through
-  // what is left. One that ends where it began closes, a smooth loop with no arrowheads.
-  // how much Sketching evens out: four amounts in its menu (and a slider for any between), Medium as it always was
+  // Sketching: a freehand line let go, drawn again as an even curve. It is first spaced out evenly along its length,
+  // then evened out (each point the weighted mean of those either side of it, a bell curve reaching a share of the
+  // line's length set by the amount, the ends staying put; a loop all the way round, then set back to the size it was
+  // drawn), then thinned to the points that shape it, the rest within a share of its size of the line through them
+  // (Ramer-Douglas-Peucker); the curve goes through what is left. One that ends where it began closes, a smooth loop
+  // with no arrowheads.
+  // how much Sketching evens out: four amounts in its menu (and a slider for any between), each about twice the last
   var SKETCH_KS = [0.25, 0.5, 0.75, 1];
   function sketchWord(k) { return k <= 0.3 ? "a touch" : k <= 0.6 ? "medium" : k <= 0.85 ? "strong" : "the most"; }
   function sketchItem(k) {
     // a line drawn with a shaky hand, evened out the more the more it is set to
     var d = "", wob = (1 - k) * 2.6;
-    for (var i = 0; i <= 12; i++) { var x = 4 + i * 2, y = 12 + 5 * Math.sin((x - 4) / 24 * Math.PI * 1.6) * (i % 2 ? 1 : 1) + (i % 2 ? wob : -wob) * (i > 0 && i < 12 ? 1 : 0); d += (i ? "L" : "M") + x + " " + y.toFixed(1); }
+    for (var i = 0; i <= 12; i++) { var x = 4 + i * 2, y = 12 + 5 * Math.sin((x - 4) / 24 * Math.PI * 1.6) + (i % 2 ? wob : -wob) * (i > 0 && i < 12 ? 1 : 0); d += (i ? "L" : "M") + x + " " + y.toFixed(1); }
     var nm = { 0.25: "A touch", 0.5: "Medium", 0.75: "Strong", 1: "The most" }[k] || Math.round(k * 100) + " %";
-    return { name: nm, title: "Sketching · " + nm.toLowerCase() + (k === 0.5 ? " (as it began)" : ""), svg: kitSvg('<path d="' + d + '"/>', true) };
+    return { name: nm, title: "Sketching · " + nm.toLowerCase(), svg: kitSvg('<path d="' + d + '"/>', true) };
   }
   function sketchLine(s, amount) {
-    var P = s.points.map(function (p) { return [p[0], p[1]]; }), n = P.length, i, k;
+    var R = s.points, n = R.length, i, j;
     if (n < 3) return;
-    // the amount (0 to 1, a half as it always was): how many times the points are averaged, and how far a point may
-    // stray from the curve kept before it is let go
-    var am = typeof amount === "number" ? clamp(amount, 0, 1) : 0.5, passes = Math.round(1 + 4 * am), f = Math.pow(2, (am - 0.5) * 2);
-    for (k = 0; k < passes; k++) {
-      var Q = [P[0]];
-      for (i = 1; i < n - 1; i++) Q.push([(P[i - 1][0] + 2 * P[i][0] + P[i + 1][0]) / 4, (P[i - 1][1] + 2 * P[i][1] + P[i + 1][1]) / 4]);
-      Q.push(P[n - 1]); P = Q;
+    var am = typeof amount === "number" ? clamp(amount, 0, 1) : 0.5, px = 1 / view.s;
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, L = 0;
+    R.forEach(function (p, k) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); if (k) L += Math.hypot(p[0] - R[k - 1][0], p[1] - R[k - 1][1]); });
+    var size = Math.hypot(x1 - x0, y1 - y0);
+    if (L < 1e-6) return;
+    // a loop: it ends near where it began, and went well round to get there
+    var gap = Math.hypot(R[n - 1][0] - R[0][0], R[n - 1][1] - R[0][1]);
+    var closed = n >= 6 && gap < Math.max(3 * clamp(size / 40, 2.5 * px, 10 * px), 12 * px) && L > 3 * gap && L > 1.5 * size;
+    // spaced out evenly along it, about every two screen pixels (back to the first point too, for a loop)
+    var Q = closed ? R.concat([R[0]]) : R, cum = [0];
+    for (i = 1; i < Q.length; i++) cum.push(cum[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]));
+    var T = cum[cum.length - 1], N = clamp(Math.round(T / (2 * px)), 24, 1000), h = T / N, P = [], seg = 1;
+    for (i = 0; i < (closed ? N : N + 1); i++) {
+      var at = T * i / N;
+      while (seg < Q.length - 1 && cum[seg] < at) seg++;
+      var l = cum[seg] - cum[seg - 1], t = l > 1e-9 ? clamp((at - cum[seg - 1]) / l, 0, 1) : 0;
+      P.push([Q[seg - 1][0] + (Q[seg][0] - Q[seg - 1][0]) * t, Q[seg - 1][1] + (Q[seg][1] - Q[seg - 1][1]) * t]);
     }
-    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    P.forEach(function (p) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); });
-    var tol = clamp(Math.hypot(x1 - x0, y1 - y0) / 40 * f, 2.5 * f / view.s, 10 * f / view.s);
+    if (!closed) P[N] = [R[n - 1][0], R[n - 1][1]];
+    // evened out: the bell curve's spread a share of the length, from 0.3 % with none to 9 % with the most (and
+    // never less than a screen pixel or two, the hand's own tremble), at most an eighth of it
+    var sg = Math.min(Math.max(T * 0.003 * Math.pow(30, am), (1 + 3 * am) * px), T / 8) / h;
+    var rk = Math.min(Math.ceil(3 * sg), closed ? Math.floor((N - 1) / 2) : N), w = [], ws = 0;
+    for (j = -rk; j <= rk; j++) { w.push(Math.exp(-j * j / (2 * sg * sg))); ws += w[w.length - 1]; }
+    // past an end, the line goes on as its mirror through that end, so the end stays where it is
+    var get = function (k) {
+      if (closed) return P[((k % N) + N) % N];
+      if (k < 0) return [2 * P[0][0] - P[-k][0], 2 * P[0][1] - P[-k][1]];
+      if (k > N) return [2 * P[N][0] - P[2 * N - k][0], 2 * P[N][1] - P[2 * N - k][1]];
+      return P[k];
+    };
+    var S = P.map(function (p, k) {
+      var sx = 0, sy = 0;
+      for (j = -rk; j <= rk; j++) { var q = get(k + j), wj = w[j + rk]; sx += q[0] * wj; sy += q[1] * wj; }
+      return [sx / ws, sy / ws];
+    });
+    if (closed) {
+      // a loop evened out shrinks a little: set back to the size it was drawn, about its middle
+      var cx = 0, cy = 0, r0 = 0, r1 = 0;
+      P.forEach(function (p) { cx += p[0] / N; cy += p[1] / N; });
+      P.forEach(function (p, k) { r0 += Math.hypot(p[0] - cx, p[1] - cy); r1 += Math.hypot(S[k][0] - cx, S[k][1] - cy); });
+      var g = r1 > 1e-9 ? r0 / r1 : 1;
+      S = S.map(function (p) { return [cx + (p[0] - cx) * g, cy + (p[1] - cy) * g]; });
+    } else { S[0] = P[0]; S[N] = P[N]; }
+    // thinned to the points that shape it: the fewer the more it is evened out (from a 250th of its size with none to
+    // a 30th with the most; at least a screen pixel, and at most 2 with none, 6 with medium, 14 with the most)
+    var tol = clamp(size * 0.004 * Math.pow(8, am), 1 * px, (2 + 12 * Math.pow(am, 1.5)) * px);
     // (from a point to the line through a and b)
     var off = function (p, a, b) {
-      var dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
-      return L < 1e-9 ? Math.hypot(p[0] - a[0], p[1] - a[1]) : Math.abs(dy * (p[0] - a[0]) - dx * (p[1] - a[1])) / L;
+      var dx = b[0] - a[0], dy = b[1] - a[1], D = Math.hypot(dx, dy);
+      return D < 1e-9 ? Math.hypot(p[0] - a[0], p[1] - a[1]) : Math.abs(dy * (p[0] - a[0]) - dx * (p[1] - a[1])) / D;
     };
-    var keep = [], stack = [[0, n - 1]];
-    keep[0] = keep[n - 1] = true;
+    var V = S, m = S.length, keep = [], stack;
+    if (closed) {
+      // a loop: from its first point to the one farthest from it, and on back to the first
+      var far0 = 0, fd = -1;
+      S.forEach(function (p, k) { var dd = Math.hypot(p[0] - S[0][0], p[1] - S[0][1]); if (dd > fd) { fd = dd; far0 = k; } });
+      V = S.concat([S[0]]); m = V.length; keep[far0] = true; stack = [[0, far0], [far0, m - 1]];
+    } else stack = [[0, m - 1]];
+    keep[0] = keep[m - 1] = true;
     while (stack.length) {
-      var span = stack.pop(), far = -1, at = -1;
-      for (i = span[0] + 1; i < span[1]; i++) { var o = off(P[i], P[span[0]], P[span[1]]); if (o > far) { far = o; at = i; } }
-      if (far > tol) { keep[at] = true; stack.push([span[0], at], [at, span[1]]); }
+      var span = stack.pop(), far = -1, fi = -1;
+      for (i = span[0] + 1; i < span[1]; i++) { var o = off(V[i], V[span[0]], V[span[1]]); if (o > far) { far = o; fi = i; } }
+      if (far > tol) { keep[fi] = true; stack.push([span[0], fi], [fi, span[1]]); }
     }
-    var pts = P.filter(function (p, j) { return keep[j]; });
-    var a = pts[0], b = pts[pts.length - 1];
-    if (pts.length >= 4 && Math.hypot(b[0] - a[0], b[1] - a[1]) < Math.max(tol * 3, 12 / view.s)) {
-      pts.pop(); s.closed = true; delete s.end; delete s.start; delete s.endSize; delete s.startSize;
-    }
+    var pts = V.filter(function (p, k) { return keep[k]; });
+    if (closed) { pts.pop(); if (pts.length >= 3) { s.closed = true; delete s.end; delete s.start; delete s.endSize; delete s.startSize; } else { closed = false; pts.push([pts[0][0], pts[0][1]]); } }
     s.shape = "curve"; s.points = pts;
   }
   // a point along one of those spans, t from 0 at its start to 1 at its end (which it reaches exactly)
@@ -10178,7 +10224,7 @@ body.has-pages #stripGrip { display: block; }
       return;
     }
     if (typing || mod || e.altKey) return;
-    // ← and →: the picture before and after this one in its folder (a picture opened from a file, open on its own)
+    // ← and →: the file before and after this one in its folder (a picture or a PDF opened from a file, open on its own)
     if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !e.shiftKey && !e.defaultPrevented && !drag && !picCropping && !taking &&
         (el === canvas || el === document.body || (el && el.tagName === "BUTTON")) && stepPicture(e.key === "ArrowRight" ? 1 : -1)) { e.preventDefault(); return; }
     // cropping a picture: Enter keeps the crop, Esc puts the picture back as it was
@@ -10402,15 +10448,17 @@ body.has-pages #stripGrip { display: block; }
   function readPart(file) { return isPdf(file) ? readPdf(file) : readImage(file); }
   function isPageFile(file) { return isPdf(file) || (!!file && /^image\//.test(file.type)); }
 
-  function loadPdf(file, handle) { openFiles([file], handle ? [handle] : null); }
+  function loadPdf(file, handle, how) { openFiles([file], handle ? [handle] : null, how); }
   // Open one or more files as a new document: a PDF's pages, an image a page, in the order given. handles, where the
   // browser gave them (Chrome and Edge on a computer), go with the files: the first PDF's is where Save writes. A PDF
-  // saved here before comes back with its markup to edit (readOpen).
-  function openFiles(files, handles) {
+  // saved here before comes back with its markup to edit (readOpen). how: as loadFile's (going through a folder: one
+  // PDF opened from a file, with its handle, can go on to the files before and after it there, see stepPicture)
+  function openFiles(files, handles, how) {
     var label = files.length === 1 ? (files[0].name || "document.pdf") : (files[0].name || "document") + " + " + (files.length - 1) + " more", token = ++loadToken;
+    var fin = function (ok) { if (how && how.loaded) how.loaded(ok); };
     status("Opening " + label + "…");
     Promise.all(files.map(readOpen)).then(function (parts) {
-      if (token !== loadToken) { parts.forEach(function (p) { if (p.source.pdf) p.source.pdf.destroy(); }); return; }
+      if (token !== loadToken) { parts.forEach(function (p) { if (p.source.pdf) p.source.pdf.destroy(); }); return fin(false); }
       closeDoc();
       picStore = {}; picThumb = {}; picSel = null;   // pictures added to what was open before go with it
       var said = adoptMarkup(parts, true);
@@ -10419,10 +10467,14 @@ body.has-pages #stripGrip { display: block; }
       doc = { name: (files[0].name || "document").replace(/\.[^.]+$/, ""), label: label, sources: parts.map(function (p) { return p.source; }), cur: 0, pages: pages };
       state.name = doc.name; state.blank = false; stage.classList.add("has-image");
       aimSave(files, handles, parts);
+      here = files.length === 1 && handles && handles[0] && handles[0].kind === "file" ? { file: files[0], handle: handles[0], dir: (how && how.dir) || null, list: (how && how.list) || null, doc: doc } : null;
       buildPageList();
-      showPage(0, true, said || (doc.sources.some(function (src) { return src.fields; }) ? "This PDF has a form: right-click and choose Fill in form… to fill it in." : null));
+      var say = said || (doc.sources.some(function (src) { return src.fields; }) ? "This PDF has a form: right-click and choose Fill in form… to fill it in." : null);
+      showPage(0, true, how && how.note ? how.note + (say ? " " + say : "") : say);
       markSaved();
+      fin(true);
     }).catch(function (err) {
+      fin(false);
       if (token !== loadToken) return;
       status(err && err.name === "PasswordException" ? "That PDF is password-protected, so it cannot be opened here."
            : err && err.name === "NotLoaded" ? "Opening a PDF needs a connection the first time. Connect, then open it again."
@@ -12446,8 +12498,9 @@ body.has-pages #stripGrip { display: block; }
   }
 
   // ---------- loading images ----------
-  // how (going through a folder, see stepPicture): { dir: the folder the file is in, asked: leaving the markup was
-  // asked about already, note: what the status says once it is open, loaded(ok): told when it is open, or is not }
+  // how (going through a folder, see stepPicture): { dir: the folder the file is in, list: or the files chosen with
+  // it, asked: leaving the markup was asked about already, note: what the status says once it is open, loaded(ok):
+  // told when it is open, or is not }
   function loadFile(file, handle, how) {
     var fin = function (ok) { if (how && how.loaded) how.loaded(ok); };
     // opening starts a new markup: if there is any now, ask before it is cleared
@@ -12455,7 +12508,7 @@ body.has-pages #stripGrip { display: block; }
       status("Nothing opened; the markup is as it was.");
       return fin(false);
     }
-    if (isPdf(file)) { loadPdf(file, handle); return fin(false); }
+    if (isPdf(file)) { loadPdf(file, handle, how); return; }
     if (!file || !/^image\//.test(file.type)) { status("That file is not an image or a PDF. Open a PNG, JPG, WebP or PDF."); return fin(false); }
     var url = URL.createObjectURL(file), token = ++loadToken;
     var im = new Image();
@@ -12472,7 +12525,7 @@ body.has-pages #stripGrip { display: block; }
       state.blank = false; stage.classList.add("has-image");
       $("docname").textContent = (file.name || "Pasted image") + " · " + state.w + " × " + state.h + " px";
       saveTo = null;               // a picture has no PDF to write into: its first Save is Save as
-      here = handle && handle.kind === "file" ? { file: file, handle: handle, dir: (how && how.dir) || null } : null;
+      here = handle && handle.kind === "file" ? { file: file, handle: handle, dir: (how && how.dir) || null, list: (how && how.list) || null } : null;
       sync(); render();
       markSaved();
       status(how && how.note ? how.note : state.wheelErase ? "Image loaded. Left-drag draws, the wheel button erases, right-drag adds a note."
@@ -12502,20 +12555,31 @@ body.has-pages #stripGrip { display: block; }
     lab.addEventListener("click", function (e) { if (!CAN_SAVE) return; e.preventDefault(); pickFiles(); });
   });
 
-  // ---------- the other pictures in its folder ----------
-  // A picture opened from a file (with Open, a drop, or Open with in the installed app: each hands over a handle to the
-  // file, see openHandles) is mostly one of a folder of them, as renders are: ← and → open the picture before and after
-  // it there, in the order Explorer and Finder list them by name (b2 before b10), as a photo viewer does. The browser
+  // ---------- the other files in its folder ----------
+  // A picture or a PDF opened from a file (with Open, a drop, or Open with in the installed app on a Mac or Windows: each
+  // hands over a handle to the file, see openHandles) is mostly one of a folder of them, as renders and drawing sets
+  // are: ← and → open the file before and after it there, PDFs and pictures alike, in the order Explorer and Finder list
+  // them by name (b2 before b10), as a photo viewer does. The browser
   // hands over the file alone, never the folder it is in, so the first time the folder is chosen once: a small box says
   // why, and the browser's folder picker opens in that folder (Select Folder, then View files). A folder above it does
   // as well. The folders chosen are kept (in IndexedDB, the one place a browser keeps a handle; the ten chosen last),
-  // so a picture opened from one later goes straight through it, the browser asking again at most whether the folder
-  // may be read. Only pictures are gone through (PNG, JPG, WebP, GIF, BMP and AVIF, not PDFs), and only while the
-  // picture is open on its own, not as a page of a document. Markup not saved is asked about first; the folder is read
-  // again at each step, so a render saved into it meanwhile is there.
-  var here = null;   // the picture on screen as opened from a file: { file, handle, dir: the folder it is in, once known }
-  var PIC_NAME = /\.(png|jpe?g|webp|gif|bmp|avif)$/i, FOLDERS_KEPT = 10, stepping = null, folderAsk = null;
-  function hereNow() { return here && !doc && !state.blank && state.file === here.file ? here : null; }
+  // so a file opened from one later goes straight through it, the browser asking again at most whether the folder
+  // may be read. PDFs and pictures (PNG, JPG, WebP, GIF, BMP and AVIF) are gone through, only while the file is open on
+  // its own: a picture alone, or one PDF with no pages from another file added. Pages stay on PageUp and PageDown.
+  // Markup not saved is asked about first; the folder is read again at each step, so a file saved into it meanwhile is
+  // there. Chrome will not hand over Downloads, the Desktop, Documents or the home folder themselves (it says they hold
+  // system files), and renders are mostly saved straight into one of them: so the box offers the files instead, Choose
+  // the files… opening the browser's file picker in the folder, where they are all selected (Ctrl+A, ⌘A on a Mac) and
+  // opened. Those are gone through, in name order, for as long as one of them is open in this window. One that will
+  // not open, or has gone, is passed over.
+  // the file on screen as opened from a file: { file, handle, dir: the folder it is in, once known, list: or the files
+  // chosen with it, doc: the document a PDF opened as }
+  var here = null;
+  var OPEN_NAME = /\.(pdf|png|jpe?g|webp|gif|bmp|avif)$/i, FOLDERS_KEPT = 10, stepping = null, folderAsk = null;
+  function hereNow() {
+    if (!here || state.blank) return null;
+    return here.doc ? (doc === here.doc && doc.sources.length === 1 ? here : null) : (!doc && state.file === here.file ? here : null);
+  }
   function byName(a, b) { return a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }) || (a < b ? -1 : a > b ? 1 : 0); }
   function notSavedNow() { return savedSig !== null && docSig() !== savedSig; }
   // the folders chosen, the one chosen (or used) last first
@@ -12563,40 +12627,40 @@ body.has-pages #stripGrip { display: block; }
       return next();
     });
   }
-  // the pictures in a folder (its own, not those in folders inside it), in name order
-  function picturesIn(dir) {
+  // the PDFs and pictures in a folder (its own, not those in folders inside it), in name order
+  function filesIn(dir) {
     var it = dir.values(), out = [];
     function next() {
       return it.next().then(function (r) {
         if (r.done) return out;
         var h = r.value;
-        if (h.kind === "file" && PIC_NAME.test(h.name) && h.name.charAt(0) !== ".") out.push(h);
+        if (h.kind === "file" && OPEN_NAME.test(h.name) && h.name.charAt(0) !== ".") out.push(h);
         return next();
       });
     }
     return next().then(function (l) { return l.sort(function (a, b) { return byName(a.name, b.name); }); });
   }
-  // d pictures on (1: the next, -1: the one before), from the picture open; false when there is no folder to go through
+  // d files on (1: the next, -1: the one before), from the file open; false when there is no folder to go through
   function stepPicture(d) {
     var h = hereNow();
     if (!h) return false;
     if (stepping) { stepping.more += d; return true; }    // pressed again while the last one opens: on from there
     stepping = { more: 0 };
-    (h.dir ? Promise.resolve({ dir: h.dir }) : findFolder(h.handle)).then(function (f) {
+    (h.dir || h.list ? Promise.resolve({ dir: h.dir }) : findFolder(h.handle)).then(function (f) {
       if (!f) { askFolder(h, d); return; }
       if (f.refused) { status("Drawing Editor may not look in " + f.refused.name + ": ← and → ask again."); return; }
-      h.dir = f.dir;
+      if (f.dir) h.dir = f.dir;
       return goStep(h, d);
     }).catch(function () { status("The folder " + h.file.name + " is in could not be read."); }).then(function () {
       var more = stepping ? stepping.more : 0;
       stepping = null;
-      if (more && hereNow() && hereNow().dir) stepPicture(more);
+      if (more && hereNow() && (hereNow().dir || hereNow().list)) stepPicture(more);
     });
     return true;
   }
   function goStep(h, d) {
-    return picturesIn(h.dir).then(function (list) {
-      var n = list.length, folder = h.dir.name, names = list.map(function (q) { return q.name; }), at = names.indexOf(h.file.name), to;
+    return (h.dir ? filesIn(h.dir) : Promise.resolve(h.list.slice())).then(function (list) {
+      var n = list.length, folder = h.dir ? h.dir.name : "", where = h.dir ? " in " + folder : " chosen", names = list.map(function (q) { return q.name; }), at = names.indexOf(h.file.name), to;
       if (at >= 0) to = at + d;
       else {   // no longer there (renamed, or deleted): from where its name would be
         var k = names.filter(function (nm) { return byName(nm, h.file.name) < 0; }).length;
@@ -12604,23 +12668,32 @@ body.has-pages #stripGrip { display: block; }
       }
       to = clamp(to, 0, n - 1);
       if (!n || to === at) {
-        status(n <= 1 ? "No other picture in " + folder + "." : d > 0 ? "This is the last picture in " + folder + " (" + n + " of " + n + ")." : "This is the first picture in " + folder + " (1 of " + n + ").");
+        status(n <= 1 ? "No other file in " + folder + "." : h.dir ? (d > 0 ? "This is the last file in " + folder + " (" + n + " of " + n + ")." : "This is the first file in " + folder + " (1 of " + n + ").")
+          : d > 0 ? "This is the last of the files chosen (" + n + " of " + n + ")." : "This is the first of the files chosen (1 of " + n + ").");
         return;
       }
-      var q = list[to];
-      if (notSavedNow() && !window.confirm("Open " + q.name + "? The markup on " + h.file.name + " is not saved: it goes.")) { status("Nothing opened; the markup is as it was."); return; }
-      return q.getFile().then(function (file) {
-        return new Promise(function (done) {
-          loadFile(file, q, { dir: h.dir, asked: true, loaded: done, note: (to + 1) + " of " + n + " in " + folder + ": " + file.name + ". ← and → open the others." });
+      if (notSavedNow() && !window.confirm("Open " + list[to].name + "? The markup on " + h.file.name + " is not saved: it goes.")) { status("Nothing opened; the markup is as it was."); return; }
+      // one that will not open (a damaged PDF, say) is passed over, and named once the next one is open
+      var open = function (to, passed) {
+        var q = list[to];
+        return q.getFile().then(function (file) {
+          return new Promise(function (done) {
+            loadFile(file, q, { dir: h.dir, list: h.list, asked: true, loaded: done, note: (to + 1) + " of " + n + where + ": " + file.name + ". " + (passed.length ? passed.join(", ") + (passed.length > 1 ? " were" : " was") + " passed over: " + (passed.length > 1 ? "they" : "it") + " could not be opened. " : "") + "← and → open the others." });
+          });
+        }, function () { return false; }).then(function (ok) {   // (gone meanwhile: passed over too)
+          var next = to + d;
+          if (!ok && hereNow() === h && next >= 0 && next < n && next !== at) return open(next, passed.concat([q.name]));
         });
-      });
+      };
+      return open(to, []);
     });
   }
   // the first time: what the folder is for, then the browser's folder picker, opened in it
   function askFolder(h, d) {
     if (typeof window.showDirectoryPicker !== "function") { status("This browser cannot look in the folder " + h.file.name + " is in."); return; }
     folderAsk = { h: h, d: d };
-    $("folderNote").textContent = "← and → open the pictures before and after " + h.file.name + " in its folder, in name order. The browser gave Drawing Editor this picture alone: to see the others, choose its folder once, in the window that opens in it (Select Folder, then View files). A folder above it does too. It is remembered for next time, with the folders inside it.";
+    $("folderNote").textContent = "← and → open the files before and after " + h.file.name + " in its folder (PDFs and pictures, in name order). The browser handed over this file alone, so choose its folder once, or a folder above it (Select Folder, then View files): it is remembered for next time. Chrome will not open Downloads, the Desktop or Documents themselves: for a file there, Choose the files… and select them all (Ctrl+A, or ⌘A on a Mac).";
+    $("folderFiles").hidden = typeof window.showOpenFilePicker !== "function";
     openModal("folderModal", "folderGo");
   }
   $("folderGo").addEventListener("click", function () {
@@ -12633,9 +12706,25 @@ body.has-pages #stripGrip { display: block; }
         keepFolder(root);
         return walkTo(root, path).then(function (dir) { a.h.dir = dir; if (hereNow() === a.h) stepPicture(a.d); });
       });
-    }).catch(function (err) { status(err && err.name === "AbortError" ? "No folder chosen: ← and → ask again." : "That folder could not be opened."); });
+    }).catch(function (err) { status(err && err.name === "AbortError" ? "No folder chosen: ← and → ask again. Chrome will not open Downloads, the Desktop or Documents themselves: for a file there, Choose the files… instead." : "That folder could not be opened."); });
   });
-  $("folderCancel").addEventListener("click", function () { folderAsk = null; closeModal("folderModal"); status("← and → go through the folder's pictures once it is chosen: they ask again."); });
+  // or the files themselves, all selected in the browser's file picker (opened in the folder): those are gone through
+  $("folderFiles").addEventListener("click", function () {
+    var a = folderAsk;
+    folderAsk = null; closeModal("folderModal");
+    if (!a || hereNow() !== a.h) return;
+    Promise.resolve().then(function () { return window.showOpenFilePicker({ multiple: true, startIn: a.h.handle, types: PICK_TYPES }); }).then(function (picked) {
+      var list = Array.prototype.filter.call(picked || [], function (q) { return q && q.kind === "file" && OPEN_NAME.test(q.name); });
+      return Promise.all(list.map(function (q) { return Promise.resolve().then(function () { return q.isSameEntry(a.h.handle); }).catch(function () { return false; }); })).then(function (same) {
+        // the one open is among them, chosen or not (as its own handle)
+        list = list.filter(function (q, i) { return !same[i]; }).concat([a.h.handle]).sort(function (x, y) { return byName(x.name, y.name); });
+        if (list.length < 2) { status("Only " + a.h.file.name + " chosen: ← and → ask again. Select them all (Ctrl+A, or ⌘A on a Mac), then Open."); return; }
+        a.h.list = list;
+        if (hereNow() === a.h) stepPicture(a.d);
+      });
+    }).catch(function (err) { status(err && err.name === "AbortError" ? "No files chosen: ← and → ask again." : "Those files could not be opened."); });
+  });
+  $("folderCancel").addEventListener("click", function () { folderAsk = null; closeModal("folderModal"); status("← and → go through the folder's files once it is chosen: they ask again."); });
   // Add image: a picture goes onto the page; a PDF's pages are added after this page
   $("addImg").addEventListener("click", function () { $("addFile").click(); });
   $("addFile").addEventListener("change", function (e) { var f = e.target.files[0]; e.target.value = ""; if (isPdf(f)) addPages([f]); else addPicture(f); });
@@ -13169,7 +13258,7 @@ body.has-pages #stripGrip { display: block; }
         [k("Ctrl/Cmd+]") + " / " + k("Ctrl/Cmd+["), "Bring the selected picture forward / send it backward"]
       ]);
       table("File", [[k("Ctrl/Cmd+V"), "Paste a picture onto the page"]].concat(CAN_SAVE ? [[k("Ctrl/Cmd+S"), "Save into the file"], [k("Ctrl/Cmd+Shift+S"), "Save as a new file"]] : [[k("Ctrl/Cmd+S"), "Export"]]).concat([[k("Ctrl/Cmd+C"), "Copy the image"]]));
-      table("View", [[k("0"), "Fit the image"], [k("+") + " / " + k("-"), "Zoom in / out"], [k("PageDown") + " / " + k("PageUp"), "Next / previous page of a PDF"], [k("←") + " / " + k("→"), "Previous / next picture in the folder of a picture opened"], [k("?"), "Options and these shortcuts"]]);
+      table("View", [[k("0"), "Fit the image"], [k("+") + " / " + k("-"), "Zoom in / out"], [k("PageDown") + " / " + k("PageUp"), "Next / previous page of a PDF"], [k("←") + " / " + k("→"), "Previous / next file in the folder of a PDF or picture opened"], [k("?"), "Options and these shortcuts"]]);
     });
     $("keysGrid").innerHTML = html.join("");
   }
