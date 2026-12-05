@@ -10467,7 +10467,7 @@ body.has-pages #stripGrip { display: block; }
       doc = { name: (files[0].name || "document").replace(/\.[^.]+$/, ""), label: label, sources: parts.map(function (p) { return p.source; }), cur: 0, pages: pages };
       state.name = doc.name; state.blank = false; stage.classList.add("has-image");
       aimSave(files, handles, parts);
-      here = files.length === 1 && handles && handles[0] && handles[0].kind === "file" ? { file: files[0], handle: handles[0], dir: (how && how.dir) || null, list: (how && how.list) || null, doc: doc } : null;
+      here = files.length === 1 && handles && handles[0] && handles[0].kind === "file" ? { file: files[0], handle: handles[0], dir: (how && how.dir) || null, list: (how && how.list) || null, listSay: (how && how.listSay) || null, doc: doc } : null;
       buildPageList();
       var say = said || (doc.sources.some(function (src) { return src.fields; }) ? "This PDF has a form: right-click and choose Fill in form… to fill it in." : null);
       showPage(0, true, how && how.note ? how.note + (say ? " " + say : "") : say);
@@ -12525,7 +12525,7 @@ body.has-pages #stripGrip { display: block; }
       state.blank = false; stage.classList.add("has-image");
       $("docname").textContent = (file.name || "Pasted image") + " · " + state.w + " × " + state.h + " px";
       saveTo = null;               // a picture has no PDF to write into: its first Save is Save as
-      here = handle && handle.kind === "file" ? { file: file, handle: handle, dir: (how && how.dir) || null, list: (how && how.list) || null } : null;
+      here = handle && handle.kind === "file" ? { file: file, handle: handle, dir: (how && how.dir) || null, list: (how && how.list) || null, listSay: (how && how.listSay) || null } : null;
       sync(); render();
       markSaved();
       status(how && how.note ? how.note : state.wheelErase ? "Image loaded. Left-drag draws, the wheel button erases, right-drag adds a note."
@@ -12573,7 +12573,8 @@ body.has-pages #stripGrip { display: block; }
   // opened. Those are gone through, in name order, for as long as one of them is open in this window. One that will
   // not open, or has gone, is passed over.
   // the file on screen as opened from a file: { file, handle, dir: the folder it is in, once known, list: or the files
-  // chosen with it, doc: the document a PDF opened as }
+  // chosen with it (or opened together with it from the system: openHandles), listSay: how they came, for the status,
+  // doc: the document a PDF opened as }
   var here = null;
   var OPEN_NAME = /\.(pdf|png|jpe?g|webp|gif|bmp|avif)$/i, FOLDERS_KEPT = 10, stepping = null, folderAsk = null;
   function hereNow() {
@@ -12660,7 +12661,7 @@ body.has-pages #stripGrip { display: block; }
   }
   function goStep(h, d) {
     return (h.dir ? filesIn(h.dir) : Promise.resolve(h.list.slice())).then(function (list) {
-      var n = list.length, folder = h.dir ? h.dir.name : "", where = h.dir ? " in " + folder : " chosen", names = list.map(function (q) { return q.name; }), at = names.indexOf(h.file.name), to;
+      var n = list.length, folder = h.dir ? h.dir.name : "", say = h.listSay || " chosen", where = h.dir ? " in " + folder : say, names = list.map(function (q) { return q.name; }), at = names.indexOf(h.file.name), to;
       if (at >= 0) to = at + d;
       else {   // no longer there (renamed, or deleted): from where its name would be
         var k = names.filter(function (nm) { return byName(nm, h.file.name) < 0; }).length;
@@ -12669,7 +12670,7 @@ body.has-pages #stripGrip { display: block; }
       to = clamp(to, 0, n - 1);
       if (!n || to === at) {
         status(n <= 1 ? "No other file in " + folder + "." : h.dir ? (d > 0 ? "This is the last file in " + folder + " (" + n + " of " + n + ")." : "This is the first file in " + folder + " (1 of " + n + ").")
-          : d > 0 ? "This is the last of the files chosen (" + n + " of " + n + ")." : "This is the first of the files chosen (1 of " + n + ").");
+          : d > 0 ? "This is the last of the files" + say + " (" + n + " of " + n + ")." : "This is the first of the files" + say + " (1 of " + n + ").");
         return;
       }
       if (notSavedNow() && !window.confirm("Open " + list[to].name + "? The markup on " + h.file.name + " is not saved: it goes.")) { status("Nothing opened; the markup is as it was."); return; }
@@ -12678,7 +12679,7 @@ body.has-pages #stripGrip { display: block; }
         var q = list[to];
         return q.getFile().then(function (file) {
           return new Promise(function (done) {
-            loadFile(file, q, { dir: h.dir, list: h.list, asked: true, loaded: done, note: (to + 1) + " of " + n + where + ": " + file.name + ". " + (passed.length ? passed.join(", ") + (passed.length > 1 ? " were" : " was") + " passed over: " + (passed.length > 1 ? "they" : "it") + " could not be opened. " : "") + "← and → open the others." });
+            loadFile(file, q, { dir: h.dir, list: h.list, listSay: h.listSay, asked: true, loaded: done, note: (to + 1) + " of " + n + where + ": " + file.name + ". " + (passed.length ? passed.join(", ") + (passed.length > 1 ? " were" : " was") + " passed over: " + (passed.length > 1 ? "they" : "it") + " could not be opened. " : "") + "← and → open the others." });
           });
         }, function () { return false; }).then(function (ok) {   // (gone meanwhile: passed over too)
           var next = to + d;
@@ -12692,7 +12693,7 @@ body.has-pages #stripGrip { display: block; }
   function askFolder(h, d) {
     if (typeof window.showDirectoryPicker !== "function") { status("This browser cannot look in the folder " + h.file.name + " is in."); return; }
     folderAsk = { h: h, d: d };
-    $("folderNote").textContent = "← and → open the files before and after " + h.file.name + " in its folder (PDFs and pictures, in name order). The browser handed over this file alone, so choose its folder once, or a folder above it (Select Folder, then View files): it is remembered for next time. Chrome will not open Downloads, the Desktop or Documents themselves: for a file there, Choose the files… and select them all (Ctrl+A, or ⌘A on a Mac).";
+    $("folderNote").textContent = "← and → open the files before and after " + h.file.name + " in its folder (PDFs and pictures, in name order). The browser handed over this file alone, so choose its folder once, or a folder above it (Select Folder, then View files): it is remembered for next time. Chrome will not open Downloads, the Desktop or Documents themselves: for a file there, Choose the files… and select them all (Ctrl+A, or ⌘A on a Mac), or keep the files in a folder of their own.";
     $("folderFiles").hidden = typeof window.showOpenFilePicker !== "function";
     openModal("folderModal", "folderGo");
   }
@@ -13723,12 +13724,21 @@ body.has-pages #stripGrip { display: block; }
     });
   }
   // Files given as handles (FileSystemFileHandle): from Open, a drop, or the system (an installed app's Open with, by
-  // its launch queue). Each is read and they open as Open opens files; the first PDF's handle is kept as where Save
-  // writes.
-  function openHandles(handles) {
+  // its launch queue: launched). Each is read and they open as Open opens files; the first PDF's handle is kept as where
+  // Save writes. But several pictures opened together from the system (selected in Explorer or Finder, then Open with)
+  // open one at a time, as a photo viewer does: the first in name order, and ← and → go through the rest (stepPicture),
+  // wherever they are: Downloads and the Desktop too, which the browser will not hand over as a folder.
+  function openHandles(handles, launched) {
     handles = Array.prototype.filter.call(handles || [], function (h) { return h && h.kind === "file" && typeof h.getFile === "function"; });
     if (!handles.length) return Promise.resolve();
-    return Promise.all(handles.map(function (h) { return h.getFile(); })).then(function (files) { openMany(files, handles); }, function () { status("That file could not be read."); });
+    return Promise.all(handles.map(function (h) { return h.getFile(); })).then(function (files) {
+      if (launched && files.length > 1 && files.every(function (f) { return !isPdf(f) && /^image\//.test(f.type); })) {
+        var set = handles.map(function (h, i) { return { h: h, f: files[i] }; }).sort(function (a, b) { return byName(a.h.name, b.h.name); });
+        loadFile(set[0].f, set[0].h, { list: set.map(function (x) { return x.h; }), listSay: " opened together", note: "1 of " + set.length + " opened together: " + set[0].f.name + ". ← and → open the others." });
+        return;
+      }
+      openMany(files, handles);
+    }, function () { status("That file could not be read."); });
   }
 
   // ----- the unsaved mark -----
@@ -15220,7 +15230,7 @@ body.has-pages #stripGrip { display: block; }
     window.launchQueue.setConsumer(function (params) {
       var handles = Array.prototype.slice.call((params && params.files) || []);
       if (!handles.length) return;   // the app was started on its own, with nothing to open
-      whenBooted(function () { openHandles(handles); });
+      whenBooted(function () { openHandles(handles, true); });
     });
   }
   // A share on Android: the service worker (sw.js) has put the files aside and opened the app at ./?shared=1.
