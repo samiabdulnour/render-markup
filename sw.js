@@ -6,10 +6,13 @@
 //    what is open there, so a window with markup on it is handed the files instead: it stays, and asks first, as
 //    Open does.
 // 2. Offline: every request for one of the app's own files goes to the network first, and the answer is kept, so a
-//    published update is seen as soon as there is a connection; only when there is none is the kept copy used. The
-//    network is asked past the browser's own cache (which GitHub Pages lets keep a file for ten minutes): the site
-//    answers "not changed" in a few bytes when the file is the same, and the new file when it is not, so an
-//    installed app starts on the newest version every time.
+//    published update is seen as soon as there is a connection; only when there is none (or the site cannot be
+//    reached from the network the computer is on) is the kept copy used, and the page then says so (Offline copy).
+//    The network is asked past the browser's own cache (which GitHub Pages lets keep a file for ten minutes): the
+//    site answers "not changed" in a few bytes when the file is the same, and the new file when it is not, so an
+//    installed app starts on the newest version every time. When the page the site sends is a new version, every
+//    other file kept is fetched anew too (the PDF libraries, the typefaces, the icons), and so is everything kept
+//    when this worker itself is updated: the copy used with no connection is all of the newest version.
 //
 // Requests to other sites (the Pro licence check with Polar, Check grammar with LanguageTool) and anything that is
 // not a plain GET, other than the share, are never answered here: the browser sends them exactly as it would with
@@ -17,7 +20,7 @@
 
 // A new version (raise it when this file changes) keeps its copies under a new name and drops the old ones, once
 // it has taken over what they kept that it has not.
-var VERSION = 2;
+var VERSION = 3;
 var PREFIX = "render-markup-app-";
 var CACHE = PREFIX + VERSION;
 var SHARED = "render-markup-shared";
@@ -49,17 +52,44 @@ function keep(cache, url) {
 
 self.addEventListener("install", function (event) {
   // Each file is fetched on its own, and one that fails is simply left for later: installing never fails for want
-  // of a connection, as the files are kept as they are used anyway.
+  // of a connection, as the files are kept as they are used anyway. What an older version kept as it was used is
+  // fetched anew here too, while the older version still runs the page, so the new one starts with every file new.
   event.waitUntil(caches.open(CACHE).then(function (cache) {
-    return Promise.all(START.map(function (path) { return keep(cache, new URL(path, SCOPE).href); }));
+    return olderKept().then(function (urls) {
+      var all = START.map(function (path) { return new URL(path, SCOPE).href; });
+      urls.forEach(function (url) { if (all.indexOf(url) < 0) all.push(url); });
+      return Promise.all(all.map(function (url) { return keep(cache, url); }));
+    });
   }).then(function () { return self.skipWaiting(); }));
 });
+
+// The addresses of every file this app's older versions kept (not a shared file, which is no file of the app's)
+function olderKept() {
+  return caches.keys().then(function (names) {
+    return Promise.all(names.filter(function (name) { return name.indexOf(PREFIX) === 0 && name !== CACHE; }).map(function (name) {
+      return caches.open(name).then(function (old) { return old.keys(); }).then(function (reqs) { return reqs.map(function (r) { return r.url; }); });
+    }));
+  }).then(function (lists) {
+    return lists.reduce(function (all, list) { return all.concat(list); }, []);
+  }).catch(function () { return []; });
+}
+
+// Every file kept, but the page just kept, fetched anew: a new version of the page has come
+function refreshKept(cache, except) {
+  return cache.keys().then(function (reqs) {
+    return Promise.all(reqs.filter(function (r) { return r.url !== except; }).map(function (r) { return keep(cache, r.url); }));
+  });
+}
+
+// What tells one version of a file from another: GitHub Pages gives every file of a publish its own tag and date
+function stamp(res) { return (res.headers.get("etag") || "") + "|" + (res.headers.get("last-modified") || ""); }
 
 self.addEventListener("activate", function (event) {
   // Only this app's own older copies go: other apps on the same site keep their caches, and a file shared a
   // moment ago stays for the page to take. Before one goes, what it kept as it was used (the PDF libraries, the
-  // typefaces) is moved into the new copies, where they have none of their own: an update would otherwise leave
-  // PDFs unopenable with no connection until one was opened online again. The newest older copy is taken first.
+  // typefaces) and the new copies still lack (it could not be fetched anew as this version was installed: no
+  // connection) is moved into the new copies: an update would otherwise leave PDFs unopenable with no connection
+  // until one was opened online again. The newest older copy is taken first.
   event.waitUntil(caches.open(CACHE).then(function (cache) {
     return caches.keys().then(function (names) {
       var older = names.filter(function (name) { return name.indexOf(PREFIX) === 0 && name !== CACHE; })
@@ -101,12 +131,16 @@ function networkFirst(event) {
   var key = nav ? req.url.split("?")[0].split("#")[0] : req;
   return fetch(req, { cache: "no-cache" }).then(function (res) {
     if (res.status === 200 && res.type === "basic") {
-      var copy = res.clone();
+      var copy = res.clone(), now = stamp(res);
       event.waitUntil(caches.open(CACHE).then(function (cache) {
-        return cache.put(key, copy).then(function () {
-          // PDF.js is fetched as a PDF opens (after a failed try, with a # after its name): pdf-lib is fetched and
-          // kept with it, once
-          if (req.url.split("#")[0] === READER) return cache.match(WRITER).then(function (hit) { if (!hit) return keep(cache, WRITER); });
+        return (nav ? cache.match(key, { ignoreVary: true }) : Promise.resolve(null)).then(function (was) {
+          return cache.put(key, copy).then(function () {
+            // a new version of the page: every other file kept is fetched anew, after the page is on its way
+            if (was && stamp(was) !== now) return refreshKept(cache, key);
+            // PDF.js is fetched as a PDF opens (after a failed try, with a # after its name): pdf-lib is fetched and
+            // kept with it, once
+            if (req.url.split("#")[0] === READER) return cache.match(WRITER).then(function (hit) { if (!hit) return keep(cache, WRITER); });
+          });
         });
       }).catch(function () {}));
     }
