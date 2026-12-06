@@ -529,6 +529,10 @@ input.entry, .scalebox input {
 /* Update, at the top once a newer version is out: a red dot before the word */
 #updateBtn[hidden] { display: none; }
 #updateBtn::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #d6301f; }
+/* Offline copy, in its place when the site cannot be reached: an amber dot, and the date of the copy open */
+#updateBtn.kept::before { background: #e0a000; }
+#updateBtn .when { color: var(--muted, #6b6b6b); }
+@media (max-width: 760px) { #updateBtn .when { display: none; } }
 .about .ver { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
 .optwrap { max-width: 520px; display: flex; flex-direction: column; gap: 6px; }
 details.optsub { border-top: 1px solid var(--divider); padding-top: 14px; margin-top: 10px; }
@@ -15764,10 +15768,14 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   var booted = false, onBoot = [];
   function whenBooted(fn) { if (booted) fn(); else onBoot.push(fn); }
   function bootDone() { if (booted) return; booted = true; onBoot.splice(0).forEach(function (fn) { fn(); }); }
+  // Started on its own, or with files to open (Open with, a share, a handoff): only an app started on its own loads a
+  // newer version by itself (see Updates), so nothing handed to it is lost.
+  var startedBare = !/[?&](shared|handoff)=1(&|$)/.test(location.search), launched = false;
   if (window.launchQueue && typeof window.launchQueue.setConsumer === "function") {
     window.launchQueue.setConsumer(function (params) {
       var handles = Array.prototype.slice.call((params && params.files) || []);
       if (!handles.length) return;   // the app was started on its own, with nothing to open
+      launched = true;
       whenBooted(function () { openHandles(handles, true); });
     });
   }
@@ -15874,38 +15882,96 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () { /* works without it */ });
     });
   }
-  // Updates. Every start of the app (installed or not) asks the site for the newest version (see sw.js). One
-  // published while the app is open, or one it opened without (with no connection, say), is found by asking the site
-  // when the page it serves was published and comparing that with the date of the page running: a few seconds after
-  // the start, whenever the app comes back into view (at most every five minutes), every half hour while it stays in
-  // view, and at once with Check for updates (Options › About). A later one puts Update at the top, which loads it,
-  // asking first when there is markup that would be lost.
-  var pageDate = Date.parse(document.lastModified), updAsked = 0, updNewer = false;
-  function verWords() {
-    if (updNewer) return "A newer version is out.";
-    if (!isFinite(pageDate)) return "This version";
-    var d = new Date(pageDate);
-    return "This version: " + d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) + ", " +
+  // Updates. Every start of the app (installed or not) asks the site for the newest version, and gets it whenever the
+  // site can be reached (see sw.js). A page can still be older than the site's: one the browser kept for a few
+  // minutes, a tab brought back from the browser's memory, a window left open while a version was published, or the
+  // copy kept on this computer for use with no connection, which opens when the site cannot be reached (from a network
+  // that blocks it, say). So the page asks the site when its page was published and compares that with the date of
+  // the page running: at once as it starts, whenever the app comes back into view (at most every five minutes), every
+  // half hour while it stays in view, and with Check for updates (Options › About). A later one is loaded at once when
+  // nothing would be lost: the blank canvas the app starts on, with nothing drawn and nothing opened, and nothing on
+  // its way (Open with, a share, a handoff). Otherwise Update at the top loads it, asking first when there is markup
+  // that would be lost. A load that still brings the older page (a copy the browser held on to) is not tried again for
+  // that version: Update stays at the top instead.
+  // When the site cannot be reached, Offline copy at the top says so, with the date of the copy open: it may be an
+  // old one. The site is asked again every two minutes while the app is in view, as soon as the connection is back,
+  // and when Offline copy is clicked.
+  var pageDate = Date.parse(document.lastModified), updAsked = 0, updNewer = false, updAt = 0, updKept = false, keptSaid = false;
+  var UPD_KEY = "drawing-editor-update-to";
+  function verDate(t, short) {
+    var d = new Date(t);
+    if (short) return d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+    return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) + ", " +
            d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
   }
+  function verWords() {
+    if (updNewer) return "A newer version is out.";
+    if (!isFinite(pageDate)) return updKept ? "The copy kept on this computer" : "This version";
+    return (updKept ? "The copy kept on this computer, from " : "This version: ") + verDate(pageDate);
+  }
   function syncUpd() {
-    $("updateBtn").hidden = !updNewer;
+    var b = $("updateBtn"), kept = updKept && !updNewer;
+    b.hidden = !updNewer && !updKept;
+    b.classList.toggle("kept", kept);
+    b.textContent = kept ? "Offline copy" : "Update";
+    if (kept && isFinite(pageDate)) { var w = document.createElement("span"); w.className = "when"; w.textContent = " · " + verDate(pageDate, true); b.appendChild(w); }
+    b.title = kept ? location.host + " could not be reached, so this is the copy of Drawing Editor kept on this computer" +
+                     (isFinite(pageDate) ? ", from " + verDate(pageDate) : "") + ". It may not be the newest. Click to try the site again."
+                   : "A newer version of Drawing Editor is out: load it (if there is markup not saved, it asks first)";
     $("verSay").textContent = verWords();
     $("updCheck").textContent = updNewer ? "Update now" : "Check for updates";
   }
-  function checkUpdate(asked) {
-    if (!window.fetch || !/^https?:$/.test(location.protocol) || (!asked && (document.hidden || updNewer || Date.now() - updAsked < 300000))) return Promise.resolve(null);
-    if (navigator.onLine === false) return Promise.resolve(false);   // no connection: nothing to ask, and no error to log
+  function setKept(k) {
+    if (updKept === k) return;
+    updKept = k; syncUpd();
+    if (k && !keptSaid) {
+      keptSaid = true;
+      whenBooted(function () {
+        status(location.host + " can't be reached, so the copy kept on this computer is open" + (isFinite(pageDate) ? " (from " + verDate(pageDate, true) + ")" : "") +
+               ". It may not be the newest: Offline copy, at the top, tries again.");
+      });
+    }
+  }
+  // again: asked by the app itself at a moment that does not wait five minutes (the start, a tab brought back, the
+  // connection back, Offline copy tried again). start: as the page starts, when a site that cannot be reached means
+  // the page open is the copy kept on this computer; later, a dropped connection says nothing of the page open.
+  function checkUpdate(asked, again, start) {
+    if (!window.fetch || !/^https?:$/.test(location.protocol)) return Promise.resolve(null);
+    if (!asked && !again && (document.hidden || updNewer || Date.now() - updAsked < 300000)) return Promise.resolve(null);
     updAsked = Date.now();
+    if (navigator.onLine === false) { if (start || updKept) setKept(true); return Promise.resolve(false); }   // no connection: nothing to ask, and no error to log
     return fetch(location.href.split("#")[0].split("?")[0], { method: "HEAD", cache: "no-cache" }).then(function (res) {
+      setKept(!res.ok && (start || updKept));
       var at = Date.parse(res.headers.get("last-modified") || "");
       if (res.ok && isFinite(pageDate) && at > pageDate + 1000 && !updNewer) {
-        updNewer = true; syncUpd();
-        status("A newer version of Drawing Editor is out: Update, at the top, loads it.");
+        updNewer = true; updAt = at; syncUpd();
+        whenBooted(newerOut);
       }
       return res.ok;
-    }).catch(function () { return false; });
+    }).catch(function () { if (start || updKept) setKept(true); return false; });
   }
+  // A newer version is out: loaded at once when nothing would be lost, else Update at the top
+  function newerOut() {
+    if (!loadNewer()) status("A newer version of Drawing Editor is out: Update, at the top, loads it.");
+  }
+  function loadNewer() {
+    if (!updNewer || updating || !startedBare || launched || doc || !state.blank || hasWork() || document.hidden || document.querySelector(".modal.open")) return false;
+    try {
+      if (sessionStorage.getItem(UPD_KEY) === String(updAt)) return false;   // tried for this version already
+      sessionStorage.setItem(UPD_KEY, String(updAt));
+    } catch (err) { return false; }
+    updating = true;
+    location.reload();
+    return true;
+  }
+  // loaded by itself a moment ago: said once the canvas is up (a load that brought the older page again says nothing)
+  try {
+    var updTo = +sessionStorage.getItem(UPD_KEY);
+    if (updTo && isFinite(pageDate) && pageDate + 1000 >= updTo) {
+      sessionStorage.removeItem(UPD_KEY);
+      whenBooted(function () { status("Drawing Editor has been updated to the newest version."); });
+    }
+  } catch (err) { /* no session storage: nothing was loaded by itself */ }
   // markup that a reload would lose: any, unless it is all saved into the file it came from
   function workAtStake() { return hasWork() && !(CAN_SAVE && saveTo && savedSig !== null && docSig() === savedSig); }
   function updateNow() {
@@ -15913,21 +15979,32 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     updating = true;
     location.reload();
   }
-  $("updateBtn").addEventListener("click", updateNow);
+  function tryAgain() {
+    return checkUpdate(true).then(function (ok) {
+      if (!updNewer) status(ok === false ? location.host + " can't be reached: no connection, or a network that blocks the site."
+                          : ok ? "This is the newest version." : "Updates are checked only when the app runs from its site.");
+      return ok;
+    });
+  }
+  $("updateBtn").addEventListener("click", function () {
+    if (updNewer) { updateNow(); return; }
+    tryAgain();
+  });
   $("updCheck").addEventListener("click", function () {
     if (updNewer) { updateNow(); return; }
     $("updCheck").disabled = true;
-    checkUpdate(true).then(function (ok) {
-      $("updCheck").disabled = false;
-      if (!updNewer) status(ok === false ? "The site could not be reached: no connection?" : ok ? "This is the newest version." : "Updates are checked only when the app runs from its site.");
-    });
+    tryAgain().then(function () { $("updCheck").disabled = false; });
   });
   syncUpd();
-  document.addEventListener("visibilitychange", function () { checkUpdate(false); });
-  window.addEventListener("focus", function () { checkUpdate(false); });
-  window.addEventListener("load", function () { setTimeout(function () { checkUpdate(false); }, 4000); });
-  window.addEventListener("online", function () { checkUpdate(false); });
+  function cameBack() { if (document.hidden) return; if (updNewer) loadNewer(); else checkUpdate(false); }
+  document.addEventListener("visibilitychange", cameBack);
+  window.addEventListener("focus", cameBack);
+  window.addEventListener("load", function () { checkUpdate(false, true, true); });
+  // a tab brought back as it was left (the browser's back and forward): asked at once
+  window.addEventListener("pageshow", function (e) { if (e.persisted) { if (updNewer) loadNewer(); else checkUpdate(false, true, true); } });
+  window.addEventListener("online", function () { checkUpdate(false, true); });
   setInterval(function () { checkUpdate(false); }, 1800000);
+  setInterval(function () { if (updKept && !document.hidden) checkUpdate(false, true); }, 120000);
   // Install app, in Options, shows only once the browser says the page can be installed, and goes when it is, or
   // when the app is already running installed. The browser's own install bar on a phone is held back: the page
   // never asks of its own accord (Chrome and Edge still show their install icon in the address bar).
