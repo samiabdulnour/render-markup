@@ -789,6 +789,54 @@ body.has-pages #stripGrip { display: block; }
 /* the choice in Options: a name, and the choice at the far end of the row */
 .optrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .optrow .seg { flex: none; min-width: 168px; }
+.optrow input.entry { flex: none; width: 168px; }
+/* Comments: its key under the zoom, on the side away from the tools (at the top when there is no zoom), with how many */
+#cmtBtn { position: absolute; z-index: 4; top: 52px; right: 12px; padding: 4px 9px; background: var(--card); border-color: var(--divider); }
+#zoom[hidden] ~ #cmtBtn { top: 12px; }
+body.rulers #cmtBtn { top: 72px; }
+body.rulers #zoom[hidden] ~ #cmtBtn { top: 32px; }
+body.side-right #cmtBtn { right: auto; left: 12px; }
+body.side-right.rulers #cmtBtn { left: 32px; }
+#cmtBtn .cnt { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--accent); color: #ffffff;
+  font-size: 10px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
+#cmtBtn .cnt:empty { display: none; }
+#cmtBtn[hidden] { display: none; }
+/* Comments: a card under the zoom, on the side away from the tools, in place of its key */
+#cmtPanel { position: absolute; z-index: 4; top: 52px; right: 12px; width: 300px; max-height: calc(100% - 64px); box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 10px; padding: 11px; background: var(--card); color: var(--ink);
+  border: 1px solid var(--divider); border-radius: 12px; }
+#cmtPanel[hidden] { display: none; }
+body.rulers #cmtPanel { top: 72px; max-height: calc(100% - 84px); }
+body.side-right #cmtPanel { right: auto; left: 12px; }
+body.side-right.rulers #cmtPanel { left: 32px; }
+#cmtPanel .cbar { display: flex; align-items: center; gap: 8px; }
+#cmtPanel h2 { flex: 1; margin: 0; font: inherit; font-weight: 600; }
+#cmtClose { padding: 0; width: 32px; height: 32px; justify-content: center; border-color: transparent; }
+#cmtPanel .cmtme { gap: 4px; color: var(--ink); }
+#cmtList { list-style: none; margin: 0; padding: 0; overflow: auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+#cmtList .cpage { font-weight: 600; padding: 6px 2px 0; }
+#cmtList .cmt { display: flex; flex-direction: column; gap: 4px; }
+#cmtList .cgo { display: flex; flex-direction: column; align-items: stretch; gap: 3px; width: 100%; text-align: left; padding: 7px 9px; }
+#cmtList .cgo[aria-current="true"] { background: var(--chosen); color: var(--on-chosen); border-color: var(--chosen); }
+/* who wrote it, then what it is and when: on one line where they fit, the second at the far end; else under it */
+.chead { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 1px; min-width: 0; }
+.cwho { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.cwho.anon { font-weight: 400; font-style: italic; }
+.cwhen { margin-left: auto; font-size: 12px; white-space: nowrap; }
+.cwords { white-space: pre-wrap; overflow-wrap: anywhere; }
+#cmtList .cgo .cwords { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+#cmtList .creplies { list-style: none; margin: 0 0 0 14px; padding: 0 0 0 9px; border-left: 2px solid var(--divider); display: flex; flex-direction: column; gap: 6px; }
+#cmtList .creplies li { display: flex; flex-direction: column; gap: 2px; }
+#cmtNone { margin: 0; }
+#cmtNone[hidden] { display: none; }
+/* a PDF comment's words, beside it, as the pointer rests on it */
+#cmtTip { position: absolute; z-index: 5; max-width: 280px; box-sizing: border-box; padding: 9px 11px; display: flex; flex-direction: column; gap: 4px;
+  background: var(--card); color: var(--ink); border: 1px solid var(--divider); border-radius: 12px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12); pointer-events: none; }
+#cmtTip[hidden] { display: none; }
+#cmtTip .creply { margin-top: 4px; padding-left: 9px; border-left: 2px solid var(--divider); display: flex; flex-direction: column; gap: 2px; }
+@media (max-width: 760px) {
+  #cmtPanel, body.side-right #cmtPanel, body.rulers #cmtPanel { left: 8px; right: 8px; width: auto; top: 48px; max-height: calc(100% - 56px); }
+}
 </style>
 </head>
 <body>
@@ -843,6 +891,16 @@ body.has-pages #stripGrip { display: block; }
     <canvas id="rulerY" class="ruler" aria-hidden="true" hidden></canvas>
     <div id="rulerCorner" class="ruler" aria-hidden="true" hidden></div>
     <button id="zoom" type="button" hidden title="Zoom: hold Ctrl (Cmd on a Mac) and turn the mouse wheel, or pinch on a trackpad, or press + and -. It goes in to 800% and out to a tenth of the fitted size. When zoomed in, the wheel scrolls up and down, Shift + wheel scrolls sideways, and holding Space lets you drag the image. Click here, or press 0, to fit the image again.">100%</button>
+    <!-- Comments: the key under the zoom (there once there is anything to list, with how many), and the list it opens in
+         its place: the PDF's own comments and the notes, page by page, with who wrote each and when; a click goes to it -->
+    <button id="cmtBtn" type="button" hidden aria-expanded="false" aria-controls="cmtPanel" title="Comments">Comments<span class="cnt" id="cmtCnt"></span></button>
+    <section id="cmtPanel" aria-labelledby="cmtTitle" hidden>
+      <div class="cbar"><h2 id="cmtTitle">Comments</h2><button type="button" id="cmtClose" aria-label="Close" title="Close Comments"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <label class="cmtme" for="cmtMe"><span>Your name</span><input id="cmtMe" class="entry" type="text" maxlength="80" autocomplete="name" spellcheck="false" placeholder="On the notes you make"></label>
+      <ol id="cmtList"></ol>
+      <p id="cmtNone">Nothing yet. A note you make is listed here, and goes into the PDF as a comment with your name.</p>
+    </section>
+    <div id="cmtTip" role="tooltip" hidden></div>
     <div id="drop">Drop the file to open it</div>
     <div id="empty" hidden>
       <svg class="ico" viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 6v22"/><path d="M15 19l9 9 9-9"/><path d="M8 32v6a3 3 0 0 0 3 3h26a3 3 0 0 0 3-3v-6"/></svg>
@@ -1269,6 +1327,8 @@ body.has-pages #stripGrip { display: block; }
       <p class="note">Along the top and left of the drawing: in its units once it has a scale, in pixels before.</p>
       <label class="check" for="wheelErase">Legacy controls<input type="checkbox" role="switch" id="wheelErase"></label>
       <p class="note">On: wheel erases, right-drag adds a note. Off: wheel opens the tool wheel, the left button uses the tool.</p>
+      <div class="optrow"><label for="myName">Your name</label><input id="myName" class="entry" type="text" maxlength="80" autocomplete="name" spellcheck="false" placeholder="Name"></div>
+      <p class="note">On each note you make, with the date: in Comments, the markup report, and the PDF's own comments. Kept in this browser.</p>
     </div>
     <details class="optsub" id="keysBox"><summary id="keysTitle">Shortcuts</summary>
     <div class="keysgrid" id="keysGrid"></div>
@@ -1639,7 +1699,7 @@ body.has-pages #stripGrip { display: block; }
                 ratio: null, pageRatio: null, dpi: 96, dpiRead: false, unit: "mm", dim: { color: "red", size: 1, slots: ["blue", "green"] }, showLen: true, ortho: false, snap: true, rulers: false, side: "left", wheelErase: false,
                 // what every title block says (settings, kept for next time), the initials on a stamp and the office's
                 // name, and the office's own stamps
-                title: { project: "", client: "", status: "", date: "", drawn: "", checked: "" }, office: { initials: "", name: "" }, ownStamps: [],
+                title: { project: "", client: "", status: "", date: "", drawn: "", checked: "" }, office: { initials: "", name: "", me: "" }, ownStamps: [],
                 // Measure's mode, and the take-off groups (settings, kept for next time): the group each kind adds to,
                 // and what the labels say
                 measMode: "dim", groups: [], groupSeq: 0, tcols: null, tcolSeq: 0, takeSel: { area: null, len: null, count: null }, takeLab: "value",
@@ -4863,7 +4923,8 @@ body.has-pages #stripGrip { display: block; }
     var nums = takeNumbers(m.takes);
     m.takes.forEach(function (s, i) { drawTake(c, s, "line", nums[i]); });
     m.takes.forEach(function (s) { drawTake(c, s, "label"); });
-    state.notes.forEach(function (n) { drawNote(c, n, layout(n, c)); });
+    // (a note goes into a PDF as a comment of its own, not in the overlay: putComments)
+    state.notes.forEach(function (n) { if (notesApart && shapeOf(n) !== "text") return; drawNote(c, n, layout(n, c)); });
   }
   function paint(c) {
     c.drawImage(state.img, 0, 0, state.w, state.h);
@@ -5181,6 +5242,7 @@ body.has-pages #stripGrip { display: block; }
     if (editing && doc && editing.pg === doc.pages[doc.cur]) { drawEditing(ctx); placeTxtEdit(); }
     if (taking || (takeIdle && state.tool === "measure" && !drag)) drawTaking(ctx);
     drawGuides(ctx);
+    drawCommentMarks(ctx);
     if (drag && drag.snapAt) drawSnapMark(ctx, drag.snapAt);
     if (cellEd) { if (state.pics.indexOf(cellEd.q) < 0 || (state.tool !== "move" && state.tool !== "text" && state.tool !== "measure")) closeCell(true); else placeCell(); }
     // Previews while a size is being changed by Ctrl + drag. Text and eraser sizes get a label with the number; the
@@ -5447,8 +5509,14 @@ body.has-pages #stripGrip { display: block; }
   // A new note, a text and a dimension each carry when they were made (at), as a take-off does, for the report's Date.
   // Each carries who made it too (by), for the report's By: the initials as they are when it is made, kept on it, so
   // initials typed later never put another name on what is already on the page, as they never do on a stamp. With
-  // no initials set there is no by, and By is blank.
-  function madeBy(o) { var b = String(state.office.initials || "").trim(); if (b) o.by = b; return o; }
+  // no initials set there is no by. With a name set (Options › Your name, state.office.me) it carries that too (who):
+  // the author a note shows in Comments and in Acrobat or Bluebeam once saved as a PDF comment, and the report's By.
+  function madeBy(o) {
+    var b = String(state.office.initials || "").trim(), w = myName();
+    if (b) o.by = b; if (w) o.who = w;
+    return o;
+  }
+  function myName() { return String(state.office.me || "").replace(/\s+/g, " ").trim().slice(0, 80); }
   function newNote(x, y) {
     var dx = state.w * 0.11 * (x > state.w / 2 ? -1 : 1);
     var dy = -state.h * 0.1;
@@ -7007,7 +7075,8 @@ body.has-pages #stripGrip { display: block; }
   }
 
   function sync() {
-    touchDoc();     // whatever changed is looked at again for the unsaved mark, a moment later
+    touchDoc();
+    cmtSoon();      // and Comments, with the notes as they are now     // whatever changed is looked at again for the unsaved mark, a moment later
     var list = $("list"), tlist = $("textList"), counts = { note: 0, text: 0 };
     list.innerHTML = ""; tlist.innerHTML = "";
     // notes in the Note list, texts in the Text list, each in the order drawn: lower down is in front
@@ -10415,6 +10484,7 @@ body.has-pages #stripGrip { display: block; }
           var proxies = r.proxies, fobj = r.annots;
           var source = { kind: "pdf", bytes: bytes, pdf: pdf, label: file.name || "document.pdf", count: proxies.length, fields: null, values: {} };
           source.fields = formFields(fobj);
+          source.comments = pdfComments(fobj);
           return { source: source, pages: proxies.map(function (proxy, i) {
             var vp = proxy.getViewport({ scale: 1 });
             // bitmap size: about 4000 px on the long side, never more than 3x the page's own size or 16 megapixels
@@ -10573,6 +10643,7 @@ body.has-pages #stripGrip { display: block; }
     $("noteText").blur();
     if (drag) endDrag(true);
     closeMenu();
+    cmtTipHide();
     if (!first) stashPage();
     doc.cur = i;
     var pg = doc.pages[i], total = doc.pages.length;
@@ -11888,6 +11959,461 @@ body.has-pages #stripGrip { display: block; }
     pg.el.title = "Page " + (i + 1) + (notes ? " · " + notes + (notes === 1 ? " note" : " notes") : "") + (ink ? " · drawing" : "");
   }
 
+  // ---------- comments ----------
+  // Comments lists the PDF's own comments (a sticky note, a text box, a highlight, a cloud, made in Acrobat, Bluebeam,
+  // Preview or the like), each with who wrote it, when and what it says, with the replies made to it, together with
+  // the notes made here (who made each and when: madeBy). A click on one goes to it. The words of a PDF's comment
+  // show when the pointer rests on it on the page, as its own popup would. The PDF's comments are only read: they go
+  // out again with the file as they came in. The notes go out as comments of the PDF too (putComments).
+  var CMT_KINDS = { Text: "Sticky note", FreeText: "Text box", Line: "Line", Square: "Rectangle", Circle: "Ellipse", Polygon: "Polygon",
+                    PolyLine: "Polyline", Highlight: "Highlight", Underline: "Underline", Squiggly: "Squiggly underline", StrikeOut: "Strikethrough",
+                    Stamp: "Stamp", Caret: "Insert mark", Ink: "Pen", FileAttachment: "Attached file", Sound: "Sound", Redact: "Redaction mark" };
+  var cmtOpen = false, cmtFocus = null, cmtTip = null, cmtTimer = 0;
+  // A PDF date (D:YYYYMMDDHHmmSS+HH'mm'), as a time Date.now gives, or 0. One saved as UTF-16 (a BOM first) is read too.
+  function pdfTime(s) {
+    if (typeof s !== "string" || !s) return 0;
+    if (s.charCodeAt(0) === 0xfe && s.charCodeAt(1) === 0xff) { var u = ""; for (var i = 2; i + 1 < s.length; i += 2) u += String.fromCharCode((s.charCodeAt(i) << 8) | s.charCodeAt(i + 1)); s = u; }
+    var m = /^(?:D:)?(\d{4})(\d\d)?(\d\d)?(\d\d)?(\d\d)?(\d\d)?\s*(?:([Zz+\-])\s*(\d\d)?'?(\d\d)?'?)?/.exec(s.trim());
+    if (!m) return 0;
+    var t = Date.UTC(+m[1], m[2] ? +m[2] - 1 : 0, m[3] ? +m[3] : 1, m[4] ? +m[4] : 0, m[5] ? +m[5] : 0, m[6] ? +m[6] : 0);
+    if (m[7] === "+" || m[7] === "-") t -= (m[7] === "+" ? 1 : -1) * ((+m[8] || 0) * 60 + (+m[9] || 0)) * 60000;
+    else if (!m[7]) t += new Date(t).getTimezoneOffset() * 60000;   // no zone: the local time it says
+    return isFinite(t) && t > 0 ? t : 0;
+  }
+  // A time as PDF dates write it, in UTC (D:20261205101500Z)
+  function pdfDate(t) {
+    var d = new Date(t), p = function (v) { return (v < 10 ? "0" : "") + v; };
+    return "D:" + d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) + p(d.getUTCHours()) + p(d.getUTCMinutes()) + p(d.getUTCSeconds()) + "Z";
+  }
+  function cmtWords(o) { return o && typeof o.str === "string" ? o.str.replace(/\r\n?/g, "\n").replace(/\u0000/g, "").trim() : ""; }
+  // A PDF's comments, a list a page, from what PDF.js reads of each page's annotations: the kinds a person makes (no
+  // links, form fields or popups), each with its own id (for the replies made to it), kind, author, words, time, place
+  // (in the page's own points) and the one it replies to. A part of a group (a reply of the Group kind) is part of
+  // the comment it is grouped with, and is not listed. Hidden ones are kept, marked, for the replies made to them.
+  function pdfComments(perPage) {
+    return perPage.map(function (list) {
+      var out = [];
+      (Array.isArray(list) ? list : []).forEach(function (a) {
+        if (!a || !own(CMT_KINDS, a.subtype) || a.replyType === "Group") return;
+        var r = a.rect;
+        if (!Array.isArray(r) || r.length !== 4 || !r.every(function (v) { return typeof v === "number" && isFinite(v); })) return;
+        var f = typeof a.annotationFlags === "number" ? a.annotationFlags : 0;
+        out.push({ id: String(a.id || ""), kind: a.subtype, who: cmtWords(a.titleObj).slice(0, 120), words: cmtWords(a.contentsObj).slice(0, 20000),
+                   at: pdfTime(a.modificationDate) || pdfTime(a.creationDate), rect: r.slice(), to: typeof a.inReplyTo === "string" ? a.inReplyTo : null,
+                   hidden: !!(f & 2) || !!(f & 32), mark: a.subtype === "Text" && !a.hasAppearance });
+      });
+      return out;
+    });
+  }
+  function pageNotes(pg) { return !doc || !pg || pg === doc.pages[doc.cur] ? state.notes : pg.notes || []; }
+  function pdfCmts(pg) { var s = pg && pg.source; return (s && s.comments && s.comments[pg.n - 1]) || []; }
+  // where a PDF's comment is on the page, in the page's pixels (as the page is shown: turned and cropped)
+  function cmtRect(pg, c) {
+    if (!pg || !pg.proxy) return null;
+    var vp = pageViewport(pg, pg.k), a = vp.convertToViewportPoint(c.rect[0], c.rect[1]), b = vp.convertToViewportPoint(c.rect[2], c.rect[3]);
+    return { x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), w: Math.abs(b[0] - a[0]), h: Math.abs(b[1] - a[1]) };
+  }
+  // A page's comments as Comments lists them: the PDF's that show and the notes (not the texts), each with the replies
+  // made to it (a reply to a reply goes under the comment the thread began with), from the top of the page down.
+  // A note saved as a comment and opened here again is hidden in the PDF (stripMarkup), and the replies made to it
+  // elsewhere come under the note (src.own: the comment's id there to the note's cid).
+  function pageComments(pg) {
+    var list = pdfCmts(pg), ownIds = (pg && pg.source && pg.source.own) || {}, byId = {}, rows = [], byCid = {};
+    pageNotes(pg).forEach(function (n, i) { if (shapeOf(n) !== "text") { var row = { note: n, i: i, replies: [], y: Math.min(n.py, n.ty), x: n.px }; rows.push(row); if (n.cid) byCid[n.cid] = row; } });
+    list.forEach(function (c) { byId[c.id] = c; });
+    var rootOf = function (c) { for (var k = 0; k < 32 && c.to && byId[c.to] && byId[c.to] !== c; k++) c = byId[c.to]; return c; };
+    var top = {}, kids = [];
+    list.forEach(function (c) {
+      if (c.hidden) return;
+      var root = rootOf(c), nrow = root !== c && ownIds[root.id] ? byCid[ownIds[root.id]] : null;
+      if (nrow) { nrow.replies.push(c); return; }
+      if (root !== c && ownIds[root.id]) return;   // a reply to a note deleted here: it goes with the note's comment
+      if (root !== c && !root.hidden) { kids.push([root.id, c]); return; }
+      var rr = cmtRect(pg, c) || { x: 0, y: 0 };
+      top[c.id] = { pdf: c, replies: [], y: rr.y, x: rr.x };
+      rows.push(top[c.id]);
+    });
+    kids.forEach(function (k) {
+      if (top[k[0]]) { top[k[0]].replies.push(k[1]); return; }
+      var rr = cmtRect(pg, k[1]) || { x: 0, y: 0 };
+      rows.push({ pdf: k[1], replies: [], y: rr.y, x: rr.x });
+    });
+    rows.forEach(function (r) { r.replies.sort(function (a, b) { return (a.at || 0) - (b.at || 0); }); });
+    return rows.sort(function (a, b) { return a.y - b.y || a.x - b.x; });
+  }
+  function cmtWhen(t) {
+    if (!t) return "";
+    try { return new Date(t).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (e) { return stampText(t); }
+  }
+  function noteAuthor(n) { return n.who || n.by || ""; }
+  // the key under the zoom: there when there is anything to list, with how many
+  function cmtSoon() { if (!cmtTimer) cmtTimer = setTimeout(function () { cmtTimer = 0; cmtRefresh(); }, 120); }
+  function cmtRefresh() {
+    var pages = doc ? doc.pages : [null], groups = [], n = 0;
+    if (state.img) pages.forEach(function (pg, i) { var rows = pageComments(pg); n += rows.length; if (rows.length) groups.push({ i: i, rows: rows }); });
+    var b = $("cmtBtn");
+    b.hidden = !n || cmtOpen;      // the list opens in its place
+    $("cmtCnt").textContent = n ? String(n) : "";
+    b.setAttribute("aria-expanded", cmtOpen ? "true" : "false");
+    b.title = n ? "Comments: " + n + (n === 1 ? " comment" : " comments") + ", who wrote each and when" : "Comments";
+    if (!cmtOpen) return;
+    var ol = $("cmtList"), keep = ol.scrollTop;
+    ol.innerHTML = "";
+    $("cmtNone").hidden = n > 0;
+    if ($("cmtMe") !== document.activeElement) $("cmtMe").value = state.office.me || "";
+    groups.forEach(function (g) {
+      if (pages.length > 1) { var h = document.createElement("li"); h.className = "cpage"; h.textContent = "Page " + (g.i + 1); ol.appendChild(h); }
+      g.rows.forEach(function (row) {
+        var li = document.createElement("li"), b2 = document.createElement("button");
+        li.className = "cmt"; b2.type = "button"; b2.className = "cgo";
+        var who = row.note ? noteAuthor(row.note) : row.pdf.who, at = row.note ? row.note.at : row.pdf.at;
+        var kind = row.note ? "Note " + (notesBefore(g.i, row.i) + 1) : CMT_KINDS[row.pdf.kind], words = row.note ? row.note.text || "" : row.pdf.words;
+        b2.appendChild(cmtHead(who, at, kind));
+        if (words) { var p = document.createElement("span"); p.className = "cwords"; p.textContent = words; b2.appendChild(p); }
+        var focus = cmtFocus && cmtFocus.page === g.i && (row.note ? cmtFocus.note === row.note : cmtFocus.id === row.pdf.id);
+        if (focus) b2.setAttribute("aria-current", "true");
+        b2.addEventListener("click", function () { cmtGo(g.i, row); });
+        li.appendChild(b2);
+        if (row.replies.length) {
+          var rl = document.createElement("ol"); rl.className = "creplies";
+          row.replies.forEach(function (c) {
+            var ri = document.createElement("li");
+            ri.appendChild(cmtHead(c.who, c.at, ""));
+            if (c.words) { var rp = document.createElement("span"); rp.className = "cwords"; rp.textContent = c.words; ri.appendChild(rp); }
+            rl.appendChild(ri);
+          });
+          li.appendChild(rl);
+        }
+        ol.appendChild(li);
+      });
+    });
+    ol.scrollTop = keep;
+  }
+  // a note's number in its page's Note list, as the list numbers it
+  function notesBefore(pi, i) { var ns = pageNotes(doc ? doc.pages[pi] : null), k = 0; for (var j = 0; j < i; j++) if (shapeOf(ns[j]) !== "text") k++; return k; }
+  function cmtHead(who, at, kind) {
+    var h = document.createElement("span"), w = document.createElement("span"), t = document.createElement("span");
+    h.className = "chead"; w.className = "cwho"; t.className = "cwhen";
+    w.textContent = who || "No name";
+    if (!who) w.classList.add("anon");
+    t.textContent = [kind, cmtWhen(at)].filter(Boolean).join(" · ");
+    h.appendChild(w); h.appendChild(t);
+    return h;
+  }
+  function cmtShow(on) {
+    cmtOpen = !!on;
+    $("cmtPanel").hidden = !cmtOpen;
+    if (!cmtOpen) { cmtFocus = null; cmtTipHide(); render(); }
+    cmtRefresh();
+  }
+  // To a comment: its page, the view brought round to it, and the comment marked for a moment; a note is selected,
+  // as a click on it selects it, a PDF's comment shows its words beside it
+  function cmtGo(pi, row) {
+    if (doc && pi !== doc.cur) showPage(pi);
+    var pg = doc ? doc.pages[doc.cur] : null, x, y, r = null;
+    if (row.note) {
+      var i = state.notes.indexOf(row.note);
+      if (i < 0) return;
+      x = row.note.px; y = row.note.py;
+      select(i); showPanel(panelOf(row.note)); sync();
+      cmtFocus = { page: pi, note: row.note, until: Date.now() + 1600 };
+    } else {
+      r = cmtRect(pg, row.pdf);
+      if (!r) return;
+      x = r.x + r.w / 2; y = r.y + r.h / 2;
+      cmtFocus = { page: pi, id: row.pdf.id, until: Date.now() + 1600 };
+    }
+    if (view.zoom > 1) { view.cx = x; view.cy = y; }
+    render();
+    if (r) cmtTipAt(pg, row.pdf, r, true);
+    cmtRefresh();
+    setTimeout(function () { if (cmtFocus && Date.now() >= cmtFocus.until) render(); }, 1700);
+  }
+  // On the page: a sticky note with no look of its own gets one (as other viewers draw it), and the comment gone to
+  // from the list a ring for a moment. Only on the screen: neither goes into the file.
+  function drawCommentMarks(c) {
+    if (!doc) return;
+    var pg = doc.pages[doc.cur], s = 1 / view.s;
+    pdfCmts(pg).forEach(function (cm) {
+      if (!cm.mark || cm.hidden || cm.to) return;   // a reply is listed under its comment, not marked on the page
+      var r = cmtRect(pg, cm); if (!r) return;
+      var w = 20 * s, h = 17 * s, x = r.x, y = r.y;
+      c.save();
+      c.beginPath();
+      if (c.roundRect) c.roundRect(x, y, w, h * 0.8, 3 * s); else c.rect(x, y, w, h * 0.8);
+      c.moveTo(x + w * 0.25, y + h * 0.78); c.lineTo(x + w * 0.22, y + h); c.lineTo(x + w * 0.5, y + h * 0.78);
+      c.fillStyle = "#ffd84a"; c.fill(); c.lineWidth = 1.2 * s; c.strokeStyle = "#5a4a00"; c.stroke();
+      c.beginPath(); for (var k = 0; k < 3; k++) { c.moveTo(x + w * 0.22, y + h * (0.22 + k * 0.17)); c.lineTo(x + w * 0.78, y + h * (0.22 + k * 0.17)); }
+      c.stroke();
+      c.restore();
+    });
+    if (cmtFocus && cmtFocus.page === doc.cur && Date.now() < cmtFocus.until && cmtFocus.id) {
+      var hit = pdfCmts(pg).filter(function (cm) { return cm.id === cmtFocus.id; })[0], rr = hit && cmtRect(pg, hit);
+      if (rr) {
+        var pad = 6 * s;
+        c.save(); c.lineWidth = 3 * s; c.strokeStyle = "#d9442e"; c.setLineDash([8 * s, 5 * s]);
+        c.strokeRect(rr.x - pad, rr.y - pad, rr.w + pad * 2, rr.h + pad * 2); c.restore();
+      }
+    }
+  }
+  // the PDF's comment under the pointer (the smallest, when they overlap), on the page on screen
+  function cmtUnder(p) {
+    if (!doc) return null;
+    var pg = doc.pages[doc.cur], best = null, area = Infinity, pad = 3 / view.s;
+    pdfCmts(pg).forEach(function (cm) {
+      if (cm.hidden || cm.to || (!cm.words && !cm.who)) return;
+      var r = cmtRect(pg, cm); if (!r) return;
+      if (cm.mark) { r = { x: r.x, y: r.y, w: Math.max(r.w, 20 / view.s), h: Math.max(r.h, 17 / view.s) }; }
+      if (p.x >= r.x - pad && p.x <= r.x + r.w + pad && p.y >= r.y - pad && p.y <= r.y + r.h + pad && r.w * r.h < area) { best = { c: cm, r: r }; area = r.w * r.h; }
+    });
+    return best;
+  }
+  // its words in a card beside it, with who wrote it, when, and the replies
+  function cmtTipAt(pg, cm, r, pinned) {
+    var tip = $("cmtTip"), sr = stage.getBoundingClientRect();
+    tip.innerHTML = "";
+    tip.appendChild(cmtHead(cm.who, cm.at, CMT_KINDS[cm.kind]));
+    if (cm.words) { var p = document.createElement("span"); p.className = "cwords"; p.textContent = cm.words; tip.appendChild(p); }
+    var rows = pageComments(pg).filter(function (row) { return row.pdf === cm; })[0];
+    (rows ? rows.replies : []).forEach(function (c) {
+      var d = document.createElement("div"); d.className = "creply";
+      d.appendChild(cmtHead(c.who, c.at, ""));
+      if (c.words) { var q = document.createElement("span"); q.className = "cwords"; q.textContent = c.words; d.appendChild(q); }
+      tip.appendChild(d);
+    });
+    tip.hidden = false;
+    var x = view.ox + (r.x + r.w) * view.s + 10, y = view.oy + r.y * view.s, tw = tip.offsetWidth, th = tip.offsetHeight;
+    if (x + tw > sr.width - 8) x = Math.max(8, view.ox + r.x * view.s - tw - 10);
+    y = clamp(y, 8, Math.max(8, sr.height - th - 8));
+    tip.style.left = Math.round(x) + "px"; tip.style.top = Math.round(y) + "px";
+    cmtTip = { id: cm.id, pinned: !!pinned };
+  }
+  function cmtTipHide() { $("cmtTip").hidden = true; cmtTip = null; }
+  // the pointer resting on a PDF's comment (no button held, nothing being dragged) shows its words
+  function cmtHover(e) {
+    if (e.buttons || drag || !doc || !state.img) { if (cmtTip && !cmtTip.pinned) cmtTipHide(); return; }
+    var h = cmtUnder(toImg(e));
+    if (!h) { if (cmtTip && !cmtTip.pinned) cmtTipHide(); return; }
+    if (cmtTip && cmtTip.id === h.c.id) return;
+    cmtTipAt(doc.pages[doc.cur], h.c, h.r, false);
+  }
+  $("cmtBtn").addEventListener("click", function () { cmtShow(!cmtOpen); });
+  $("cmtClose").addEventListener("click", function () { cmtShow(false); canvas.focus({ preventScroll: true }); });
+  // Your name, in Comments and in Options alike: kept in this browser's settings, and put on each note made after
+  function setMyName(v) { state.office.me = String(v || "").slice(0, 80); saveSettings(); cmtSoon(); }
+  $("cmtMe").addEventListener("input", function () { setMyName($("cmtMe").value); $("myName").value = $("cmtMe").value; });
+  $("myName").addEventListener("input", function () { setMyName($("myName").value); $("cmtMe").value = $("myName").value; });
+  canvas.addEventListener("pointermove", cmtHover);
+  canvas.addEventListener("pointerleave", function () { if (cmtTip && !cmtTip.pinned) cmtTipHide(); });
+  canvas.addEventListener("pointerdown", function () { if (cmtTip) cmtTipHide(); });
+  canvas.addEventListener("wheel", function () { if (cmtTip && cmtTip.pinned) cmtTipHide(); }, { passive: true });
+
+  // ---------- notes as the PDF's own comments ----------
+  // A full-quality PDF (Save, or Export's PDF, full quality or compact) carries each note as a comment of the PDF, a
+  // callout text box (FreeText), so Acrobat, Bluebeam, Preview and the like list it with who made it (Your name, or
+  // the initials), when, and its words, and others can reply to it there. It looks as it does here: its look is a
+  // picture of the note, leader and arrows included, as the overlay is of the rest of the markup (which then has no
+  // notes in it). A program that redraws a comment once its words are changed draws it in its own way, from the words
+  // and the callout line it is given too. The texts (the Text tool) stay in the overlay, as part of the drawing.
+  // Each comment is named after its note (NM drawingeditor-<cid>), and the note keeps the name (cid) in the file's
+  // markup. Opened here again, the comments of the notes the markup holds are hidden (stripMarkup), so the notes are
+  // edited here as notes, and the next Save writes the same comments again, in place: the replies made to one stay
+  // with it, and one whose words are as they were keeps its time. A note deleted here takes its comment, and the
+  // replies to it, out of the PDF. Words changed in another program are taken over, and a comment deleted there
+  // takes its note out (hideComments).
+  var CID_PRE = "drawingeditor-", CID_RE = /^[a-z0-9]{6,32}$/;
+  function newCid() { var s = ""; while (s.length < 16) s += Math.random().toString(36).slice(2); return s.slice(0, 16); }
+  // the text of a PDF string (pdf-lib), or null
+  function pdfText(L, v) { return v instanceof L.PDFString || v instanceof L.PDFHexString ? v.decodeText() : null; }
+  function pdfjsId(ref) { return ref.objectNumber + "R" + (ref.generationNumber ? ref.generationNumber : ""); }
+  // this app's comments on a page (pdf-lib): cid to { ref, dict }
+  function ourComments(L, cx, node) {
+    var out = new Map(), a = node.lookup(L.PDFName.of("Annots"));
+    if (!(a instanceof L.PDFArray)) return out;
+    for (var i = 0; i < a.size(); i++) {
+      var ref = a.get(i), d = ref instanceof L.PDFRef ? cx.lookup(ref) : null;
+      if (!(d instanceof L.PDFDict)) continue;
+      var nm = pdfText(L, d.lookup(L.PDFName.of("NM")));
+      if (nm && nm.indexOf(CID_PRE) === 0 && CID_RE.test(nm.slice(CID_PRE.length)) && !out.has(nm.slice(CID_PRE.length))) out.set(nm.slice(CID_PRE.length), { ref: ref, dict: d });
+    }
+    return out;
+  }
+  // A note alone, as a picture cut to what it covers (its pill or box, leader, arrows), in the page's pixels: as
+  // overlayPng gives the overlay. Run with the page as state (withPage).
+  function noteCut(n) {
+    var L = layout(n, ctx), co = Math.abs(Math.cos(L.ang)), si = Math.abs(Math.sin(L.ang));
+    var hx = co * L.w / 2 + si * L.h / 2, hy = si * L.w / 2 + co * L.h / 2, pad = L.fs * 4 + 24 + (n.endSize ? n.endSize * L.fs : 0);
+    var xs = [n.px - hx, n.px + hx, n.tx], ys = [n.py - hy, n.py + hy, n.ty];
+    tipsOf(n).forEach(function (t) { xs.push(t[0]); ys.push(t[1]); });
+    var x0 = Math.max(0, Math.floor(Math.min.apply(null, xs) - pad)), y0 = Math.max(0, Math.floor(Math.min.apply(null, ys) - pad));
+    var x1 = Math.min(state.w, Math.ceil(Math.max.apply(null, xs) + pad)), y1 = Math.min(state.h, Math.ceil(Math.max.apply(null, ys) + pad));
+    if (x1 - x0 < 1 || y1 - y0 < 1) return null;
+    var c = document.createElement("canvas"); c.width = x1 - x0; c.height = y1 - y0;
+    var g = c.getContext("2d");
+    g.translate(-x0, -y0);
+    drawNote(g, n, layout(n, g));
+    var d = g.getImageData(0, 0, c.width, c.height).data, a0 = c.width, b0 = c.height, a1 = -1, b1 = -1;
+    for (var y = 0, i = 3; y < c.height; y++) for (var x = 0; x < c.width; x++, i += 4) if (d[i]) { if (x < a0) a0 = x; if (x > a1) a1 = x; if (y < b0) b0 = y; if (y > b1) b1 = y; }
+    if (a1 < 0) return null;
+    var cut = document.createElement("canvas"); cut.width = a1 - a0 + 1; cut.height = b1 - b0 + 1;
+    cut.getContext("2d").drawImage(c, -a0, -b0);
+    // the box itself (for the callout a program draws when it redraws the comment): its corners
+    var bx = [n.px - hx, n.px + hx], by = [n.py - hy, n.py + hy];
+    return { canvas: cut, x: x0 + a0, y: y0 + b0, w: cut.width, h: cut.height, box: { x0: bx[0], y0: by[0], x1: bx[1], y1: by[1] }, fs: L.fs };
+  }
+  // the page's pixels to its own points (y up), as the page is turned and cropped: what placeOverlay works with
+  function pagePoint(page, pg) {
+    var box = page.getCropBox(), rot = ((page.getRotation().angle % 360) + 360) % 360, k = pg.wPt / pg.w;
+    var x0 = box.x, y0 = box.y, x1 = box.x + box.width, y1 = box.y + box.height;
+    return function (px, py) {
+      var vx = px * k, vy = py * k;
+      if (rot === 90) return [x0 + vy, y0 + vx];
+      if (rot === 180) return [x1 - vx, y0 + vy];
+      if (rot === 270) return [x1 - vy, y1 - vx];
+      return [x0 + vx, y1 - vy];
+    };
+  }
+  function pdfRgb(hex) { var m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return [0, 0, 0]; var v = parseInt(m[1], 16); return [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; }
+  var r4 = function (v) { var r = Math.round(v * 1e4) / 1e4; return r === 0 ? 0 : r; };
+  // The notes of the pages written as comments of the PDF (out, pdf-lib), page by page (outPages: the PDF's pages,
+  // pages: the document's, in the same order); flat: the pages made pictures, which take none. Each note keeps its
+  // cid, unless another note already has it (a copy of a note, or of a page): that one gets a new one. A comment of
+  // this app whose note is gone goes, with its replies and their popups.
+  function putComments(L, out, outPages, pages, flat) {
+    var cx = out.context, N = function (n) { return L.PDFName.of(n); }, used = new Set(), where = new Map(), chain = Promise.resolve();
+    var ours = outPages.map(function (p, i) { var m = ourComments(L, cx, p.node); m.forEach(function (v, cid) { if (!where.has(cid)) where.set(cid, i); }); return m; });
+    var now = pdfDate(Date.now());
+    pages.forEach(function (pg, i) {
+      chain = chain.then(function () {
+        var page = outPages[i], node = page.node, mine = ours[i], notes = flat.has(pg) ? [] : pageNotes(pg).filter(function (n) { return shapeOf(n) !== "text"; });
+        notes.forEach(function (n) {
+          var keep = n.cid && CID_RE.test(n.cid) && !used.has(n.cid) && (!where.has(n.cid) || where.get(n.cid) === i);
+          if (!keep) n.cid = newCid();
+          used.add(n.cid);
+        });
+        var cuts = withPage(pg, function () { return notes.map(noteCut); }), at = pagePoint(page, pg), k = pg.wPt / pg.w;
+        var annots = node.lookup(N("Annots"));
+        if (!(annots instanceof L.PDFArray)) { annots = cx.obj([]); if (notes.length) node.set(N("Annots"), annots); }
+        var jobs = notes.map(function (n, j) {
+          var cut = cuts[j];
+          if (!cut) return Promise.resolve();
+          return canvasBytes(cut.canvas, "image/png").then(function (bytes) { return out.embedPng(bytes); }).then(function (img) {
+            // the picture's corners on the page, and the box round them: the comment's place
+            var c00 = at(cut.x, cut.y + cut.h), c10 = at(cut.x + cut.w, cut.y + cut.h), c01 = at(cut.x, cut.y);
+            var m = [c10[0] - c00[0], c10[1] - c00[1], c01[0] - c00[0], c01[1] - c00[1], c00[0], c00[1]].map(r4);
+            var cs = [c00, c10, c01, at(cut.x + cut.w, cut.y)], xs = cs.map(function (p) { return p[0]; }), ys = cs.map(function (p) { return p[1]; });
+            var rect = [Math.min.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, xs), Math.max.apply(null, ys)].map(r4);
+            var ap = cx.register(cx.stream("q " + m.join(" ") + " cm /Note Do Q", { Type: "XObject", Subtype: "Form", BBox: rect, Resources: { XObject: { Note: img.ref } } }));
+            // the callout a program redraws it with: from its point to its box, the box inside the comment's place
+            var b0 = at(cut.box.x0, cut.box.y1), b1 = at(cut.box.x1, cut.box.y0), bx0 = Math.min(b0[0], b1[0]), by0 = Math.min(b0[1], b1[1]), bx1 = Math.max(b0[0], b1[0]), by1 = Math.max(b0[1], b1[1]);
+            var tip = at(n.tx, n.ty), mid = [(bx0 + bx1) / 2, (by0 + by1) / 2], dx = tip[0] - mid[0], dy = tip[1] - mid[1];
+            var s = Math.min(dx ? (bx1 - bx0) / 2 / Math.abs(dx) : Infinity, dy ? (by1 - by0) / 2 / Math.abs(dy) : Infinity), edge = [mid[0] + dx * Math.min(1, s), mid[1] + dy * Math.min(1, s)];
+            var col = colorOf(n), ink = noteInks(n), words = String(n.text || "");
+            var d = { Type: "Annot", Subtype: "FreeText", Rect: rect, F: 4, Subj: L.PDFHexString.fromText("Note"),
+                      Contents: L.PDFHexString.fromText(words), NM: L.PDFString.of(CID_PRE + n.cid),
+                      DA: L.PDFString.of("/Helv " + r4(cut.fs * k) + " Tf " + pdfRgb(ink.words).map(r4).join(" ") + " rg"),
+                      C: pdfRgb(ink.fill || col.fill).map(r4), IT: "FreeTextCallout", LE: "OpenArrow",
+                      RD: [bx0 - rect[0], by0 - rect[1], rect[2] - bx1, rect[3] - by1].map(function (v) { return r4(Math.max(0, v)); }),
+                      P: page.ref, AP: { N: ap } };
+            if (Math.hypot(dx, dy) > 1 && !bare(n, layout(n, ctx))) d.CL = [tip[0], tip[1], edge[0], edge[1]].map(r4);
+            var who = noteAuthor(n), old = mine.get(n.cid), dict;
+            if (who) d.T = L.PDFHexString.fromText(who);
+            if (n.at) d.CreationDate = L.PDFString.of(pdfDate(n.at));
+            if (old) {
+              dict = old.dict;
+              // the same words as last written keep the time they were written; changed ones are changed now
+              var was = pdfText(L, dict.lookup(N("Contents"))), wasM = dict.get(N("M"));
+              dropLook(L, cx, dict);
+              ["CL", "T", "CreationDate", "IT", "LE", "RD", "DS", "RC", "BS", "Border", "IC"].forEach(function (key) { dict.delete(N(key)); });
+              Object.keys(d).forEach(function (key) { dict.set(N(key), cx.obj(d[key])); });
+              dict.set(N("M"), was === words && wasM ? wasM : L.PDFString.of(now));
+              mine.delete(n.cid);
+            } else {
+              d.M = L.PDFString.of(now);
+              var ref = cx.register(cx.obj(d));
+              annots.push(ref);
+            }
+          });
+        });
+        return Promise.all(jobs).then(function () { mine.forEach(function (o) { dropComment(L, cx, node, o.ref); }); });
+      });
+    });
+    return chain;
+  }
+  // a comment's look (its appearance streams), and the pictures in them, out of the PDF: a note's own, written here
+  function dropLook(L, cx, dict) {
+    var N = function (n) { return L.PDFName.of(n); }, ap = dict.lookup(N("AP"));
+    if (!(ap instanceof L.PDFDict)) return;
+    ["N", "R", "D"].forEach(function (key) {
+      var r = ap.get(N(key)), s = r instanceof L.PDFRef ? cx.lookup(r) : null;
+      if (!(s instanceof L.PDFStream)) return;
+      var res = s.dict.lookup(N("Resources")), xo = res instanceof L.PDFDict ? res.lookup(N("XObject")) : null;
+      if (xo instanceof L.PDFDict) xo.values().forEach(function (v) {
+        var im = v instanceof L.PDFRef ? cx.lookup(v) : null;
+        if (im instanceof L.PDFStream && im.dict.lookup(N("Subtype")) === N("Image")) { var sm = im.dict.get(N("SMask")); if (sm instanceof L.PDFRef) cx.delete(sm); cx.delete(v); }
+      });
+      cx.delete(r);
+    });
+  }
+  // A comment out of a page: with the replies to it (and theirs), and the popups of each
+  function dropComment(L, cx, node, ref) {
+    var N = function (n) { return L.PDFName.of(n); }, a = node.lookup(N("Annots"));
+    if (!(a instanceof L.PDFArray)) return;
+    var gone = new Set([ref.tag]), grew = true;
+    while (grew) {
+      grew = false;
+      for (var i = 0; i < a.size(); i++) {
+        var r = a.get(i), d = r instanceof L.PDFRef ? cx.lookup(r) : null;
+        if (!(d instanceof L.PDFDict) || gone.has(r.tag)) continue;
+        var to = d.get(N("IRT")), par = d.get(N("Parent"));
+        if ((to instanceof L.PDFRef && gone.has(to.tag)) || (par instanceof L.PDFRef && gone.has(par.tag) && d.lookup(N("Subtype")) === N("Popup"))) { gone.add(r.tag); grew = true; }
+      }
+    }
+    var own = cx.lookup(ref);
+    if (own instanceof L.PDFDict) dropLook(L, cx, own);
+    for (var j = a.size() - 1; j >= 0; j--) { var rr = a.get(j); if (rr instanceof L.PDFRef && gone.has(rr.tag)) { a.remove(j); cx.delete(rr); } }
+  }
+  // The comments of the notes the markup holds (m, as readMarkup gives it), hidden on their pages (pdf-lib): opened
+  // here, a note is edited as a note, and the next Save writes its comment again, in place. Words changed in another
+  // program are taken over. A note whose comment is gone (deleted there) goes too; one a program wrote again without
+  // its name (NM) is found by its words, a text box of the same words on its page, and given its name back. Returns
+  // pdf.js's id of each hidden comment to its note's cid, so Comments puts the replies to it under the note.
+  function hideComments(L, cx, pages, m) {
+    var N = function (n) { return L.PDFName.of(n); }, own = {}, plain = function (s) { return String(s || "").replace(/\r\n?/g, "\n").trim(); };
+    m.pages.forEach(function (mp, i) {
+      if (!mp.notes || !pages[i]) return;
+      var node = pages[i].node, found = ourComments(L, cx, node), spare = null;
+      mp.notes = mp.notes.filter(function (n) {
+        if (!n.cid) return true;
+        var o = found.get(n.cid);
+        if (!o) {
+          if (!spare) {
+            spare = [];
+            var a = node.lookup(N("Annots"));
+            if (a instanceof L.PDFArray) for (var j = 0; j < a.size(); j++) {
+              var r = a.get(j), d = r instanceof L.PDFRef ? cx.lookup(r) : null;
+              if (!(d instanceof L.PDFDict) || d.lookup(N("Subtype")) !== N("FreeText") || d.get(N("IRT"))) continue;
+              var nm = pdfText(L, d.lookup(N("NM"))), t = pdfText(L, d.lookup(N("Contents")));
+              if (t != null && !(nm && nm.indexOf(CID_PRE) === 0)) spare.push({ ref: r, dict: d, words: plain(t) });
+            }
+          }
+          var k = -1, want = plain(n.text);
+          for (var s = 0; s < spare.length && k < 0; s++) if (spare[s].words === want) k = s;
+          if (k < 0) return false;   // deleted there: the note goes too
+          o = spare.splice(k, 1)[0];
+          o.dict.set(N("NM"), L.PDFString.of(CID_PRE + n.cid));
+        }
+        var words = pdfText(L, o.dict.lookup(N("Contents")));
+        if (words != null) n.text = words.replace(/\r\n?/g, "\n").slice(0, MK.text);
+        var f = o.dict.lookup(N("F")), fv = f instanceof L.PDFNumber ? f.asNumber() : 0;
+        o.dict.set(N("F"), L.PDFNumber.of(fv | 2));
+        own[pdfjsId(o.ref)] = n.cid;
+        return true;
+      });
+    });
+    return own;
+  }
+
   // ----- PDF export -----
   // Paint with another page's size and markup standing in for the one on screen. Its scale comes too, so the lengths
   // it shows are worked out at that page's own scale and paper size, not those of the page on screen.
@@ -11906,10 +12432,13 @@ body.has-pages #stripGrip { display: block; }
     });
   }
   // A page's markup alone, on a transparent background, cut down to the part that has anything on it.
-  function overlayPng(pg, editsIn) {
+  // apart: the notes are left out (they go in as comments of their own, putComments)
+  var notesApart = false;
+  function overlayPng(pg, editsIn, apart) {
     var c = document.createElement("canvas"); c.width = pg.w; c.height = pg.h;
     var g = c.getContext("2d");
-    withPage(pg, function () { paintMarkup(g, editsIn ? function (ed) { return editsIn.indexOf(ed) >= 0; } : null); });
+    notesApart = !!apart;
+    try { withPage(pg, function () { paintMarkup(g, editsIn ? function (ed) { return editsIn.indexOf(ed) >= 0; } : null); }); } finally { notesApart = false; }
     var d = g.getImageData(0, 0, pg.w, pg.h).data, x0 = pg.w, y0 = pg.h, x1 = -1, y1 = -1;
     for (var y = 0, i = 3; y < pg.h; y++) {
       for (var x = 0; x < pg.w; x++, i += 4) {
@@ -12373,8 +12902,8 @@ body.has-pages #stripGrip { display: block; }
         chain = chain.then(function () {
           status("Adding markup to page " + (d.pages.indexOf(pg) + 1) + " (" + (k + 1) + " of " + marked.length + ")…");
           // a PDF page's changed words go in as text; a page made a picture has them in it already
-          if (flat.has(pg) || !pg.proxy || !(pg.edits || []).length) return overlayPng(pg, []);
-          return pdfEdits(L, b.out, b.pages[at], pg).then(function (r) { raster = r; return overlayPng(pg, r); });
+          if (flat.has(pg) || !pg.proxy || !(pg.edits || []).length) return overlayPng(pg, [], !flat.has(pg));
+          return pdfEdits(L, b.out, b.pages[at], pg).then(function (r) { raster = r; return overlayPng(pg, r, true); });
         }).then(function (o) {
           // what this page's overlay holds: the markup, and the changed words that could only go in as a picture
           made[at] = { raster: raster, xo: null };
@@ -12385,6 +12914,8 @@ body.has-pages #stripGrip { display: block; }
       // and the markup itself, to edit again when the file is opened here (fixed: the pages whose markup could not all
       // be kept, which keep it drawn in)
       var fixed = [];
+      // the notes, as comments of the PDF (each page, so one whose notes all went loses their comments too)
+      chain = chain.then(function () { status("Adding the notes as comments…"); return putComments(L, b.out, b.pages, pages, flat); });
       chain = chain.then(function () { return keepMarkup(L, b.out, pages, made, d.pages); }).then(function (f) { fixed = f || []; });
       if (!compact) return chain.then(function () { return b.out.save(); }).then(function (bytes) { return { bytes: bytes, flat: false, fixed: fixed, unfilled: unfilled }; });
       return chain.then(function () { status("Making the pictures in it lighter…"); return compactPdf(L, b.out); })
@@ -13264,7 +13795,7 @@ body.has-pages #stripGrip { display: block; }
     $("keysGrid").innerHTML = html.join("");
   }
   // the gear opens Options with the shortcuts folded away; ? opens them unfolded
-  function openKeys(unfold) { writeKeys(); proHome(false); proAsk = null; syncPro(); $("keysBox").open = !!unfold; openModal("setModal", unfold ? "setClose" : document.querySelector('#sidePick [aria-pressed="true"]')); }
+  function openKeys(unfold) { $("myName").value = state.office.me || ""; writeKeys(); proHome(false); proAsk = null; syncPro(); $("keysBox").open = !!unfold; openModal("setModal", unfold ? "setClose" : document.querySelector('#sidePick [aria-pressed="true"]')); }
   function openModal(id, focus) { $(id).classList.add("open"); if (focus) (typeof focus === "string" ? $(focus) : focus).focus(); }
   function closeModal(id) {
     if (id === "proModal") proAsk = null;        // what asked for Pro does not go on by itself later
@@ -13426,10 +13957,10 @@ body.has-pages #stripGrip { display: block; }
   // are blank, and a dimension says how long it is in pixels.
   function pageRows(no, sheet) {
     var out = [], mmpp = mmPerPx(), scale = scaleCell(pageRatio()), i, none = [null, null, null, null, null];
-    // it: what the row is for, whose at is its Date and whose by its By (the initials set when it was made, see
-    // madeBy), so a row never names whoever happens to be exporting
+    // it: what the row is for, whose at is its Date and whose who or by its By (Your name, else the initials, as
+    // set when it was made: see madeBy), so a row never names whoever happens to be exporting
     var add = function (kind, n, group, text, colour, figs, sc, it) {
-      out.push([repNum(no, 0), sheet, kind, n ? repNum(n, 0) : null, group, text, colour].concat(figs, [sc, stampText(it.at), it.by || ""]));
+      out.push([repNum(no, 0), sheet, kind, n ? repNum(n, 0) : null, group, text, colour].concat(figs, [sc, stampText(it.at), it.who || it.by || ""]));
     };
     var seen = { note: 0, text: 0 };
     state.notes.forEach(function (n) {
@@ -13763,7 +14294,8 @@ body.has-pages #stripGrip { display: block; }
     var marks = !doc ? mk(state) : [doc.pages.map(function (pg) {
       return [doc.sources.indexOf(pg.source), pg.n, pg.rot, pg.crop, pg.redact || null].concat(mk(pg === cur ? state : pg));   // the page on screen keeps its markup in state
     }), doc.sources.map(function (src) { return src.values || null; })];
-    return JSON.stringify([marks, state.groups.filter(function (g) { return used[g.id]; }), titled ? [state.title, state.office.name] : null, any ? fileLook() : null]);
+    // (a note's cid, the name of its comment in the PDF, is given as it is saved: no change of its own)
+    return JSON.stringify([marks, state.groups.filter(function (g) { return used[g.id]; }), titled ? [state.title, state.office.name] : null, any ? fileLook() : null], function (k, v) { return k === "cid" ? undefined : v; });
   }
   function touchDoc() { if (CAN_SAVE && !sigTimer) sigTimer = setTimeout(checkSaved, 250); }
   function checkSaved() { clearTimeout(sigTimer); sigTimer = null; unsaved = savedSig !== null && docSig() !== savedSig; showTitle(); }
@@ -14107,7 +14639,7 @@ body.has-pages #stripGrip { display: block; }
         if (q.n != null) o.n = q.n; if (q.rot) o.rot = q.rot; if (q.line && !shot) o.line = { w: q.line.w, c: q.line.c };
         if (q.alpha != null && q.alpha < 1) o.alpha = q.alpha;
         if (q.crop && !q.kind) o.crop = q.crop.slice();
-        if (q.at != null) o.at = q.at; if (q.by != null) o.by = q.by;
+        if (q.at != null) o.at = q.at; if (q.by != null) o.by = q.by; if (q.who != null) o.who = q.who;
         return o;
       });
       // changed words that could only go in as a picture are in the overlay: they come back without their cover,
@@ -14320,9 +14852,11 @@ body.has-pages #stripGrip { display: block; }
       if (!m) throw new Error("markup");
       return loadMarkupImages(m);
     }).then(function () {
-      // no overlay on any page (markup only outside them): the pages are clean as they are
-      if (!m.pages.some(function (p) { return p.xo; })) { part.markup = m; return part; }
+      // no overlay on any page (markup only outside them) and no note a comment: the pages are clean as they are
+      if (!m.pages.some(function (p) { return p.xo || (p.notes || []).some(function (n) { return n.cid; }); })) { part.markup = m; return part; }
+      var own = {};
       return pdfLib().then(function (L) { return stripMarkup(L, part.source.bytes, m); }).then(function (clean) {
+        own = clean.own || {};
         return readPdf(new File([clean], file.name || "document.pdf", { type: "application/pdf" }));
       }).then(function (fresh) {
         if (fresh.pages.length !== m.pages.length || !fresh.pages.every(function (pg, i) { return Math.abs(pg.wPt - m.pages[i].wPt) <= 0.5 && Math.abs(pg.hPt - m.pages[i].hPt) <= 0.5; })) {
@@ -14330,6 +14864,7 @@ body.has-pages #stripGrip { display: block; }
           throw new Error("pages");
         }
         try { part.source.pdf.destroy(); } catch (e) { /* already let go */ }
+        fresh.source.own = own;
         fresh.markup = m;
         return fresh;
       });
@@ -14352,7 +14887,7 @@ body.has-pages #stripGrip { display: block; }
     var run = function (r, min) { list(r, MK.points); if (r.length < min) bad(); return r.map(pt); };
     var flags = function (src, o, keys) { keys.forEach(function (k) { if (has(src, k)) o[k] = bool(src[k]); }); };
     // when a thing was made (a time as Date.now gives it) and by whom (the initials, as the settings keep them)
-    var made = function (src, o) { if (has(src, "at")) o.at = num(src.at, 0, 1e15); if (has(src, "by")) o.by = str(src.by, 8); };
+    var made = function (src, o) { if (has(src, "at")) o.at = num(src.at, 0, 1e15); if (has(src, "by")) o.by = str(src.by, 8); if (has(src, "who")) o.who = str(src.who, 80); };
     var images = [];
     var readNote = function (n) {
       obj(n);
@@ -14390,6 +14925,8 @@ body.has-pages #stripGrip { display: block; }
       if (has(n, "cols")) o.cols = oneOf(n.cols, [1, 2, 3, 4]);
       if (has(n, "bg")) o.bg = n.bg === "" ? "" : color(n.bg);
       if (has(n, "out")) o.out = oneOf(n.out, ["", "thin", "medium", "thick"]);
+      // the PDF comment a note was saved as (putComments): its own name there, to find it again
+      if (has(n, "cid") && typeof n.cid === "string" && CID_RE.test(n.cid)) o.cid = n.cid;
       made(n, o);
       return o;
     };
@@ -14566,6 +15103,7 @@ body.has-pages #stripGrip { display: block; }
     return L.PDFDocument.load(bytes, { updateMetadata: false }).then(function (pd) {
       var cx = pd.context, N = function (n) { return L.PDFName.of(n); }, pages = pd.getPages();
       if (pages.length !== m.pages.length) throw new Error("pages");
+      var own = hideComments(L, cx, pages, m);
       m.pages.forEach(function (mp, i) {
         if (!mp.xo) return;
         var node = pages[i].node, C = node.get(N("Contents")), arr = C ? cx.lookup(C) : null, refs = [], openAt = -1, drawAt = -1;
@@ -14585,7 +15123,7 @@ body.has-pages #stripGrip { display: block; }
         [refs[openAt], refs[drawAt], imgRef, img.dict.get(N("SMask"))].forEach(function (r) { if (r instanceof L.PDFRef) cx.delete(r); });
       });
       dropMarkupFile(L, pd);
-      return pd.save();
+      return pd.save().then(function (b) { b.own = own; return b; });
     });
   }
   // The markup read from the files just opened (or added as pages) put on their pages: the typeface, units and the
@@ -14674,7 +15212,7 @@ body.has-pages #stripGrip { display: block; }
       else picStore[id] = m.imgs[q.img];
       if (q.n != null) o.n = q.n; if (q.rot != null) o.rot = q.rot; if (q.line) o.line = q.line; if (q.alpha != null) o.alpha = q.alpha;
       if (q.crop && !q.kind) o.crop = q.crop.slice();
-      if (q.at != null) o.at = q.at; if (q.by != null) o.by = q.by;
+      if (q.at != null) o.at = q.at; if (q.by != null) o.by = q.by; if (q.who != null) o.who = q.who;
       return o;
     });
     pg.edits = pg.proxy ? mp.edits : [];
@@ -15076,7 +15614,7 @@ body.has-pages #stripGrip { display: block; }
     // the take-off groups: those not deleted
     var groups = liveGroups().map(function (g) { var o = { id: g.id, name: g.name, kind: g.kind, color: g.color }; if (g.kind === "count") { o.mark = g.mark || "circle"; if (g.pre) o.pre = g.pre; } else if (g.h > 0) o.h = g.h; if (cleanVals(g.vals)) o.vals = cleanVals(g.vals); return o; });
     var text = JSON.stringify({ v: 6, ink: inkKind(), inks: inks, eraser: state.eraser,
-                                title: state.title, office: { initials: state.office.initials, name: state.office.name }, ownStamps: state.ownStamps,
+                                title: state.title, office: { initials: state.office.initials, name: state.office.name, me: state.office.me || "" }, ownStamps: state.ownStamps,
                                 style: withUi(state.style, state.noteUi), textStyle: withUi(state.textStyle, state.textUi), font: state.font, bold: !!state.bold, italic: !!state.italic, caps: state.caps, dim: state.dim, unit: state.unit, showLen: !!state.showLen, ortho: !!state.ortho, snap: state.snap !== false, rulers: !!state.rulers, side: state.side === "right" ? "right" : "left",
                                 ratio: state.ratio, eraserTip: state.eraserTip, wheelErase: !!state.wheelErase, own: state.ownColor || "", strip: state.stripW || 0, stripFolded: !!state.stripFolded,
                                 measMode: state.measMode, groups: groups, groupSeq: state.groupSeq, tcols: tcols(), tcolSeq: state.tcolSeq, takeSel: state.takeSel, takeLab: state.takeLab, takeSlots: state.takeSlots,
@@ -15184,7 +15722,7 @@ body.has-pages #stripGrip { display: block; }
     // words of up to 120 characters (initials 8, a stamp's 40), and at most 20 stamps, each with a colour
     var str = function (v, n) { return typeof v === "string" ? v.slice(0, n) : ""; };
     if (d.title && typeof d.title === "object") TITLE_SHARED.forEach(function (k) { state.title[k] = str(d.title[k], 120); });
-    if (d.office && typeof d.office === "object") state.office = { initials: str(d.office.initials, 8), name: str(d.office.name, 120) };
+    if (d.office && typeof d.office === "object") state.office = { initials: str(d.office.initials, 8), name: str(d.office.name, 120), me: str(d.office.me, 80) };
     if (Array.isArray(d.ownStamps)) {
       state.ownStamps = d.ownStamps.filter(function (o) { return o && typeof o.text === "string" && o.text.trim() && validColor(o.color, ""); })
         .slice(0, OWN_MAX).map(function (o) { return { text: o.text.trim().slice(0, OWN_LEN), color: validColor(o.color, "red") }; });
