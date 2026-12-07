@@ -794,6 +794,17 @@ body.has-pages #stripGrip { display: block; }
 .optrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .optrow .seg { flex: none; min-width: 168px; }
 .optrow input.entry { flex: none; width: 168px; }
+/* Options, Folders: the folders ← and → may read, each with a key to forget it */
+.optgroup { display: flex; flex-direction: column; gap: 6px; }
+.optgroup[hidden] { display: none; }
+.foldlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.foldlist:empty, #foldSay:empty { display: none; }
+.foldlist li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.foldlist .nm { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
+.foldlist .nm span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.foldlist .nm svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
+.foldlist button { flex: none; padding: 4px; }
+.foldlist button svg { width: 16px; height: 16px; }
 /* Comments: its key under the zoom, on the side away from the tools (at the top when there is no zoom), with how many */
 #cmtBtn { position: absolute; z-index: 4; top: 52px; right: 12px; padding: 4px 9px; background: var(--card); border-color: var(--divider); }
 #zoom[hidden] ~ #cmtBtn { top: 12px; }
@@ -1348,6 +1359,12 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       <p class="note">On: wheel erases, right-drag adds a note. Off: wheel opens the tool wheel, the left button uses the tool.</p>
       <div class="optrow"><label for="myName">Your name</label><input id="myName" class="entry" type="text" maxlength="80" autocomplete="name" spellcheck="false" placeholder="Name"></div>
       <p class="note">On each note you make, with the date: in Comments, the markup report, and the PDF's own comments. Kept in this browser.</p>
+      <div class="optgroup" id="foldBox" hidden>
+        <div class="optrow"><span id="foldName">Folders</span><button type="button" id="foldAdd" title="Let Drawing Editor read a folder, and every folder inside it, for ← and →">Add folder…</button></div>
+        <ul class="foldlist" id="foldList" aria-labelledby="foldName"></ul>
+        <p class="note" id="foldSay" role="status" aria-live="polite"></p>
+        <p class="note">Add the folder all your drawings are in, once: ← and → then open the files in every folder inside it without asking. The installed app keeps it; in a browser tab, choose Allow on every visit. No page may read the whole computer, and Chrome will not give Downloads, the Desktop or Documents themselves (folders inside them are fine).</p>
+      </div>
     </div>
     <details class="optsub" id="keysBox"><summary id="keysTitle">Shortcuts</summary>
     <div class="keysgrid" id="keysGrid"></div>
@@ -13481,7 +13498,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // them by name (b2 before b10), as a photo viewer does. The browser
   // hands over the file alone, never the folder it is in, so the first time the folder is chosen once: the arrow opens
   // the browser's folder picker in that folder straight away (Select Folder, then View files), with no box of ours
-  // first. A folder above it does as well. The folders chosen are kept (in IndexedDB, the one place a browser keeps a handle; the ten chosen last),
+  // first. A folder above it does as well, as does one added in Options, Folders. The folders chosen are kept (in IndexedDB, the one place a browser keeps a handle; the ten chosen last),
   // so a file opened from one later goes straight through it, the browser asking again at most whether the folder
   // may be read. PDFs and pictures (PNG, JPG, WebP, GIF, BMP and AVIF) are gone through, only while the file is open on
   // its own: a picture alone, or one PDF with no pages from another file added. Pages stay on PageUp and PageDown.
@@ -13520,11 +13537,27 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   function keptFolders() { return foldersStore("readonly", function (st) { return st.get("list"); }).then(function (l) { return Array.isArray(l) ? l : []; }, function () { return []; }); }
   function keepFolder(dir) {
     return keptFolders().then(function (list) {
-      return Promise.all(list.map(function (d) { return Promise.resolve().then(function () { return d.isSameEntry(dir); }).catch(function () { return false; }); })).then(function (same) {
-        var next = [dir].concat(list.filter(function (d, i) { return !same[i]; })).slice(0, FOLDERS_KEPT);
+      return Promise.all(list.map(function (d) { return inFolder(dir, d); })).then(function (inside) {
+        // the same folder, or one inside it, goes from the list: this one covers it
+        var next = [dir].concat(list.filter(function (d, i) { return !inside[i]; })).slice(0, FOLDERS_KEPT);
         return foldersStore("readwrite", function (st) { st.put(next, "list"); });
       });
     }).catch(function () { /* not kept: the folder is chosen again next time */ });
+  }
+  // whether a folder or file h is root itself or inside it (at any depth): the names down to it, [] for root itself,
+  // or null when it is not in root
+  function inFolder(root, h) {
+    return Promise.resolve().then(function () { return root.resolve(h); }).catch(function () { return null; }).then(function (path) {
+      if (path) return path;
+      return Promise.resolve().then(function () { return root.isSameEntry(h); }).catch(function () { return false; }).then(function (same) { return same ? [] : null; });
+    });
+  }
+  function forgetFolder(dir) {
+    return keptFolders().then(function (list) {
+      return Promise.all(list.map(function (d) { return Promise.resolve().then(function () { return d.isSameEntry(dir); }).catch(function () { return false; }); })).then(function (same) {
+        return foldersStore("readwrite", function (st) { st.put(list.filter(function (d, i) { return !same[i]; }), "list"); });
+      });
+    });
   }
   // from a folder that holds the file (path: the names down to it, from resolve) to the folder it is in
   function walkTo(root, path) { return path.slice(0, -1).reduce(function (p, nm) { return p.then(function (d) { return d.getDirectoryHandle(nm); }); }, Promise.resolve(root)); }
@@ -13598,7 +13631,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         var q = list[to];
         return q.getFile().then(function (file) {
           return new Promise(function (done) {
-            loadFile(file, q, { dir: h.dir, list: h.list, listSay: h.listSay, asked: true, loaded: done, note: (to + 1) + " of " + n + where + ": " + file.name + ". " + (passed.length ? passed.join(", ") + (passed.length > 1 ? " were" : " was") + " passed over: " + (passed.length > 1 ? "they" : "it") + " could not be opened. " : "") + "← and → open the others." });
+            loadFile(file, q, { dir: h.dir, list: h.list, listSay: h.listSay, asked: true, loaded: done, note: (to + 1) + " of " + n + where + ": " + file.name + ". " + (passed.length ? passed.join(", ") + (passed.length > 1 ? " were" : " was") + " passed over: " + (passed.length > 1 ? "they" : "it") + " could not be opened. " : "") + "← and → open the others." + (h.hint ? " So as not to be asked for each folder, add the one they are all in under Options, Folders." : "") });
           });
         }, function () { return false; }).then(function (ok) {   // (gone meanwhile: passed over too)
           var next = to + d;
@@ -13622,6 +13655,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       return Promise.resolve(root.resolve(h.handle)).then(function (path) {
         if (!path || !path.length) { status(root.name + " does not hold " + h.file.name + ": choose the folder it is in, or one above it. ← and → ask again."); return; }
         keepFolder(root);
+        // the file's own folder, not one above it: the next folder will be asked for too, so the status says how not to be
+        if (path.length === 1) h.hint = true;
         return walkTo(root, path).then(function (dir) { h.dir = dir; if (hereNow() === h) stepPicture(d); });
       });
     }).catch(function (err) {
@@ -13648,6 +13683,57 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       status("No files chosen: ← and → ask for the folder again.");
     });
   }
+  // Options, Folders: the folders kept, listed with the one used last first; one added there by hand (the folder all
+  // the drawings are in, say), so the folder picker is not met again for each folder inside it; and any forgotten. The
+  // browser lets a page read only folders chosen in its folder picker, never the whole computer: one chosen covers
+  // every folder inside it. An installed app in Chrome keeps it for good, a tab once a visit or on every visit as chosen
+  var FOLDER_SVG = '<svg viewBox="0 0 24 24"' + ' fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+  $("foldBox").hidden = typeof window.showDirectoryPicker !== "function";
+  function foldSay(t) { $("foldSay").textContent = t || ""; }
+  function writeFolders(focusAt) {
+    return keptFolders().then(function (list) {
+      var ul = $("foldList");
+      ul.textContent = "";
+      list.forEach(function (d) {
+        var li = document.createElement("li"), nm = document.createElement("span"), t = document.createElement("span"), x = document.createElement("button");
+        nm.className = "nm"; nm.innerHTML = FOLDER_SVG; t.textContent = d.name; nm.appendChild(t);
+        nm.title = d.name + ", and every folder inside it";
+        x.type = "button"; x.innerHTML = X_SVG;
+        x.setAttribute("aria-label", "Forget " + d.name); x.title = "Forget " + d.name + ": ← and → ask for it again";
+        x.addEventListener("click", function () {
+          var at = Array.prototype.indexOf.call(ul.children, li);
+          forgetFolder(d).then(function () {
+            // the file open, gone through by it, asks again too
+            if (here && here.dir) inFolder(d, here.dir).then(function (p) { if (p && here && here.dir) here.dir = null; });
+            foldSay(d.name + " forgotten: ← and → ask for it again.");
+            return writeFolders(at);
+          }, function () { foldSay(d.name + " could not be forgotten."); });
+        });
+        li.appendChild(nm); li.appendChild(x); ul.appendChild(li);
+      });
+      if (focusAt != null) { var b = ul.querySelectorAll("button"); (b[Math.min(focusAt, b.length - 1)] || $("foldAdd")).focus(); }
+    });
+  }
+  $("foldAdd").addEventListener("click", function () {
+    var o = { mode: "read" };
+    if (here && here.handle && here.handle.kind === "file") o.startIn = here.handle;   // opens where the file open is: go up from there
+    Promise.resolve().then(function () { return window.showDirectoryPicker(o); }).then(function (root) {
+      return keptFolders().then(function (list) {
+        return Promise.all(list.map(function (d) { return inFolder(d, root); })).then(function (paths) {
+          var i, holder = -1, same = false;
+          for (i = 0; i < list.length; i++) { if (paths[i] && paths[i].length && holder < 0) holder = i; if (paths[i] && !paths[i].length) same = true; }
+          if (holder >= 0 && !same) { foldSay(root.name + " is inside " + list[holder].name + ", kept already: it opens without asking."); return; }
+          return Promise.all(list.map(function (d) { return inFolder(root, d); })).then(function (inner) {
+            var n = inner.filter(function (p) { return p && p.length; }).length;
+            return keepFolder(root).then(function () {
+              foldSay(same ? root.name + " is kept already." : root.name + " added: ← and → open the files in it, and in every folder inside it, without asking." +
+                (n ? " " + (n > 1 ? "The " + n + " folders inside it that were kept go" : "The folder inside it that was kept goes") + " from the list." : ""));
+            });
+          });
+        });
+      }).then(function () { return writeFolders(); });
+    }).catch(function (err) { if (!err || err.name !== "AbortError") foldSay("That folder could not be added."); });
+  });
   // Add image: a picture goes onto the page; a PDF's pages are added after this page
   $("addImg").addEventListener("click", function () { $("addFile").click(); });
   $("addFile").addEventListener("change", function (e) { var f = e.target.files[0]; e.target.value = ""; if (isPdf(f)) addPages([f]); else addPicture(f); });
@@ -14206,7 +14292,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     $("keysGrid").innerHTML = html.join("");
   }
   // the gear opens Options with the shortcuts folded away; ? opens them unfolded
-  function openKeys(unfold) { $("myName").value = state.office.me || ""; writeKeys(); proHome(false); proAsk = null; syncPro(); $("keysBox").open = !!unfold; openModal("setModal", unfold ? "setClose" : document.querySelector('#sidePick [aria-pressed="true"]')); }
+  function openKeys(unfold) { $("myName").value = state.office.me || ""; foldSay(""); writeFolders(); writeKeys(); proHome(false); proAsk = null; syncPro(); $("keysBox").open = !!unfold; openModal("setModal", unfold ? "setClose" : document.querySelector('#sidePick [aria-pressed="true"]')); }
   function openModal(id, focus) { $(id).classList.add("open"); if (focus) (typeof focus === "string" ? $(focus) : focus).focus(); }
   function closeModal(id) {
     if (id === "proModal") proAsk = null;        // what asked for Pro does not go on by itself later
