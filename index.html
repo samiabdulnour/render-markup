@@ -956,18 +956,28 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       <div class="keys" id="penFormRow" role="group" aria-label="Form"><div id="penShape"></div><button type="button" class="key opens" id="penLine" aria-haspopup="true" aria-expanded="false" aria-label="Line" title="Line · Solid"></button></div>
       <div class="pal" id="penColors" role="group" aria-label="Colour"></div>
       <div class="keys" id="penWidth" role="group" aria-label="Width"></div>
-      <!-- Shapes' fill: a switch with a menu (see-through or solid), the fill's colour; the line and the brush come in
-           beside them -->
-      <div class="keys" id="penFillRow" role="group" aria-label="Fill, line and brush" hidden>
+      <!-- rolled down (More): the four line types, each key with its menu of all ten -->
+      <div class="keys" id="penLines" role="group" aria-label="Line types"></div>
+      <!-- Shapes' last row: the fill, a switch with a menu of its looks, and the fill's colour; rolled up the Width and
+           Line keys before them, rolled down the brush and Length after them -->
+      <div class="keys" id="penFillRow" role="group" aria-label="Width, line and fill" hidden>
         <span class="slot"><button type="button" class="key" id="penFill" aria-pressed="false" aria-label="Fill" title="Fill"></button><button type="button" class="tri" id="penFillMenu" aria-haspopup="true" aria-expanded="false" aria-label="Which fill" title="Which fill"></button></span>
         <button type="button" class="key opens" id="penFillc" aria-haspopup="true" aria-expanded="false" aria-label="Fill colour" title="Fill colour · As the line"></button>
       </div>
-      <!-- the arrowheads: a switch at each end, its menu the twelve looks; their size, drawn in the look set; the brush -->
-      <div class="keys" id="penArrows" role="group" aria-label="Arrowheads and brush">
+      <!-- the Pen's and the Highlighter's last row: rolled up the Width, the Arrowheads, Sketching and the brush; rolled
+           down a switch at each end (its menu the twelve looks, and their size), the brush and Length -->
+      <div class="keys" id="penArrows" role="group" aria-label="Width, arrowheads, sketching and brush">
         <span class="slot"><button type="button" class="key" id="arrowStart" aria-pressed="false" aria-label="Arrowhead at the start" title="Arrowhead at the start"></button><button type="button" class="tri" id="arrowStartMenu" aria-haspopup="true" aria-expanded="false" aria-label="Start arrowhead look" title="Start arrowhead look"></button></span>
         <span class="slot"><button type="button" class="key" id="arrowEnd" aria-pressed="false" aria-label="Arrowhead at the end" title="Arrowhead at the end"></button><button type="button" class="tri" id="arrowEndMenu" aria-haspopup="true" aria-expanded="false" aria-label="End arrowhead look" title="End arrowhead look"></button></span>
         <span class="slot"><button type="button" class="key" id="penSketch" aria-pressed="false" aria-label="Sketching" title="Sketching · off"></button><button type="button" class="tri" id="penSketchMenu" aria-haspopup="true" aria-expanded="false" aria-label="How much Sketching evens out" title="How much Sketching evens out"></button></span>
         <button type="button" class="key opens" id="penBrush" aria-haspopup="true" aria-expanded="false" aria-label="Brush" title="Brush · Circle"></button>
+      </div>
+      <!-- keys not in use in the layout on show (rolled up or down; the Pen's or Shapes'): kept here, out of sight. Rolled
+           up, one key each for the width and the arrowheads, opening their menus -->
+      <div id="penSpare" hidden>
+        <button type="button" class="key opens" id="penWidthKey" aria-haspopup="true" aria-expanded="false" aria-label="Width" title="Width"></button>
+        <button type="button" class="key opens" id="arrowKey" aria-haspopup="true" aria-expanded="false" aria-label="Arrowheads" title="Arrowheads"></button>
+        <button type="button" class="key" id="showLen" aria-pressed="true" aria-label="Length" title="Length: a straight line shows its length while you draw it (with Shift, or Ortho on), a shape its sizes"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14M21 5v14M6 12h12M8.5 9.5 6 12l2.5 2.5M15.5 9.5 18 12l-2.5 2.5"/></svg></button>
       </div>
       <!-- how much Sketching evens a line out: a slider under its four amounts, in its menu -->
       <div id="sketchKHome" hidden><div class="ftail" id="sketchKBox">
@@ -981,7 +991,6 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         <div class="rule"></div>
         <div class="blk">
           <div class="row" id="lenRow">
-            <button type="button" class="key" id="showLen" aria-pressed="true" aria-label="Length" title="Length: a straight line shows its length while you draw it (with Shift, or Ortho on)"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14M21 5v14M6 12h12M8.5 9.5 6 12l2.5 2.5M15.5 9.5 18 12l-2.5 2.5"/></svg></button>
             <label class="disp" for="lenScale" id="lenScaleWrap" title="Scale: the drawing's scale, such as 1:100, for lengths in real units (the same as under Measure)"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h20v6H2zM7 8v6M12 8v6M17 8v6M2 18h20"/><path d="M2 8h5v6H2zM12 8h5v6h-5z" fill="currentColor"/></svg><input id="lenScale" type="text" autocomplete="off" spellcheck="false" placeholder="1:100" aria-label="Scale"></label>
           </div>
         </div>
@@ -1495,22 +1504,22 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // Highlighter's forms and fill) are read into these.
   var INKS = {
     pen: { name: "Pen", was: ["black", "red"], widths: [[0.3, "Hairline"], [0.5, "Thin"], [0.75, "Light"], [1, "Medium"], [1.5, "Firm"], [2, "Thick"], [3, "Bold"], [4, "Heavy"], [6, "Extra heavy"], [8, "Broad"], [12, "Extra broad"], [16, "Widest"]],
-           def: { color: "red", width: 1, tip: "round", dash: "", end: "", start: "", endLook: "arrow", startLook: "arrow", endSize: "", startSize: "", form: "free", forms: ["rect", "ellipse", "curve"], lineSlot: "dot", slots: ["black", "red", "blue", "green"], wslots: [0.5, 1, 2, 4], fold: false, sketch: false, sketchK: 0.5 } },
+           def: { color: "red", width: 1, tip: "round", dash: "", end: "", start: "", endLook: "arrow", startLook: "arrow", endSize: "", startSize: "", form: "free", forms: ["rect", "ellipse", "curve"], lineSlot: "dot", lslots: ["", "dash", "dot", "cloud"], slots: ["black", "red", "blue", "green"], wslots: [0.5, 1, 2, 4], fold: false, sketch: false, sketchK: 0.5 } },
     hi:  { name: "Highlighter", was: ["yellow", "green"], widths: [[1, "Finest"], [2, "Fine"], [3, "Narrow"], [4, "Slim"], [6, "Medium"], [8, "Full"], [10, "Broad"], [12, "Wide"], [14, "Wider"], [16, "Very wide"], [20, "Extra wide"], [24, "Widest"]],
-           def: { color: "yellow", width: 6, tip: "round", dash: "", end: "", start: "", endLook: "arrow", startLook: "arrow", endSize: "", startSize: "", form: "free", forms: ["rect", "ellipse", "curve"], lineSlot: "dot", slots: ["yellow", "green", "magenta", "blue"], wslots: [3, 6, 12, 20], fold: false, sketch: false, sketchK: 0.5 } },
+           def: { color: "yellow", width: 6, tip: "round", dash: "", end: "", start: "", endLook: "arrow", startLook: "arrow", endSize: "", startSize: "", form: "free", forms: ["rect", "ellipse", "curve"], lineSlot: "dot", lslots: ["", "dash", "dot", "cloud"], slots: ["yellow", "green", "magenta", "blue"], wslots: [3, 6, 12, 20], fold: false, sketch: false, sketchK: 0.5 } },
     shape: { name: "Shapes", was: ["black", "red"], widths: [[0.3, "Hairline"], [0.5, "Thin"], [0.75, "Light"], [1, "Medium"], [1.5, "Firm"], [2, "Thick"], [3, "Bold"], [4, "Heavy"], [6, "Extra heavy"], [8, "Broad"], [12, "Extra broad"], [16, "Widest"]],
-           def: { color: "red", width: 1, tip: "round", dash: "", end: "", start: "", endLook: "arrow", startLook: "arrow", endSize: "", startSize: "", form: "rect", forms: ["round", "ellipse", "tri"], lineSlot: "dot", slots: ["black", "red", "blue", "green"], wslots: [0.5, 1, 2, 4], fold: false, fill: "", fillc: "", fillLook: "tint", see: false, sketchK: 0.5 } }
+           def: { color: "red", width: 1, tip: "round", dash: "", end: "", start: "", endLook: "arrow", startLook: "arrow", endSize: "", startSize: "", form: "rect", forms: ["round", "ellipse", "tri"], lineSlot: "dot", lslots: ["", "dash", "dot", "cloud"], slots: ["black", "red", "blue", "green"], wslots: [0.5, 1, 2, 4], fold: false, fill: "", fillc: "", fillLook: "tint", see: false, sketchK: 0.5 } }
   };
   // (the arrowheads at the end and the start, or none, and the look each switch turns on: the one used last; their
   // size; the fill, or none, and the look the Fill switch turns on; whether a shape is drawn see-through, as the
   // Highlighter draws; and whether a freehand line is evened out into a curve, Sketching)
-  var INK_KEYS = ["color", "width", "tip", "dash", "end", "start", "endLook", "startLook", "endSize", "startSize", "form", "forms", "lineSlot", "slots", "wslots", "fold", "fill", "fillc", "fillLook", "see", "sketch", "sketchK"];
+  var INK_KEYS = ["color", "width", "tip", "dash", "end", "start", "endLook", "startLook", "endSize", "startSize", "form", "forms", "lineSlot", "slots", "wslots", "lslots", "fold", "fill", "fillc", "fillLook", "see", "sketch", "sketchK"];
   // an ink's settings, copied (its slots too), with its kind (pen, hi, shape) when it is the live one (state.pen):
   // hi is true for the Highlighter's
   function inkCopy(o, kind) {
     var c = {};
     INK_KEYS.forEach(function (k) {
-      c[k] = k === "slots" || k === "forms" || k === "wslots" ? o[k].slice() : k === "sketchK" ? (typeof o[k] === "number" ? o[k] : 0.5) : k === "fill" || k === "fillc" || k === "endSize" || k === "startSize" ? o[k] || "" : k === "endLook" || k === "startLook" ? headOk(o[k]) || "arrow"
+      c[k] = k === "slots" || k === "forms" || k === "wslots" || k === "lslots" ? (o[k] || INKS.pen.def[k]).slice() : k === "sketchK" ? (typeof o[k] === "number" ? o[k] : 0.5) : k === "fill" || k === "fillc" || k === "endSize" || k === "startSize" ? o[k] || "" : k === "endLook" || k === "startLook" ? headOk(o[k]) || "arrow"
            : k === "fillLook" ? (FILL_LOOKS.indexOf(o[k]) >= 0 ? o[k] : "tint") : k === "see" || k === "sketch" ? !!o[k] : o[k];
     });
     if (kind !== undefined) { c.kind = kind; c.hi = kind === "hi"; }
@@ -5451,6 +5460,18 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (soFar) hud = { text: soFar, at: taking.hover.pt, r: 6 / view.s };
     var ls = drag && drag.part === "stroke" && state.showLen && drag.stroke.straight && !drag.stroke.shape ? drag.stroke : null;
     if (ls && ls.points.length === 2) writeLength(ctx, ls.points[0], ls.points[1], colorDef(ls.color, "red"), 15 / view.s, penPx(ls) / 2 + 6 / view.s);
+    // a shape being drawn: its width along the top, its height up the left (a circle from the centre, or by two
+    // points: the radius or the diameter along the line it is drawn by)
+    var sh = drag && drag.part === "stroke" && state.showLen && drag.stroke.shape && drag.stroke.points.length === 2 ? drag.stroke : null;
+    if (sh) {
+      var shc = colorDef(sh.color, "red"), shg = penPx(sh) / 2 + 6 / view.s, sa = sh.points[0], sb = sh.points[1];
+      if (drag.from === "circleC" || drag.from === "circle2") writeLength(ctx, drag.o, drag.at, shc, 15 / view.s, 6 / view.s);
+      else {
+        var x0 = Math.min(sa[0], sb[0]), x1 = Math.max(sa[0], sb[0]), y0 = Math.min(sa[1], sb[1]), y1 = Math.max(sa[1], sb[1]);
+        writeLength(ctx, [x0, y0], [x1, y0], shc, 15 / view.s, shg);
+        writeLength(ctx, [x0, y1], [x0, y0], shc, 15 / view.s, shg);
+      }
+    }
     placeHud(hud, r);
   }
 
@@ -6336,12 +6357,24 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         pick: function (v) { state.pen.fillc = v || ""; if (v && !fillOk(state.pen.fill)) state.pen.fill = state.pen.fillLook = "solid"; sync(); },
         preview: function (v) { penPreview(v != null ? { fillc: v, fill: fillOk(p.fill) || (v ? "solid" : p.fillLook) } : null); } });
     }
-    // the line: one key, its menu all ten (ids: lineSolid, lineDash, lineCloud...)
+    // the line: rolled up one key, its menu all ten (ids: lineSolid, lineDash, lineCloud...); rolled down four keys,
+    // each with its corner menu of the ten to choose what it holds
     var lineItem = function (d) { return { name: LINES[d].name, title: "Line · " + (LINES[d].title || LINES[d].name), svg: kitSvg(LINES[d].svg, true) }; };
     var lineIds = {}; LINE_FIXED.concat(LINE_SLOT).forEach(function (d) { lineIds[d] = "line" + (d ? d.charAt(0).toUpperCase() + d.slice(1) : "Solid"); });
     kitMenuKey($("penLine"), { value: p.dash || "", title: "Line · " + LINES[p.dash || ""].name, options: LINE_FIXED.concat(LINE_SLOT), item: lineItem, flyLabel: "Line", ids: lineIds,
       pick: function (d) { state.pen.dash = d; sync(); },
       preview: function (d) { penPreview(d != null ? { dash: d } : null); } });
+    kitRow($("penLines"), { sig: kind + "|" + p.lslots.join(), kind: "key", fixed: [], slots: p.lslots, options: LINE_FIXED.concat(LINE_SLOT), value: p.dash || "",
+      other: "Choose this key's line", flyLabel: "Line for this key", item: lineItem,
+      pick: function (d) { state.pen.dash = d; sync(); },
+      fill: function (k, d) { state.pen.lslots[k] = d; },
+      preview: function (d) { penPreview(d != null ? { dash: d } : null); } });
+    // the width, rolled up: one key, its menu the twelve named widths (the face drawn with the brush in use)
+    var wk = $("penWidthKey"), wItem = function (v) { return { name: widthName(kind, v), title: "Width · " + widthName(kind, v), svg: widthSvg(kind, v, state.pen.tip) }; };
+    if (wk._tip !== p.tip + kind) { wk._tip = p.tip + kind; wk._v = undefined; }
+    kitMenuKey(wk, { value: p.width, title: "Width · " + widthName(kind, p.width), options: ink.widths.map(function (a) { return a[0]; }), item: wItem, flyLabel: "Width",
+      pick: function (v) { state.pen.width = +v; sync(); render(); },
+      preview: function (v) { penPreview(v != null ? { width: +v } : null); } });
     // the arrowheads (the Pen's and the Highlighter's): a switch at each end (off: none; on: the look picked last, or
     // the one picked in its menu), each with its own size, then the brush. A switch and its menu's looks show the
     // look at that end's size. (Shapes' are all closed, and take none: the row is hidden, its switches and the size off.)
@@ -6359,6 +6392,29 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       $(a[0]).disabled = $(a[0] + "Menu").disabled = noEnd;
       if (noEnd) $(a[0]).title = "Arrowhead at the " + a[3] + " · for lines, and curves and polylines left open";
     });
+    // the arrowheads, rolled up: one key, its menu none, at the end, at the start or at both (each end in the look it
+    // had last); rolled down, the two switches with their looks and sizes
+    var headFace = function (v) {
+      var e = headOk(p.endLook) || "arrow", s0 = headOk(p.startLook) || "arrow";
+      if (v === "none") return kitSvg('<path d="M4 12h24"/><path d="M28 12 21 8v8z" opacity=".3" stroke-width="1.2"/>', true);
+      if (v === "end") return headSvg(e, false);
+      if (v === "start") return headSvg(s0, true);
+      return kitSvg(HEAD_LOOKS[e].svg + '<g transform="matrix(-1 0 0 1 32 0)">' + HEAD_LOOKS[s0].svg + "</g>", true);
+    };
+    var HEAD_ENDS = { none: "No arrowheads", end: "Arrowhead at the end", start: "Arrowhead at the start", both: "Arrowheads at both ends" };
+    var hv = noEnd ? "none" : headOk(p.start) && headOk(p.end) ? "both" : headOk(p.end) ? "end" : headOk(p.start) ? "start" : "none", ak = $("arrowKey");
+    var akSig = (p.endLook || "") + "|" + (p.startLook || "");
+    if (ak._sig !== akSig) { ak._sig = akSig; ak._v = undefined; }
+    kitMenuKey(ak, { value: hv, title: "Arrowheads · " + HEAD_ENDS[hv].replace(/^Arrowheads? /, "").replace(/^No arrowheads$/, "none"), options: ["none", "end", "start", "both"], flyLabel: "Arrowheads",
+      ids: { none: "headsNone", end: "headsEnd", start: "headsStart", both: "headsBoth" },
+      item: function (v) { return { name: HEAD_ENDS[v], title: HEAD_ENDS[v], svg: headFace(v) }; },
+      pick: function (v) {
+        state.pen.end = v === "end" || v === "both" ? headOk(state.pen.endLook) || "arrow" : "";
+        state.pen.start = v === "start" || v === "both" ? headOk(state.pen.startLook) || "arrow" : "";
+        sync();
+      },
+      preview: function (v) { penPreview(v != null ? { end: v === "end" || v === "both" ? headOk(p.endLook) || "arrow" : "", start: v === "start" || v === "both" ? headOk(p.startLook) || "arrow" : "" } : null); } });
+    ak.disabled = noEnd;
     // the size of an end: the slider under the looks in that end's menu (the start's in the start's), eight sizes
     var atStart = arrowSizeSide() === "start", szv = atStart ? inkStartSize(p) : endSize(p), sz = $("arrowSize");
     if (document.activeElement !== sz) sz.value = String(ARROW_SIZES.indexOf(szv));
@@ -6400,11 +6456,32 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     // so that a key keeps the focus.)
     var shp = kind === "shape", line = $("penLine"), brush = $("penBrush");
     $("penFillRow").hidden = !shp; $("penArrows").hidden = shp; $("penSee").hidden = !shp;
-    if (shp && line.parentNode !== $("penFillRow")) { $("penFillRow").appendChild(line); $("penFillRow").appendChild(brush); }
-    if (!shp && line.parentNode !== $("penFormRow")) { $("penFormRow").appendChild(line); $("penArrows").appendChild(brush); }
+    // Rolled up (to begin with), one key for each: the Pen's form row with the Line key, the colours, then the Width,
+    // the Arrowheads, Sketching and the Brush; Shapes' shapes, the colours, then the Width, the Line, the Fill and its
+    // colour. Rolled down (More), rows of four: the colours, the widths and the line types each a row, the forms with
+    // Sketching, then the arrowhead at each end, the Brush and Length (Shapes: the Fill, its colour, the Brush and
+    // Length), and the scale under them. (A key is moved only when it is elsewhere, so that it keeps the focus.)
+    var exp = !!p.fold, sk = $("penSketch").parentNode, as = $("arrowStart").parentNode, ae = $("arrowEnd").parentNode, fs = $("penFill").parentNode;
+    var wk = $("penWidthKey"), ak = $("arrowKey"), len = $("showLen"), fc = $("penFillc");
+    $("penWidth").hidden = !exp; $("penLines").hidden = !exp;
+    var used = [];
+    var place = function (row, els) {
+      els.forEach(function (el, i) { if (row.children[i] !== el) row.insertBefore(el, row.children[i] || null); used.push(el); });
+    };
+    if (!shp) {
+      place($("penFormRow"), [$("penShape"), exp ? sk : line]);
+      place($("penArrows"), exp ? [as, ae, brush, len] : [wk, ak, sk, brush]);
+    } else {
+      place($("penFormRow"), [$("penShape")]);
+      place($("penFillRow"), exp ? [fs, fc, brush, len] : [wk, line, fs, fc]);
+    }
+    [line, brush, sk, as, ae, fs, fc, wk, ak, len].forEach(function (el) { if (used.indexOf(el) < 0 && el.parentNode !== $("penSpare")) $("penSpare").appendChild(el); });
+    $("penArrows").setAttribute("aria-label", exp ? "Arrowheads, brush and length" : "Width, arrowheads, sketching and brush");
+    $("penFillRow").setAttribute("aria-label", exp ? "Fill, brush and length" : "Width, line and fill");
     penRows();
     $("showLen").setAttribute("aria-pressed", String(!!state.showLen));
     kitFold($("penMore"), $("penFold"), p.fold);
+    $("penMore").title = p.fold ? "Fewer keys: one key for each setting" : "More keys: the widths, the line types and the arrowheads in rows of four";
     // Arrowheads: for freehand and straight lines, polylines and curves (left open); not for Shapes' shapes, all
     // closed. A fill: for those (Shapes' own).
     var noEnd = !!FORMS[p.form].closed, en = headOk(p.end), st = headOk(p.start);
@@ -7670,14 +7747,14 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     writeKeys();           // and the shortcuts in Options say what the buttons do now
     status(state.wheelErase ? "Legacy controls on." : "Legacy controls off: the wheel button opens the tool wheel.");
   });
-  // Length, the switch beside the scale under the pen's More: on, with no scale yet, it asks for the scale beside it
+  // Length, a key in the rows rolled down (the scale under them): on, with no scale yet, it asks for the scale
   $("showLen").addEventListener("click", function () {
     state.showLen = !state.showLen;
     sync();
     if (state.showLen && !pageRatio()) {
       $("lenScale").focus();
       status("Type the scale, such as 1:100, to show lengths in real units; until then they show in pixels.");
-    } else status(state.showLen ? "A line drawn with Shift now shows its length while you draw it." : "Lines drawn with Shift no longer show their length.");
+    } else status(state.showLen ? "A straight line now shows its length while you draw it, and a shape its width and height." : "Lines and shapes no longer show their sizes while you draw them.");
   });
   // The scale is typed as 1:100. On a PDF the paper size is known; on an image its resolution says how big
   // a pixel is on paper. Empty clears it.
@@ -15874,7 +15951,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var num = function (v, lo, hi, dflt) { return typeof v === "number" && isFinite(v) ? clamp(v, lo, hi) : dflt; };
     var ink = function (o, kind) {
       o = o && typeof o === "object" ? o : {};
-      var dflt = INKS[kind].def, sl = Array.isArray(o.slots) ? o.slots : [], ws = Array.isArray(o.wslots) ? o.wslots : [];
+      var dflt = INKS[kind].def, sl = Array.isArray(o.slots) ? o.slots : [], ws = Array.isArray(o.wslots) ? o.wslots : [], ls = Array.isArray(o.lslots) ? o.lslots : [];
       // (two colour slots, kept before every key could be chosen: the third and fourth keys, after the two that were fixed)
       if (sl.length <= 2) sl = INKS[kind].was.concat(sl.length ? sl : dflt.slots.slice(2));
       // The Arrow and Straight line forms, offered before: freehand now (with Ortho, or Shift, a line is straight), an
@@ -15889,6 +15966,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
                form: gone ? "free" : own(FORMS, o.form) ? o.form : dflt.form, forms: kind === "shape" ? (Array.isArray(o.forms) ? o.forms.slice(0, SHAPE_GROUPS.length) : dflt.forms.slice()) : inkForms(o, dflt),
                lineSlot: LINE_SLOT.indexOf(o.lineSlot) >= 0 ? o.lineSlot : dflt.lineSlot,
                slots: dflt.slots.map(function (c, k) { return validColor(sl[k], c); }), wslots: dflt.wslots.map(function (w, k) { return num(ws[k], PEN_MIN, PEN_MAX, w); }),
+               lslots: dflt.lslots.map(function (d, k) { return typeof ls[k] === "string" && dashOk(ls[k]) === ls[k] ? ls[k] : d; }),
                sketchK: num(o.sketchK, 0, 1, 0.5), fold: o.fold === true, fill: o.fill === "white" ? "solid" : fillOk(o.fill), fillc: o.fill === "white" ? "white" : validColor(o.fillc, ""), sketch: o.sketch === true }, kind);
     };
     // what an ink's three form slots hold: as kept, or from the one form slot kept before (whatever it held goes into
