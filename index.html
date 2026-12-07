@@ -1420,13 +1420,6 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     </div>
   </div>
 </div>
-<div class="modal" id="folderModal" role="dialog" aria-modal="true" aria-labelledby="folderTitle">
-  <div class="box savebox">
-    <h3 id="folderTitle">The files in this folder</h3>
-    <p class="note" id="folderNote"></p>
-    <div class="actions"><button id="folderCancel">Not now</button><button id="folderFiles">Choose the files…</button><button id="folderGo" class="primary">Choose the folder…</button></div>
-  </div>
-</div>
 <div class="modal" id="instModal" role="dialog" aria-modal="true" aria-labelledby="instTitle">
   <div class="box savebox">
     <h3 id="instTitle">Install app</h3>
@@ -1506,7 +1499,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     hi:  { name: "Highlighter", was: ["yellow", "green"], widths: [[1, "Finest"], [2, "Fine"], [3, "Narrow"], [4, "Slim"], [6, "Medium"], [8, "Full"], [10, "Broad"], [12, "Wide"], [14, "Wider"], [16, "Very wide"], [20, "Extra wide"], [24, "Widest"]],
            def: { color: "yellow", width: 6, tip: "round", dash: "", end: "", start: "", endLook: "arrow", startLook: "arrow", endSize: "", startSize: "", form: "free", forms: ["rect", "ellipse", "curve"], lineSlot: "dot", slots: ["yellow", "green", "magenta", "blue"], wslots: [3, 6, 12, 20], fold: false, sketch: false, sketchK: 0.5 } },
     shape: { name: "Shapes", was: ["black", "red"], widths: [[0.3, "Hairline"], [0.5, "Thin"], [0.75, "Light"], [1, "Medium"], [1.5, "Firm"], [2, "Thick"], [3, "Bold"], [4, "Heavy"], [6, "Extra heavy"], [8, "Broad"], [12, "Extra broad"], [16, "Widest"]],
-           def: { color: "red", width: 1, tip: "round", dash: "", end: "", start: "", endLook: "arrow", startLook: "arrow", endSize: "", startSize: "", form: "rect", forms: ["round", "tri"], lineSlot: "dot", slots: ["black", "red", "blue", "green"], wslots: [0.5, 1, 2, 4], fold: false, fill: "", fillc: "", fillLook: "tint", see: false, sketchK: 0.5 } }
+           def: { color: "red", width: 1, tip: "round", dash: "", end: "", start: "", endLook: "arrow", startLook: "arrow", endSize: "", startSize: "", form: "rect", forms: ["round", "ellipse", "tri"], lineSlot: "dot", slots: ["black", "red", "blue", "green"], wslots: [0.5, 1, 2, 4], fold: false, fill: "", fillc: "", fillLook: "tint", see: false, sketchK: 0.5 } }
   };
   // (the arrowheads at the end and the start, or none, and the look each switch turns on: the one used last; their
   // size; the fill, or none, and the look the Fill switch turns on; whether a shape is drawn see-through, as the
@@ -1518,7 +1511,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var c = {};
     INK_KEYS.forEach(function (k) {
       c[k] = k === "slots" || k === "forms" || k === "wslots" ? o[k].slice() : k === "sketchK" ? (typeof o[k] === "number" ? o[k] : 0.5) : k === "fill" || k === "fillc" || k === "endSize" || k === "startSize" ? o[k] || "" : k === "endLook" || k === "startLook" ? headOk(o[k]) || "arrow"
-           : k === "fillLook" ? (o[k] === "solid" ? "solid" : "tint") : k === "see" || k === "sketch" ? !!o[k] : o[k];
+           : k === "fillLook" ? (FILL_LOOKS.indexOf(o[k]) >= 0 ? o[k] : "tint") : k === "see" || k === "sketch" ? !!o[k] : o[k];
     });
     if (kind !== undefined) { c.kind = kind; c.hi = kind === "hi"; }
     return c;
@@ -1529,11 +1522,19 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   var FORMS = {
     free:    { name: "Freehand", title: "Freehand · Shift for a straight line", svg: '<path d="M5 16C8 7 12 6 15 11S22 18 27 8"/>' },
     rect:    { name: "Rectangle", title: "Rectangle · Shift keeps it square", svg: '<rect x="5" y="5" width="22" height="14"/>', closed: true },
-    ellipse: { name: "Circle", title: "Circle · Shift keeps it round", svg: '<circle cx="16" cy="12" r="8"/>', closed: true },
+    ellipse: { name: "Circle", title: "Circle · drag from corner to corner; Shift keeps it round", svg: '<circle cx="16" cy="12" r="8"/>', closed: true },
+    // a circle or an ellipse constructed another way, as in CAD: from its centre (the drag its radius, or out to a
+    // corner of its box), or by two points across it (the drag its diameter). Drawn, each is a Circle (s.shape
+    // "ellipse"), its box the same as one dragged corner to corner (CENTRE_FORMS)
+    circleC: { name: "Circle from the centre", title: "Circle from the centre · press at its centre, drag out its radius", svg: '<circle cx="16" cy="12" r="8"/><path d="M16 12 21.7 6.3" stroke-width="1.3"/><circle cx="16" cy="12" r="1.6" fill="currentColor" stroke="none"/>', closed: true },
+    ellipseC: { name: "Ellipse from the centre", title: "Ellipse from the centre · press at its centre, drag out to a corner of its box; Shift keeps it round", svg: '<ellipse cx="16" cy="12" rx="11" ry="7"/><path d="M16 12 24 17" stroke-width="1.3"/><circle cx="16" cy="12" r="1.6" fill="currentColor" stroke="none"/>', closed: true },
+    circle2: { name: "Circle by two points", title: "Circle by two points · drag across it, from one side to the other (its diameter)", svg: '<circle cx="16" cy="12" r="8"/><path d="M8 12h16" stroke-width="1.3"/><circle cx="8" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="24" cy="12" r="1.6" fill="currentColor" stroke="none"/>', closed: true },
     curve:   { name: "Curve", title: "Curve · click points, double-click or Enter ends", touch: "Curve · tap points, double-tap ends", svg: '<path d="M5 17C9 7 12 9 16 12S23 17 27 7"/><rect x="3" y="15" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/><rect x="14" y="10" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/><rect x="25" y="5" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/>' },
     poly:    { name: "Polyline", title: "Polyline · click points, double-click or Enter ends", touch: "Polyline · tap points, double-tap ends", svg: '<path d="M5 17 16 6 27 16"/><rect x="3" y="15" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/><rect x="14" y="4" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/><rect x="25" y="14" width="4" height="4" fill="#fff" stroke-width="1.3" stroke-linejoin="miter"/>' },
     round:   { name: "Rounded rectangle", title: "Rounded rectangle · Shift keeps it square", svg: '<rect x="5" y="5" width="22" height="14" rx="4"/>', closed: true },
     pill:    { name: "Pill", title: "Pill", svg: '<rect x="5" y="5" width="22" height="14" rx="7"/>', closed: true },
+    diamond: { name: "Diamond", title: "Diamond · drag from corner to corner; Shift keeps it square", svg: '<path d="M16 3.5 27 12 16 20.5 5 12z"/>', closed: true },
+    para:    { name: "Parallelogram", title: "Parallelogram · drag from corner to corner", svg: '<path d="M10.5 5H27l-5.5 14H5z"/>', closed: true },
     // the Shapes tool's own: the regular polygons, dragged from corner to corner and staying regular as they are, a
     // polygon clicked out as a polyline is and closed when it is finished, and a block arrow dragged from its tail to
     // its tip
@@ -1555,21 +1556,26 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // The Pen's and the Highlighter's forms, in their row with the line: Freehand (Shift for a straight line), Polyline
   // and Curve. (FORM_GROUPS: the forms they offered before, still read from old settings.)
   var PEN_FORMS = ["free", "poly", "curve"];
-  // The Shapes tool's row of four shapes: Rectangle, a slot holding Rounded rectangle or Pill, Circle, a slot holding
-  // a regular polygon (Triangle, Pentagon, Hexagon or Octagon), a Star, a Cross (X), a Tick, a Polygon clicked out
-  // corner by corner, or a Block arrow. (A polyline or a curve, Shapes' before, is the Pen's and the Highlighter's.)
-  var SHAPE_FIXED = ["rect", "ellipse"], SHAPE_GROUPS = [["round", "pill"], ["tri", "pent", "hex", "oct", "star", "cross", "tick", "polygon", "barrow"]], SHAPE_SLOT_AT = [1, 3];
-  var SHAPE_OTHERS = ["Rounded rectangle or pill", "Polygon, star, cross, tick or block arrow"];
+  // The Shapes tool's row of four shapes: Rectangle, a slot holding Rounded rectangle, Pill, Diamond or Parallelogram, a
+  // slot holding Circle (corner to corner), Circle from the centre, Ellipse from the centre or Circle by two points, a
+  // slot holding a regular polygon (Triangle, Pentagon, Hexagon or Octagon), a Star, a Cross (X), a Tick, a Polygon
+  // clicked out corner by corner, or a Block arrow. (A polyline or a curve, Shapes' before, is the Pen's and the
+  // Highlighter's.)
+  var SHAPE_FIXED = ["rect"], SHAPE_GROUPS = [["round", "pill", "diamond", "para"], ["ellipse", "circleC", "ellipseC", "circle2"], ["tri", "pent", "hex", "oct", "star", "cross", "tick", "polygon", "barrow"]], SHAPE_SLOT_AT = [1, 2, 3];
+  var SHAPE_OTHERS = ["Rounded rectangle, pill, diamond or parallelogram", "Circle from corner to corner, from the centre, or by two points", "Polygon, star, cross, tick or block arrow"];
+  var CENTRE_FORMS = { circleC: true, ellipseC: true, circle2: true };
   function shapeForms() { return SHAPE_FIXED.concat.apply(SHAPE_FIXED, SHAPE_GROUPS); }
   function shapeGroup(f) { for (var g = 0; g < SHAPE_GROUPS.length; g++) if (SHAPE_GROUPS[g].indexOf(f) >= 0) return g; return -1; }
-  // A shape's fill (s.fill): none, see-through or solid; in the line's colour, or in one of its own (s.fillc: a white
+  // A shape's fill (s.fill): none, see-through, solid, hatched or cross-hatched; in the line's colour, or in one of its own (s.fillc: a white
   // fill, before, was s.fill "white"). Only a closed shape is filled, drawn with Shapes (or, before, the Highlighter).
   var FILLS = {
     "":    { name: "No fill", svg: '<rect x="5" y="5" width="22" height="14"/><path d="M8 17 24 7" stroke-width="1.5"/>' },
     tint:  { name: "See-through fill", svg: '<rect x="5" y="5" width="22" height="14" fill="currentColor" fill-opacity=".3"/>' },
-    solid: { name: "Solid fill", svg: '<rect x="5" y="5" width="22" height="14" fill="currentColor"/>' }
+    solid: { name: "Solid fill", svg: '<rect x="5" y="5" width="22" height="14" fill="currentColor"/>' },
+    hatch: { name: "Hatched fill", svg: '<rect x="5" y="5" width="22" height="14"/><path d="M5 11 11 5M5 17 17 5M9 19 23 5M15 19 27 7M21 19 27 13" stroke-width="1.4"/>' },
+    cross: { name: "Cross-hatched fill", svg: '<rect x="5" y="5" width="22" height="14"/><path d="M5 11 11 5M5 17 17 5M9 19 23 5M15 19 27 7M21 19 27 13M5 13 11 19M5 7 17 19M9 5 23 19M15 5 27 17M21 5 27 11" stroke-width="1.2"/>' }
   };
-  var FILL_KEYS = ["", "tint", "solid"], FILL_TINT = 0.25;
+  var FILL_KEYS = ["", "tint", "solid", "hatch", "cross"], FILL_TINT = 0.25, FILL_LOOKS = ["tint", "solid", "hatch", "cross"];
   function fillOk(v) { return v && own(FILLS, v) ? v : ""; }
   // a closed shape drawn with Shapes takes the ink's fill, and its fill colour when it has one
   function fillFrom(s) {
@@ -1708,7 +1714,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
                 // dpi: how many pixels of an image make an inch on paper, which turns a scale such as 1:100 into lengths
                 // ratio: the scale the drawings are at (100 for 1:100), or null. One for every page and drawing, kept
                 // for next time; with the paper size of a page, or an image's dpi, it gives the length of a pixel.
-                eraserTip: "round",     // the eraser's shape: round, or an upright square
+                eraserTip: "round",     // the eraser's shape: round, an upright square, whole lines, or a box dragged
                 ratio: null, pageRatio: null, dpi: 96, dpiRead: false, unit: "mm", dim: { color: "red", size: 1, slots: ["blue", "green"] }, showLen: true, ortho: false, snap: true, rulers: false, side: "left", wheelErase: false,
                 // what every title block says (settings, kept for next time), the initials on a stamp and the office's
                 // name, and the office's own stamps
@@ -1798,10 +1804,10 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // tracking (thousandths of an em), a background, and one to four columns with a gutter between them (in ems). A text
   // made before it had these takes the notes' face, bold and case.
   // the cases (as typed, capitals, lower case, title case), alignments and lists a text can have
-  var CASES = ["", "upper", "lower", "title"], ALIGNS = ["left", "center", "right", "justify"], VALIGNS = ["top", "middle", "bottom"], LISTS = ["", "bullet", "check", "number", "letter", "dash"];
+  var CASES = ["", "upper", "lower", "title", "sentence"], ALIGNS = ["left", "center", "right", "justify"], VALIGNS = ["top", "middle", "bottom", "justify"], LISTS = ["", "bullet", "check", "number", "letter", "dash"];
   var LEAD = 1.2, GAP = 1.5, TYPE_KEYS = ["font", "bold", "italic", "under", "strike", "caps", "align", "valign", "list", "lead", "track", "bg", "out", "cols", "gap"];
-  // a frame's outline, in the words' colour: thin, medium or thick, its weight a share of the type size
-  var OUTS = ["thin", "medium", "thick"], OUT_W = { thin: 0.05, medium: 0.1, thick: 0.18 };
+  // a frame's outline, in the words' colour: thin, medium, thick or heavy, its weight a share of the type size
+  var OUTS = ["thin", "medium", "thick", "heavy"], OUT_W = { thin: 0.05, medium: 0.1, thick: 0.18, heavy: 0.28 };
   function own(o, k) { return typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k); }
   function typeOf(n) {
     var fin = function (v, lo, hi, d) { return typeof v === "number" && isFinite(v) ? clamp(v, lo, hi) : d; };
@@ -1811,7 +1817,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
              align: ALIGNS.indexOf(n.align) >= 0 ? n.align : "left", valign: VALIGNS.indexOf(n.valign) >= 0 ? n.valign : "top",
              list: LISTS.indexOf(n.list) >= 0 ? n.list : "",
              lead: fin(n.lead, 0.8, 3, LEAD), track: fin(n.track, -100, 500, 0),
-             cols: n.cols === 2 || n.cols === 3 || n.cols === 4 ? n.cols : 1, gap: fin(n.gap, 0.5, 6, GAP),
+             cols: [2, 3, 4, 5].indexOf(n.cols) >= 0 ? n.cols : 1, gap: fin(n.gap, 0.5, 6, GAP),
              bg: own(COLORS, n.bg) || isHex(n.bg) ? n.bg : "", out: OUTS.indexOf(n.out) >= 0 ? n.out : "" };
   }
   // a note is 0.2 to 4 per cent of the page width tall, a text 0.1 to 12
@@ -1827,10 +1833,13 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   function sizeRange(n) { return n && shapeOf(n) === "text" ? TEXT_SIZE : [0.2, 4]; }
   var NOTE_SIZE = 0.7;          // a new note's size, at first (Medium)
   function typeFont(t, fs) { return (t.italic ? "italic " : "") + (t.bold ? 700 : 400) + " " + fs + "px " + FONTS[t.font].family; }
-  // Title case puts a capital at the start of each word and leaves the rest as typed (HVAC stays HVAC)
+  // Title case puts a capital at the start of each word and leaves the rest as typed (HVAC stays HVAC); sentence case
+  // one at the start of each sentence (after a full stop, a question or an exclamation mark, or a new line), the
+  // rest as typed too
   function cased(s, caps) {
     return caps === "upper" ? s.toUpperCase() : caps === "lower" ? s.toLowerCase()
-      : caps === "title" ? s.replace(/(^|[\s(\[\/"\u201c-])([^\s(\[\/"\u201c-])/g, function (m, a, b) { return a + b.toUpperCase(); }) : s;
+      : caps === "title" ? s.replace(/(^|[\s(\[\/"\u201c-])([^\s(\[\/"\u201c-])/g, function (m, a, b) { return a + b.toUpperCase(); })
+      : caps === "sentence" ? s.replace(/(^|[.!?][\s"\u201d)]*\s|\n)([^\p{L}\p{N}]*)(\p{L})/gu, function (m, a, b, c) { return a + b + c.toUpperCase(); }) : s;
   }
   // A checkbox list: a box before each paragraph, ticked by a click on it. The ticks are kept by the words of their
   // paragraph (n.ticks), so lines typed in above or below keep theirs, and a line changed is unticked.
@@ -1924,10 +1933,14 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     L.rows.forEach(function (r) { used = Math.max(used, r.line); });
     var room = Math.max(0, L.h - 2 * L.padV - (used * L.lineH + L.fs));
     var top = -L.h / 2 + L.padV + L.fs / 2 + room * (t.valign === "middle" ? 0.5 : t.valign === "bottom" ? 1 : 0);
+    // justified: each column's lines spread from the top of the frame to its foot (one line alone stays at the top)
+    var last = {};
+    if (t.valign === "justify") L.rows.forEach(function (r) { last[r.col] = Math.max(last[r.col] || 0, r.line); });
     return L.rows.map(function (r) {
       var cl = left + r.col * (L.colW + L.gap);
       var x = t.align === "right" ? cl + L.colW - r.w : t.align === "center" ? cl + r.ind + (L.colW - r.ind - r.w) / 2 : cl + r.ind;
-      return { r: r, x: x, y: top + r.line * L.lineH };
+      var n = last[r.col], step = n ? L.lineH + Math.max(0, L.h - 2 * L.padV - (n * L.lineH + L.fs)) / n : L.lineH;
+      return { r: r, x: x, y: top + r.line * step };
     });
   }
   // a checkbox: as tall as a capital, its middle on the capitals' middle (down: the baseline below the line's middle)
@@ -2631,7 +2644,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var g = groupOf(s.g), pts = s.points;
     if (s.take === "count" || !pts.length || (state.takeLab === "none" && g)) return null;
     var both = state.takeLab === "both" || !g, name = g ? g.name : "?", val = takeText(s), fs = fontPx(s);
-    var lines = s.take === "area" ? (both && name ? [name, val] : [val]) : [both && name ? name + " " + val : val];
+    var lines = state.takeLab === "name" && g && name ? [name] : s.take === "area" ? (both && name ? [name, val] : [val]) : [both && name ? name + " " + val : val];
     ctx.save(); ctx.font = labFont(fs);
     var w = Math.max.apply(null, lines.map(function (t) { return ctx.measureText(t).width; }));
     ctx.restore();
@@ -2669,10 +2682,15 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   function eraserR() { return state.eraser / view.s; }  // state.eraser is the radius in screen px; this is image px
   // The eraser has the tip the pen has: a circle, or an upright square of the same width.
   function eraserSquare() { return state.eraserTip === "square"; }
+  // Whole lines: what the eraser touches goes whole (a line, a shape, a note, a dimension), as a click on it and Delete
+  // would take it; Box: a box dragged, everything inside it rubbed out exactly, as the square eraser would
+  function eraserWhole() { return state.eraserTip === "line"; }
+  function eraserBox() { return state.eraserTip === "box"; }
+  var ERASER_TIPS = ["round", "square", "line", "box"];
   // A stroke as the dense run of points it is actually drawn through (the pen smooths between its raw points).
   // What the Draw tool draws: a line (freehand), or a shape between where the button went down and where it is let go.
   // A curve and a polyline are clicked out point by point instead (see takeDown), through as many points as wanted.
-  var SHAPE_KINDS = ["", "arrow", "rect", "round", "pill", "ellipse", "curve", "poly", "barrow", "tri", "pent", "hex", "oct", "star", "cross", "tick"];
+  var SHAPE_KINDS = ["", "arrow", "rect", "round", "pill", "ellipse", "curve", "poly", "barrow", "tri", "pent", "hex", "oct", "star", "cross", "tick", "diamond", "para"];
   function byPoints(s) { return s.shape === "curve" || s.shape === "poly"; }
   // a shape with an inside, which a fill can fill: one dragged from corner to corner, a block arrow, a curve or a
   // polyline closed on its first point (not the arrow, offered before, nor a line)
@@ -2693,7 +2711,10 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // arms on its diagonals and cut square, a fifth of its width across; the tick's two arms at 45° and as thick.
   var NGONS = { tri: [3, -Math.PI / 2], pent: [5, -Math.PI / 2], hex: [6, -Math.PI * 2 / 3], oct: [8, -Math.PI * 5 / 8], star: [5, -Math.PI / 2, 0.382],
     cross: [[-0.4, -0.6], [0, -0.2], [0.4, -0.6], [0.6, -0.4], [0.2, 0], [0.6, 0.4], [0.4, 0.6], [0, 0.2], [-0.4, 0.6], [-0.6, 0.4], [-0.2, 0], [-0.6, -0.4]],
-    tick: [[-6.656, -1.515], [-3, 2.141], [6.656, -7.515], [9.344, -4.828], [-3, 7.515], [-9.344, 1.172]] }, ngonMemo = {};
+    tick: [[-6.656, -1.515], [-3, 2.141], [6.656, -7.515], [9.344, -4.828], [-3, 7.515], [-9.344, 1.172]],
+    // a diamond and a parallelogram fill the box they are dragged to, whatever its shape (FREE_NGONS)
+    diamond: [[0, -0.75], [1, 0], [0, 0.75], [-1, 0]], para: [[-0.5, -0.5], [1, -0.5], [0.5, 0.5], [-1, 0.5]] }, ngonMemo = {};
+  var FREE_NGONS = { diamond: true, para: true };
   // a regular polygon's corners and middle in a box from 0 to 1 each way, and the box's width over its height
   function ngonUnit(kind) {
     if (ngonMemo[kind]) return ngonMemo[kind];
@@ -2948,6 +2969,13 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     line(cur, pts[pts.length - 1]);
     return out;
   }
+  // how near two segments come (0 where they cross)
+  function segGap(p, q, a, b) {
+    var cr = function (o, u, v) { return (u[0] - o[0]) * (v[1] - o[1]) - (u[1] - o[1]) * (v[0] - o[0]); };
+    var d1 = cr(a, b, p), d2 = cr(a, b, q), d3 = cr(p, q, a), d4 = cr(p, q, b);
+    if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return 0;
+    return Math.min(distToSeg(p, a, b), distToSeg(q, a, b), distToSeg(a, p, q), distToSeg(b, p, q));
+  }
   function distToSeg(p, a, b) {
     var dx = b[0] - a[0], dy = b[1] - a[1], len2 = dx * dx + dy * dy;
     var t = len2 ? clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2, 0, 1) : 0;
@@ -2969,9 +2997,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   }
   // Remove every note whose pill the eraser touches as it moves from a to b. Only the pill counts, not the
   // leader or the dot, so rubbing out a sketch drawn around a dot does not take the note with it.
-  function eraseNotesAlong(a, b) {
-    var r = eraserR(), steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (r / 2)));
-    var square = eraserSquare(), lays = drag && drag.part === "erase" ? (drag.lays = drag.lays || new WeakMap()) : null;
+  function eraseNotesAlong(a, b, o) {
+    var r = o ? o.r : eraserR(), steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (r / 2)));
+    var square = o ? !!o.sq : eraserSquare(), lays = drag && drag.part === "erase" ? (drag.lays = drag.lays || new WeakMap()) : null;
     var keep = state.notes.filter(function (n) {
       // a note's words do not change while the eraser rubs, so each is measured once a pass, not on every move
       var L = lays && lays.get(n);
@@ -2999,8 +3027,10 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // line's whole width, the line only notes which parts of it are left (s.left, runs of points along it), for
   // pointing at it and for knowing when it is gone: a line rubbed out completely goes (and Clear drawing knows it).
   // A dimension goes whole. Returns true if the eraser touched any ink at all.
-  function eraseAlong(a, b) {
-    var r = eraserR(), touched = false, changed = false, out = [], dist = eraserSquare() ? boxDistToSeg : distToSeg;
+  // With Whole lines on, a line the eraser touches goes whole, as a dimension does. o: the reach and shape of a box
+  // dragged (r, sq), in place of the eraser's own.
+  function eraseAlong(a, b, o) {
+    var r = o ? o.r : eraserR(), whole = !o && eraserWhole(), touched = false, changed = false, out = [], dist = (o ? o.sq : eraserSquare()) ? boxDistToSeg : distToSeg;
     var boxes = drag && drag.part === "erase" ? (drag.boxes = drag.boxes || new WeakMap()) : null;
     state.strokes.forEach(function (s) {
       if (s.erase) { out.push(s); return; }
@@ -3025,8 +3055,18 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       if (s.dim || s.take) {
         // a dimension or a take-off cut in two would no longer mean anything: the eraser takes it away whole (an
         // area by its outline, a marker on its own)
-        var whole = s.dim ? flatten(s) : takeFlat(s);
-        for (i = 0; i < whole.length; i++) if (dist(whole[i], a, b) <= reach) { changed = touched = true; return; }
+        var all = s.dim ? flatten(s) : takeFlat(s);
+        for (i = 0; i < all.length; i++) if (dist(all[i], a, b) <= reach) { changed = touched = true; return; }
+        out.push(s); return;
+      }
+      if (whole) {
+        // Whole lines: what is left of it (its runs), each side of it as well as each point, or inside its fill
+        var hitRun = (s.left || [flatten(s)]).some(function (run) {
+          if (run.length === 1) return dist(run[0], a, b) <= reach;
+          for (var j = 1; j < run.length; j++) if (segGap(run[j - 1], run[j], a, b) <= reach) return true;
+          return false;
+        });
+        if (hitRun || filledAt(s, a) || filledAt(s, b)) { changed = touched = true; return; }
         out.push(s); return;
       }
       var pieces = [], covered = false;
@@ -3737,8 +3777,21 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     c.beginPath();
     if (byPoints(s)) tracePath(c, s);
     else shapePath(c, s, pts[0], pts[1]);
+    if (s.fill === "hatch" || s.fill === "cross") { hatchIn(c, s, col); c.restore(); return; }
     c.fill();
     c.restore();
+  }
+  // Hatched: lines at 45° across the shape (cross-hatched: both ways), in the fill's colour, kept inside its outline;
+  // as far apart as five times the line is wide and half as wide as it, so a bolder shape has a bolder hatch
+  function hatchIn(c, s, col) {
+    c.clip();
+    var pts = byPoints(s) ? flatten(s) : s.points, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    pts.forEach(function (q) { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); });
+    var lw = penPx(s), gap = Math.max(4, lw * 5), k;
+    c.strokeStyle = col; c.lineWidth = Math.max(0.75, lw * 0.5); c.lineCap = "butt"; c.beginPath();
+    for (k = Math.floor((x0 + y0) / gap) * gap; k <= x1 + y1; k += gap) { c.moveTo(k - y0, y0); c.lineTo(k - y1, y1); }
+    if (s.fill === "cross") for (k = Math.floor((x0 - y1) / gap) * gap; k <= x1 - y0; k += gap) { c.moveTo(k + y0, y0); c.lineTo(k + y1, y1); }
+    c.stroke();
   }
   // the path of a shape between two points: a rectangle, a rounded one or a pill, a block arrow, a regular polygon, or
   // an ellipse
@@ -4294,7 +4347,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // none) and frame, their weight, bold headings, its typeface (the notes' to begin with) and the words' colour, its
   // heading's fill, rows tinted in turn, the groups' swatches, and its background (white, none or a colour).
   var LOOK0 = { lines: "rows", frame: true, weight: "medium", bold: false, font: "", ink: "", head: "", band: false, swatch: true, bg: "white" };
-  var LOOK_LINES = ["rows", "grid", "none"], LOOK_WEIGHTS = { thin: 0.5, medium: 1, thick: 2 };
+  var LOOK_LINES = ["rows", "cols", "grid", "none"], LOOK_WEIGHTS = { thin: 0.5, medium: 1, thick: 2, heavy: 3 };
   function legendLook(q) {
     var l = q && q.look || {}, o = {};
     for (var k in LOOK0) o[k] = l[k] !== undefined ? l[k] : LOOK0[k];
@@ -4370,7 +4423,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (look.lines !== "none") line(x0, ry - 0.2 * fs, x0 + w, ry - 0.2 * fs, 1, 1);
     c.font = legendFont(look, fs, false);
     if (!D.rows.length) { c.fillText("No take-offs yet", X, ry + LEG.row * fs / 2); c.restore(); return; }
-    var grid = look.lines === "grid";
+    // (between the columns: the lines under the heading and the columns' names, then upright ones alone)
+    var grid = look.lines === "grid", across = look.lines === "rows" || grid;
     if (D.heads) {
       c.font = legendFont(look, fs, true);
       L.cols.forEach(function (col) {
@@ -4385,7 +4439,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     }
     D.rows.forEach(function (r, i) {
       var cy = by + (i + 0.5) * LEG.row * fs, top = by + i * LEG.row * fs;
-      if (i && look.lines !== "none") line(grid ? x0 : X, top, grid ? x0 + w : right, top, grid ? 1 : 0.3, 0.6);
+      if (i && across) line(grid ? x0 : X, top, grid ? x0 + w : right, top, grid ? 1 : 0.3, 0.6);
       L.cols.forEach(function (col) {
         var cx = X + col.x * fs;
         c.save(); if (col.set) { c.beginPath(); c.rect(cx, top, col.w * fs, LEG.row * fs); c.clip(); }
@@ -4407,10 +4461,10 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         c.restore();
       });
     });
-    // a full grid: lines between the columns too, from the heading down
-    if (grid) {
+    // a full grid, or lines between the columns: upright lines between the columns, from the heading down
+    if (grid || look.lines === "cols") {
       L.cols.forEach(function (col, j) { if (j) { var gx = X + (col.x - LEG.col / 2) * fs; line(gx, ry - 0.2 * fs, gx, bottom, 1, 0.6); } });
-      if (bottom < y0 + h - lw * 2) line(x0, bottom, x0 + w, bottom, 1, 0.6);          // the last row closed too
+      if (grid && bottom < y0 + h - lw * 2) line(x0, bottom, x0 + w, bottom, 1, 0.6);          // the last row closed too
     }
     c.restore();
   }
@@ -4433,10 +4487,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   var LEG_MM = [2.5, 3.5, 5, 7], LEG_SIZES = ["Small", "Medium", "Large", "Extra large"];
   var LEG_LINES = {
     rows: { name: "Between rows", title: "Lines between the rows", svg: '<path d="M3 7h18M3 12h18M3 17h18" stroke-width="1.5"/>' },
+    cols: { name: "Between columns", title: "Lines between the columns, and under the heading", svg: '<path d="M3 7h18M9 7v13M15 7v13" stroke-width="1.5"/>' },
     grid: { name: "Full grid", title: "Full grid: a line round every cell", svg: '<rect x="3" y="4" width="18" height="16" rx="1" stroke-width="1.5"/><path d="M3 9.5h18M3 14.75h18M9.5 4v16M15 4v16" stroke-width="1.5"/>' },
     none: { name: "No lines", title: "No lines inside the table", svg: '<path d="M5 8h4M12 8h7M5 12h4M12 12h7M5 16h4M12 16h7"/>' }
   };
-  var LEG_WEIGHT = { thin: { name: "Thin", w: 1 }, medium: { name: "Medium", w: 2 }, thick: { name: "Thick", w: 4 } };
+  var LEG_WEIGHT = { thin: { name: "Thin", w: 1 }, medium: { name: "Medium", w: 2 }, thick: { name: "Thick", w: 4 }, heavy: { name: "Heavy", w: 6 } };
   // a change to the look, one step to undo; the box grows or shrinks with what it holds, so the words keep their size
   function setLegLook(q, patch) {
     var D0 = legendData(q), L0 = legendLayout(ctx, D0);
@@ -4463,10 +4518,10 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     $("legFrame").setAttribute("aria-pressed", String(l.frame)); $("legBold").setAttribute("aria-pressed", String(l.bold));
     kitMenuKey($("legLines"), { value: l.lines, title: "Lines · " + LEG_LINES[l.lines].name, options: LOOK_LINES, flyLabel: "Lines",
       item: function (v) { return { name: LEG_LINES[v].name, title: LEG_LINES[v].title, svg: kitSvg(LEG_LINES[v].svg) }; },
-      ids: { rows: "legLinesRows", grid: "legLinesGrid", none: "legLinesNone" }, pick: function (v) { setLegLook(q, { lines: v }); } });
-    kitMenuKey($("legWeight"), { value: l.weight, title: "Line weight · " + LEG_WEIGHT[l.weight].name, options: ["thin", "medium", "thick"], flyLabel: "Line weight",
+      ids: { rows: "legLinesRows", cols: "legLinesCols", grid: "legLinesGrid", none: "legLinesNone" }, pick: function (v) { setLegLook(q, { lines: v }); } });
+    kitMenuKey($("legWeight"), { value: l.weight, title: "Line weight · " + LEG_WEIGHT[l.weight].name, options: ["thin", "medium", "thick", "heavy"], flyLabel: "Line weight",
       item: function (v) { return { name: LEG_WEIGHT[v].name, svg: kitSvg('<path d="M4 12h16" stroke-width="' + LEG_WEIGHT[v].w + '"/>') }; },
-      ids: { thin: "legThin", medium: "legMedium", thick: "legThick" }, pick: function (v) { setLegLook(q, { weight: v }); } });
+      ids: { thin: "legThin", medium: "legMedium", thick: "legThick", heavy: "legHeavy" }, pick: function (v) { setLegLook(q, { weight: v }); } });
     if (document.activeElement !== $("legFont")) $("legFont").value = l.font;
     $("legFont").style.fontFamily = FONTS[l.font || state.font].family;
     var ink = l.ink || "black";
@@ -5331,6 +5386,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (taking || (takeIdle && state.tool === "measure" && !drag)) drawTaking(ctx);
     drawGuides(ctx);
     drawCommentMarks(ctx);
+    if (drag && drag.part === "stroke" && drag.from) drawFromMark(ctx);
     if (drag && drag.snapAt) drawSnapMark(ctx, drag.snapAt);
     if (cellEd) { if (state.pics.indexOf(cellEd.q) < 0 || (state.tool !== "move" && state.tool !== "text" && state.tool !== "measure")) closeCell(true); else placeCell(); }
     // Previews while a size is being changed by Ctrl + drag. Text and eraser sizes get a label with the number; the
@@ -5366,6 +5422,13 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     }
     var ring = drag && (drag.part === "erase" || sizing === "eraser") ? drag.last
              : !drag && state.tool === "erase" && hoverAt ? hoverAt : null;
+    if (drag && drag.part === "erase" && drag.box) {
+      // the box being dragged, dashed
+      ring = null;
+      ctx.save(); ctx.strokeStyle = "#15171b"; ctx.lineWidth = 1.25 / view.s; ctx.setLineDash([5 / view.s, 4 / view.s]);
+      ctx.strokeRect(Math.min(drag.start[0], drag.last[0]), Math.min(drag.start[1], drag.last[1]), Math.abs(drag.last[0] - drag.start[0]), Math.abs(drag.last[1] - drag.start[1]));
+      ctx.restore();
+    } else if (ring && eraserBox() && sizing !== "eraser") ring = null;
     if (ring) {
       // eraser outline, a ring or a square like the pen's tip, dark, with no white round it
       var er = eraserR();
@@ -6163,6 +6226,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       // (a Line, a polyline or a curve, which Shapes no longer has, becomes a Rectangle; a slot that holds none of its
       // shapes, its first)
       if (shapeForms().indexOf(ink.form) < 0) ink.form = INKS.shape.def.form;
+      // (two slots, before the circle had its own: the polygon's moves to the third)
+      if (ink.forms.length === 2 && shapeGroup(ink.forms[1]) === 2) ink.forms = [ink.forms[0], "ellipse", ink.forms[1]];
       ink.forms = SHAPE_GROUPS.map(function (g, k) { return g.indexOf(ink.forms[k]) >= 0 ? ink.forms[k] : INKS.shape.def.forms[k]; });
       var sg = shapeGroup(ink.form); if (sg >= 0) ink.forms[sg] = ink.form;
       ink.fill = fillOk(ink.fill); ink.fillc = validColor(ink.fillc, "");
@@ -6250,9 +6315,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         other: "Other shape", others: SHAPE_OTHERS, flyLabel: "Shape for this slot", item: formItem,
         pick: setForm, fill: function (k, f) { state.pen.forms[k] = f; },
         preview: function (f) { penPreview(f ? { form: f } : null); } });
-      // Fill: a switch, its menu see-through or solid (off: none)
+      // Fill: a switch, its menu see-through, solid, hatched or cross-hatched (off: none)
       var fl = fillOk(p.fill), fface = fl || p.fillLook;
-      kitSwitch($("penFill"), { on: !!fl, value: fface, options: ["tint", "solid"], flyLabel: "Fill", ids: { tint: "fillTint", solid: "fillSolid" },
+      kitSwitch($("penFill"), { on: !!fl, value: fface, options: FILL_LOOKS, flyLabel: "Fill", ids: { tint: "fillTint", solid: "fillSolid", hatch: "fillHatch", cross: "fillCross" },
         title: (fl ? "Fill · " + FILLS[fl].name : "Fill · off: a click fills with " + FILLS[fface].name.toLowerCase()) + " · for closed shapes",
         item: function (v) { return { name: FILLS[v].name, title: FILLS[v].name + " · for closed shapes", svg: kitSvg(FILLS[v].svg, true) }; },
         toggle: function () { state.pen.fill = fillOk(state.pen.fill) ? "" : state.pen.fillLook; sync(); },
@@ -6383,6 +6448,16 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // the snap point near (x, y), or null: with Snap on, and not the line being drawn (but)
   function snapAt(x, y, but) { return state.snap ? cornerNear(x, y, but) : null; }
   // where a point that has snapped is: a small square on it, while it is dragged
+  // while a Circle is drawn from its centre or by two points: a thin dashed line along the drag (the radius, the line
+  // out to the corner, or the diameter), and a dot at its centre
+  function drawFromMark(c) {
+    var u = 1 / view.s, a = drag.o, b = drag.at, two = drag.from === "circle2", m = two ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : a;
+    c.save(); c.lineWidth = 1 * u; c.strokeStyle = "#111214"; c.setLineDash([4 * u, 3 * u]);
+    c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.setLineDash([]);
+    c.fillStyle = "#111214"; c.beginPath(); c.arc(m[0], m[1], 2.5 * u, 0, Math.PI * 2); c.fill();
+    if (two) [a, b].forEach(function (q) { c.beginPath(); c.arc(q[0], q[1], 2 * u, 0, Math.PI * 2); c.fill(); });
+    c.restore();
+  }
   function drawSnapMark(c, q) {
     var u = 1 / view.s;
     c.save(); c.lineWidth = 1.5 * u; c.strokeStyle = "#111214"; c.strokeRect(q[0] - 5 * u, q[1] - 5 * u, 10 * u, 10 * u); c.restore();
@@ -6618,9 +6693,23 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   }
   function paintEraser() {
     kitScreen($("eraseScreen"), function (c, w, h) {
-      var o = eraseLook || {}, r = clamp(1.3 * Math.sqrt(o.size != null ? o.size : state.eraser), 2, h / 2 - 3), sq = (o.tip || state.eraserTip) === "square";
+      var o = eraseLook || {}, r = clamp(1.3 * Math.sqrt(o.size != null ? o.size : state.eraser), 2, h / 2 - 3), tip = o.tip || state.eraserTip, sq = tip === "square";
+      var curve = function () { c.beginPath(); c.moveTo(14, h * 0.66); c.bezierCurveTo(w * 0.32, h * 0.12, w * 0.62, h * 0.9, w - 14, h * 0.34); };
       c.lineWidth = 3; c.lineCap = "round"; c.strokeStyle = "#8a8a8a";
-      c.beginPath(); c.moveTo(14, h * 0.66); c.bezierCurveTo(w * 0.32, h * 0.12, w * 0.62, h * 0.9, w - 14, h * 0.34); c.stroke();
+      if (tip === "line") {
+        // the whole line gone (a ghost of it), the eraser's ring where it touched it
+        c.save(); c.globalAlpha = 0.35; c.setLineDash([4, 5]); curve(); c.stroke(); c.restore();
+        c.lineWidth = 1.5; c.strokeStyle = "#000000"; c.beginPath(); c.arc(w / 2, h / 2, r, 0, Math.PI * 2); c.stroke();
+        return;
+      }
+      curve(); c.stroke();
+      if (tip === "box") {
+        // a box dragged across it, what was in it rubbed out
+        var bw = Math.min(w * 0.34, 120), bh = h * 0.62;
+        c.save(); c.globalCompositeOperation = "destination-out"; c.fillRect(w / 2 - bw / 2, h / 2 - bh / 2, bw, bh); c.restore();
+        c.lineWidth = 1.5; c.strokeStyle = "#000000"; c.setLineDash([5, 4]); c.strokeRect(w / 2 - bw / 2, h / 2 - bh / 2, bw, bh);
+        return;
+      }
       // the cut, and the eraser's outline over it
       c.save(); c.globalCompositeOperation = "destination-out"; c.beginPath();
       if (sq) c.rect(w / 2 - r, h / 2 - r, 2 * r, 2 * r); else c.arc(w / 2, h / 2, r, 0, Math.PI * 2);
@@ -6633,23 +6722,27 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // the eraser's shapes, in the Shape key's menu
   var ERASER_SHAPES = {
     round:  { name: "Round", title: "Round", svg: '<circle cx="12" cy="12" r="7"/>' },
-    square: { name: "Square", title: "Square: an upright square, which reaches into corners", svg: '<path d="M5 5h14v14H5z"/>' }
+    square: { name: "Square", title: "Square: an upright square, which reaches into corners", svg: '<path d="M5 5h14v14H5z"/>' },
+    line:   { name: "Whole lines", title: "Whole lines: every line, shape, note and dimension it touches goes, whole", svg: '<path d="M3 17c3-6 6-9 9-6s5 4 9-4" stroke-dasharray="2.5 3"/><circle cx="12" cy="11" r="4.5"/>' },
+    box:    { name: "Box", title: "Box: drag a box; everything in it is rubbed out", svg: '<path d="M4 6h16v12H4z" stroke-dasharray="3 2.6"/><path d="M14 13l6 6" stroke-width="1.6"/>' }
   };
   function syncEraser() {
     var sq = eraserSquare();
-    kitRow($("eraserSize"), { sig: sq ? "square" : "round", kind: "key", fixed: ERASER_SIZES.map(function (a) { return a[0]; }), value: state.eraser,
+    kitRow($("eraserSize"), { sig: state.eraserTip, kind: "key", fixed: ERASER_SIZES.map(function (a) { return a[0]; }), value: state.eraser,
       item: function (v) { var k = ERASER_SIZES.map(function (a) { return a[0]; }).indexOf(v); return { name: ERASER_SIZES[k][1], svg: eraserSvg([3, 5.5, 8.5][k], eraserSquare()) }; },
       pick: function (v) { state.eraser = v; sync(); render(); },
       preview: function (v) { erasePreview(v != null ? { size: +v } : null); } });
-    var tip = sq ? "square" : "round";
-    kitMenuKey($("eraseShape"), { value: tip, title: "Shape · " + ERASER_SHAPES[tip].name, options: ["round", "square"], flyLabel: "Shape",
+    // (a box is as big as it is dragged: the sizes are for the others)
+    Array.prototype.forEach.call($("eraserSize").querySelectorAll("button"), function (b) { b.disabled = eraserBox(); });
+    var tip = ERASER_TIPS.indexOf(state.eraserTip) >= 0 ? state.eraserTip : "round";
+    kitMenuKey($("eraseShape"), { value: tip, title: "Shape · " + ERASER_SHAPES[tip].name, options: ERASER_TIPS, flyLabel: "Shape",
       item: function (v) { return { name: ERASER_SHAPES[v].name, title: ERASER_SHAPES[v].title, svg: kitSvg(ERASER_SHAPES[v].svg) }; },
-      ids: { round: "eraseRound", square: "eraseSquare" },
+      ids: { round: "eraseRound", square: "eraseSquare", line: "eraseWhole", box: "eraseBox" },
       pick: function (v) { state.eraserTip = v; sync(); render(); },
       preview: function (v) { erasePreview(v != null ? { tip: v } : null); } });
     var between = !ERASER_SIZES.some(function (a) { return a[0] === state.eraser; });
     $("eraseScreen").title = between ? "A size between the presets · Ctrl+drag on the drawing sets any" : "Any size · Ctrl+drag on the drawing";
-    $("eraseScreen").setAttribute("aria-label", "Preview · " + (sq ? "square" : "round") + " · " + Math.round(state.eraser * 2) + " px across");
+    $("eraseScreen").setAttribute("aria-label", "Preview · " + ERASER_SHAPES[tip].name.toLowerCase() + (eraserBox() ? "" : " · " + Math.round(state.eraser * 2) + " px across"));
     if (!$("erasePanel").hidden) paintEraser();
   }
   window.addEventListener("resize", function () { if (!$("penPanel").hidden) paintPen(); if (!$("erasePanel").hidden) paintEraser(); });
@@ -6752,7 +6845,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // A leader's line weight (thin or thick; medium is no field) and the size of its end, the arrowhead, open arrow or
   // dot (small or large; medium is no field): keys of their own under More. The head is as long as 6.5 widths of a
   // medium line (k times that), whatever the weight: a thick line has a head a little longer than it is wide.
-  var LEAD_WEIGHTS = { thin: { name: "Thin", k: 0.6, w: 1 }, "": { name: "Medium", k: 1, w: 2 }, thick: { name: "Thick", k: 1.8, w: 3.5 } };
+  var LEAD_WEIGHTS = { thin: { name: "Thin", k: 0.6, w: 1 }, "": { name: "Medium", k: 1, w: 2 }, thick: { name: "Thick", k: 1.8, w: 3.5 }, heavy: { name: "Heavy", k: 2.8, w: 5 } };
   // (a note's end and a line's arrowheads, all eight, ARROW_SIZES, each about 1.4 times the last)
   var END_SIZES = { tiny: { name: "Tiny", k: 0.35 }, xsmall: { name: "Extra small", k: 0.5 }, small: { name: "Small", k: 0.7 }, "": { name: "Medium", k: 1 },
                     large: { name: "Large", k: 1.4 }, xlarge: { name: "Extra large", k: 2 }, huge: { name: "Huge", k: 2.8 }, giant: { name: "Giant", k: 4 } };
@@ -6768,9 +6861,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // a text's spacing, three presets each: leading (a multiple of the size), tracking (thousandths of an em), the gutter
   // between columns (ems). Each key draws what it sets: three lines 3, 5 and 7 apart; AV closer or wider; two
   // bars 8, 12 and 18 apart. The gutter is a menu key beside the columns, off with one column.
-  var LEADS = [[1, "Tight", 3], [1.2, "Normal", 5], [1.5, "Loose", 7]];
-  var TRACKS = [[-20, "Tight", -1.5], [0, "Normal", 1], [100, "Loose", 4]];
-  var GAPS = [[1, "Narrow", 2], [1.5, "Normal", 4], [3, "Wide", 7]];
+  var LEADS = [[1, "Tight", 3], [1.2, "Normal", 5], [1.5, "Loose", 7], [2, "Double", 9]];
+  var TRACKS = [[-20, "Tight", -1.5], [0, "Normal", 1], [100, "Loose", 4], [250, "Wide", 6.5]];
+  var GAPS = [[1, "Narrow", 2], [1.5, "Normal", 4], [3, "Wide", 7], [5, "Extra wide", 9]];
   var TEXT_SAMPLE = "Ground floor\nHall\nKitchen";    // what the Text screen sets in the type
   var r2 = function (v) { return Math.round(v * 100) / 100; };
   function leadSvg(g) { return kitSvg('<path d="M4 ' + (12 - g) + "h16M4 12h16M4 " + (12 + g) + 'h16"/>'); }
@@ -6781,10 +6874,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // a text's columns: lines side by side; the gutter between them
   var COL_PATHS = { 1: "M3 6h18M3 10h18M3 14h18M3 18h18", 2: "M3 6h7M3 10h7M3 14h7M3 18h7M14 6h7M14 10h7M14 14h7M14 18h7",
     3: "M3 6h3M3 10h3M3 14h3M3 18h3M10.5 6h3M10.5 10h3M10.5 14h3M10.5 18h3M18 6h3M18 10h3M18 14h3M18 18h3",
-    4: "M3 6h1.6M3 10h1.6M3 14h1.6M3 18h1.6M8.47 6h1.6M8.47 10h1.6M8.47 14h1.6M8.47 18h1.6M13.93 6h1.6M13.93 10h1.6M13.93 14h1.6M13.93 18h1.6M19.4 6h1.6M19.4 10h1.6M19.4 14h1.6M19.4 18h1.6" };
+    4: "M3 6h1.6M3 10h1.6M3 14h1.6M3 18h1.6M8.47 6h1.6M8.47 10h1.6M8.47 14h1.6M8.47 18h1.6M13.93 6h1.6M13.93 10h1.6M13.93 14h1.6M13.93 18h1.6M19.4 6h1.6M19.4 10h1.6M19.4 14h1.6M19.4 18h1.6",
+    5: "M3.5 6v12M7.75 6v12M12 6v12M16.25 6v12M20.5 6v12" };
   function colsItem(v) { var n = +v, name = n + (n === 1 ? " column" : " columns"); return { name: name, title: n === 1 ? name : name + " · the lines shared out between them", svg: kitSvg('<path d="' + COL_PATHS[n] + '"/>') }; }
   function outItem(v) {
-    var w = { thin: 1, medium: 2, thick: 3 }[v], name = { thin: "Thin", medium: "Medium", thick: "Thick" }[v];
+    var w = { thin: 1, medium: 2, thick: 3, heavy: 4.5 }[v], name = { thin: "Thin", medium: "Medium", thick: "Thick", heavy: "Heavy" }[v];
     return { name: name, title: "Outline · " + name + " · round the frame, in the words' colour", svg: kitSvg('<rect x="' + (2.5 + w / 2) + '" y="' + (3.5 + w / 2) + '" width="' + (19 - w) + '" height="' + (17 - w) + '" stroke-width="' + w + '" stroke-linejoin="miter"/><path d="M8 10h8M8 14h6" stroke-width="1.5"/>') };
   }
   function gapItem(v) { var a = GAPS.filter(function (g) { return g[0] === +v; })[0] || GAPS[1]; return { name: a[1], title: "Gutter · " + a[1], svg: gapSvg(a[2]) }; }
@@ -6879,7 +6973,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         preview: function (v) { edPreview(v != null ? { inkc: v } : null); } });
       // the leader's weight: a slanted line that thick
       var lwv = leadWeight(look);
-      kitMenuKey($("noteLeadW"), { value: lwv, title: "Leader weight · " + LEAD_WEIGHTS[lwv].name, options: ["thin", "", "thick"], flyLabel: "Leader weight",
+      kitMenuKey($("noteLeadW"), { value: lwv, title: "Leader weight · " + LEAD_WEIGHTS[lwv].name, options: ["thin", "", "thick", "heavy"], flyLabel: "Leader weight",
         ids: { thin: "leadWThin", "": "leadWMedium", thick: "leadWThick" },
         item: function (v) { return { name: LEAD_WEIGHTS[v].name, title: "Leader weight · " + LEAD_WEIGHTS[v].name, svg: kitSvg('<path d="M19.5 4.5 5 19" stroke-width="' + LEAD_WEIGHTS[v].w + '"/>') }; },
         pick: function (v) { setPicked(function (m) { if (v) m.leadW = v; else delete m.leadW; }, function (l) { if (v) l.leadW = v; else delete l.leadW; }); },
@@ -6973,9 +7067,10 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     "":    { name: "As typed", txt: "Aa" },
     upper: { name: "Capitals", title: "Capitals · what you typed is kept", txt: "AA" },
     lower: { name: "Lower case", title: "Lower case · what you typed is kept", txt: "aa" },
-    title: { name: "Title case", title: "Title case · Each Word With A Capital; what you typed is kept", txt: "Ab" }
+    title: { name: "Title case", title: "Title case · Each Word With A Capital; what you typed is kept", txt: "Ab" },
+    sentence: { name: "Sentence case", title: "Sentence case · A capital to start each sentence; what you typed is kept", txt: "Ab." }
   };
-  var CASE_IDS = { "": "txtAs", upper: "txtUp", lower: "txtLow", title: "txtTitle" };
+  var CASE_IDS = { "": "txtAs", upper: "txtUp", lower: "txtLow", title: "txtTitle", sentence: "txtSentence" };
   var LIST_ITEMS = {
     "":    { name: "No list", title: "No list · the lines as typed", svg: kitSvg('<path d="M10 6h11M10 12h11M10 18h11"/>') },
     bullet: { name: "Bullets", title: "Bullets · a bullet before each line you start with Enter", svg: '<svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="1.75" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.75" fill="currentColor" stroke="none"/><circle cx="5" cy="18" r="1.75" fill="currentColor" stroke="none"/><path d="M10 6h11M10 12h11M10 18h11"/></svg>' },
@@ -6989,7 +7084,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   var VALIGN_ITEMS = {
     top:    { name: "Top", svg: "M8 7.5h8M8 11h8" },
     middle: { name: "Middle", svg: "M8 10.25h8M8 13.75h8" },
-    bottom: { name: "Bottom", svg: "M8 13h8M8 16.5h8" }
+    bottom: { name: "Bottom", svg: "M8 13h8M8 16.5h8" },
+    justify: { name: "Justify", title: "Justify · the lines spread from the top of the frame to its foot", svg: "M8 7.5h8M8 12h8M8 16.5h8" }
   };
   // The kinds the Text panel's switches turn on: the ones used last (kept with the settings), at first Capitals,
   // Bullets, two columns and a white background
@@ -6997,7 +7093,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   function textLast() {
     var l = state.textUi.last || {};
     return { caps: CASES.indexOf(l.caps) > 0 ? l.caps : TEXT_LAST.caps, list: LIST_ORDER.indexOf(l.list) > 0 ? l.list : TEXT_LAST.list,
-             cols: [2, 3, 4].indexOf(l.cols) >= 0 ? l.cols : TEXT_LAST.cols, bg: validColor(l.bg, "") || TEXT_LAST.bg,
+             cols: [2, 3, 4, 5].indexOf(l.cols) >= 0 ? l.cols : TEXT_LAST.cols, bg: validColor(l.bg, "") || TEXT_LAST.bg,
              out: OUTS.indexOf(l.out) >= 0 ? l.out : TEXT_LAST.out };
   }
   // a switch clicked: off, back to none (off), the kind it had kept for next time; on, the kind kept (face)
@@ -7035,21 +7131,21 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       toggle: function () { textSwitch("list", "", lface); }, pick: function (v) { textPick("list", v); },
       flip: lv ? "" : lface, preview: function (v) { edPreview(v != null ? { list: v } : null); } });
     kitMenuKey($("txtVAlign"), { value: t.valign, title: "Vertical align · " + VALIGN_ITEMS[t.valign].name, options: VALIGNS, flyLabel: "Vertical align",
-      item: function (v) { return { name: VALIGN_ITEMS[v].name, title: "Vertical align · " + VALIGN_ITEMS[v].name + " · in a frame taller than its words", svg: kitSvg('<rect x="4" y="3.5" width="16" height="17" rx="1.5" stroke-width="1.5"/><path d="' + VALIGN_ITEMS[v].svg + '"/>') }; },
-      ids: { top: "valignTop", middle: "valignMid", bottom: "valignBot" },
+      item: function (v) { return { name: VALIGN_ITEMS[v].name, title: "Vertical align · " + (VALIGN_ITEMS[v].title || VALIGN_ITEMS[v].name) + " · in a frame taller than its words", svg: kitSvg('<rect x="4" y="3.5" width="16" height="17" rx="1.5" stroke-width="1.5"/><path d="' + VALIGN_ITEMS[v].svg + '"/>') }; },
+      ids: { top: "valignTop", middle: "valignMid", bottom: "valignBot", justify: "valignJust" },
       pick: function (v) { setType(function (m) { m.valign = v; }); }, preview: function (v) { edPreview(v != null ? { valign: v } : null); } });
-    // the columns, one to four; with two or more, their menu has the gutter between them under them
+    // the columns, one to five; with two or more, their menu has the gutter between them under them
     var colOn = t.cols > 1, colFace = colOn ? t.cols : last.cols;
     var gv = GAPS.reduce(function (b, a) { return Math.abs(a[0] - t.gap) < Math.abs(b[0] - t.gap) ? a : b; })[0];
-    kitSwitch($("txtCols"), { on: colOn, value: colFace, options: [2, 3, 4], flyLabel: "Columns", ids: { 2: "col2", 3: "col3", 4: "col4" },
+    kitSwitch($("txtCols"), { on: colOn, value: colFace, options: [2, 3, 4, 5], flyLabel: "Columns", ids: { 2: "col2", 3: "col3", 4: "col4", 5: "col5" },
       title: colOn ? "Columns · " + colsItem(t.cols).name + " · gutter " + gapItem(gv).name.toLowerCase() : "Columns · off: one column · a click sets " + colsItem(colFace).name,
       item: colsItem, toggle: function () { textSwitch("cols", 1, colFace); }, pick: function (v) { textPick("cols", +v); },
       flip: colOn ? 1 : colFace, preview: function (v) { edPreview(v != null ? { cols: +v } : null); },
-      more: colOn ? { label: "Gutter", options: GAPS.map(function (a) { return a[0]; }), marked: gv, item: gapItem, ids: { 1: "gapNarrow", 1.5: "gapNormal", 3: "gapWide" },
+      more: colOn ? { label: "Gutter", options: GAPS.map(function (a) { return a[0]; }), marked: gv, item: gapItem, ids: { 1: "gapNarrow", 1.5: "gapNormal", 3: "gapWide", 5: "gapXwide" },
                       pick: function (v) { setType(function (m) { m.gap = v; }); }, preview: function (v) { edPreview(v != null ? { gap: v } : null); } } : null });
     // the outline round the frame, in the words' colour: a switch (off: none), its menu thin, medium or thick
     var ov = t.out || "", oface = ov || last.out;
-    kitSwitch($("txtOut"), { on: !!ov, value: oface, options: OUTS, flyLabel: "Outline", ids: { thin: "outThin", medium: "outMedium", thick: "outThick" },
+    kitSwitch($("txtOut"), { on: !!ov, value: oface, options: OUTS, flyLabel: "Outline", ids: { thin: "outThin", medium: "outMedium", thick: "outThick", heavy: "outHeavy" },
       title: ov ? "Outline · " + outItem(ov).name : "Outline · off · a click sets " + outItem(oface).name.toLowerCase(),
       item: outItem, toggle: function () { textSwitch("out", "", oface); }, pick: function (v) { textPick("out", v); },
       flip: ov ? "" : oface, preview: function (v) { edPreview(v != null ? { out: v } : null); } });
@@ -7058,7 +7154,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       title: t.bg ? "Background · " + bgItem(t.bg).name : "Background · off · a click sets " + bgItem(bgFace).name.toLowerCase(),
       toggle: function () { textSwitch("bg", "", bgFace); }, pick: function (c) { textPick("bg", c); },
       flip: t.bg ? "" : bgFace, preview: function (c) { edPreview(c != null ? { bg: c } : null); } });
-    // the leading and the tracking: three each, the key showing the nearest (one set by hand is kept until one is chosen)
+    // the leading and the tracking: four each, the key showing the nearest (one set by hand is kept until one is chosen)
     var spacing = function (id, list, key, svg, title, ids) {
       var vs = list.map(function (a) { return a[0]; }), near = list.reduce(function (b, a) { return Math.abs(a[0] - t[key]) < Math.abs(b[0] - t[key]) ? a : b; });
       var item = function (v) { var a = list[vs.indexOf(v)]; return { name: a[1], title: title + " · " + a[1], svg: svg(a[2]) }; };
@@ -7066,8 +7162,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         pick: function (v) { setType(function (m) { m[key] = v; }); },
         preview: function (v) { var o = null; if (v != null) { o = {}; o[key] = +v; } edPreview(o); } });
     };
-    spacing("txtLead", LEADS, "lead", leadSvg, "Leading", { 1: "leadTight", 1.2: "leadNormal", 1.5: "leadLoose" });
-    spacing("txtTrack", TRACKS, "track", trackSvg, "Tracking", { "-20": "trackTight", 0: "trackNormal", 100: "trackLoose" });
+    spacing("txtLead", LEADS, "lead", leadSvg, "Leading", { 1: "leadTight", 1.2: "leadNormal", 1.5: "leadLoose", 2: "leadDouble" });
+    spacing("txtTrack", TRACKS, "track", trackSvg, "Tracking", { "-20": "trackTight", 0: "trackNormal", 100: "trackLoose", 250: "trackWide" });
     var fn = selected();
     $("txtAutoW").hidden = !(state.picks.length === 1 && fn && shapeOf(fn) === "text" && (frameW(fn) != null || frameH(fn) != null));
     if (document.activeElement !== $("txtPt")) { $("txtPt").value = String(Math.round(t.size * ptPerSize() * 10) / 10); $("txtPt").removeAttribute("aria-invalid"); }
@@ -7301,7 +7397,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     $("boldBtn").setAttribute("aria-pressed", String(!!state.bold));
     $("font").style.fontFamily = FONTS[state.font].family;   // the chosen face, shown in itself
     var NOTE_CASES = { "": ["As typed", "As typed", "Aa"], upper: ["Capitals", "Capitals · every note; what you typed is kept", "AA"], lower: ["Lower case", "Lower case · every note; what you typed is kept", "aa"],
-                       title: ["Title case", "Title case · every note, Each Word With A Capital; what you typed is kept", "Ab"] }, ncv = state.caps || "";
+                       title: ["Title case", "Title case · every note, Each Word With A Capital; what you typed is kept", "Ab"],
+                       sentence: ["Sentence case", "Sentence case · every note, a capital to start each sentence; what you typed is kept", "Ab."] }, ncv = state.caps || "";
     kitMenuKey($("noteCase"), { value: ncv, title: "Case · " + NOTE_CASES[ncv][0] + " · every note", options: ["", "upper", "lower", "title"], flyLabel: "Case of every note",
       ids: { "": "caseAs", upper: "caseUp", lower: "caseLow", title: "caseTitle" },
       item: function (v) { return { name: NOTE_CASES[v][0], title: NOTE_CASES[v][1], svg: NOTE_CASES[v][2] }; },
@@ -7633,7 +7730,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // the label size presets: the size (as a note's, a share of the page's width) and the A each key draws
   var LABEL_SIZES = [[0.7, "Small", 11], [1, "Medium", 15], [1.5, "Large", 20], [2.25, "Extra large", 26]];
   // the labels' keys' menus: what a take-off's label says, a count's marker, a dimension's unit ([name, title, face])
-  var TAKE_LABS = {"none": ["No labels", "No labels", "<svg class=\"pg w\" viewBox=\"0 0 32 24\" width=\"27\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"5\" width=\"22\" height=\"14\" rx=\"2\"/></svg>"], "value": ["Quantity", "Labels: the quantity", "<svg class=\"pg w\" viewBox=\"0 0 32 24\" width=\"27\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"5\" width=\"22\" height=\"14\" rx=\"2\"/><path d=\"M11 12h10\"/></svg>"], "both": ["Name and quantity", "Labels: the name and the quantity", "<svg class=\"pg w\" viewBox=\"0 0 32 24\" width=\"27\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"5\" width=\"22\" height=\"14\" rx=\"2\"/><path d=\"M10 9.5h12M12 14.5h8\"/></svg>"]};
+  var TAKE_LABS = {"none": ["No labels", "No labels", "<svg class=\"pg w\" viewBox=\"0 0 32 24\" width=\"27\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"5\" width=\"22\" height=\"14\" rx=\"2\"/></svg>"], "name": ["Name", "Labels: the name", "<svg class=\"pg w\" viewBox=\"0 0 32 24\" width=\"27\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"5\" width=\"22\" height=\"14\" rx=\"2\"/><path d=\"M10 12h12\"/><path d=\"M10 9.5v5\" stroke-width=\"1.5\"/></svg>"], "value": ["Quantity", "Labels: the quantity", "<svg class=\"pg w\" viewBox=\"0 0 32 24\" width=\"27\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"5\" width=\"22\" height=\"14\" rx=\"2\"/><path d=\"M11 12h10\"/></svg>"], "both": ["Name and quantity", "Labels: the name and the quantity", "<svg class=\"pg w\" viewBox=\"0 0 32 24\" width=\"27\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"5\" width=\"22\" height=\"14\" rx=\"2\"/><path d=\"M10 9.5h12M12 14.5h8\"/></svg>"]};
   var MARK_NAMES = {"circle": ["Circle", "Circle", "<svg class=\"pg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"6.5\" fill=\"currentColor\"/></svg>"], "square": ["Square", "Square", "<svg class=\"pg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\"><rect x=\"6\" y=\"6\" width=\"12\" height=\"12\" fill=\"currentColor\"/></svg>"], "diamond": ["Diamond", "Diamond", "<svg class=\"pg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\"><path d=\"M12 4.5 19.5 12 12 19.5 4.5 12z\" fill=\"currentColor\"/></svg>"], "triangle": ["Triangle", "Triangle", "<svg class=\"pg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\"><path d=\"M12 5 19.5 18.5h-15z\" fill=\"currentColor\"/></svg>"]};
   var UNIT_NAMES = { mm: ["mm", "Millimetres"], cm: ["cm", "Centimetres"], m: ["m", "Metres"], ft: ["ft-in", "Feet and inches, to the nearest eighth of an inch: 12'-6 1/2\""] };
   // a typeface's key: Aa in it
@@ -7668,8 +7765,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         ids: { mm: "unitMm", cm: "unitCm", m: "unitM", ft: "unitFt" },
         item: function (v) { return { name: UNIT_NAMES[v][0], title: "Dimension unit · " + UNIT_NAMES[v][1], svg: UNIT_NAMES[v][0] }; },
         pick: function (v) { state.unit = v; sync(); render(); } }
-      : mode === "area" || mode === "len" ? { label: "Labels", options: ["none", "value", "both"], marked: state.takeLab,
-        ids: { none: "labNone", value: "labValue", both: "labBoth" },
+      : mode === "area" || mode === "len" ? { label: "Labels", options: ["none", "name", "value", "both"], marked: state.takeLab,
+        ids: { none: "labNone", name: "labName", value: "labValue", both: "labBoth" },
         item: function (v) { var a = TAKE_LABS[v]; return { name: a[0], title: a[1], svg: a[2] }; },
         pick: function (v) { state.takeLab = v; sync(); render(); } } : null;
     kitMenuKey($("dimSize"), { value: szv[0], options: LABEL_SIZES.map(function (a) { return a[0]; }), flyLabel: "Label size", more: labMore,
@@ -8220,10 +8317,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       if (s.straight || f !== "free") { var s0 = snapAt(p.x, p.y); if (s0) s.points = [s0]; }
       if (dashOk(state.pen.dash)) s.dash = state.pen.dash;
       if (grainy(s.tip)) s.seed = newSeed();
-      if (f !== "free") { s.shape = f; fillFrom(s); }
+      if (f !== "free") { s.shape = CENTRE_FORMS[f] ? "ellipse" : f; fillFrom(s); }
       else penEnds(s);
       state.strokes.push(s);
       drag = { part: "stroke", stroke: s };
+      if (CENTRE_FORMS[f]) { drag.from = f; drag.o = s.points[0].slice(); drag.at = s.points[0].slice(); }
       showPanel("draw");
       render();
       return true;
@@ -9552,6 +9650,24 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (drag.part === "size") { dragSize(e); return; }
     if (drag.part === "erase") {
       var to = [p.x, p.y];
+      if (drag.box) {
+        // the box from where the drag began to here, rubbed out anew from the ink as it was then: a square eraser as
+        // tall (or as wide) as the box's short side, along its long side, covers it exactly
+        state.strokes = drag.base; state.notes = drag.baseNotes;
+        state.sel = drag.baseSel; state.picks = drag.basePicks.slice();
+        var bx0 = Math.min(drag.start[0], to[0]), by0 = Math.min(drag.start[1], to[1]), bw = Math.abs(to[0] - drag.start[0]), bh = Math.abs(to[1] - drag.start[1]);
+        drag.es = null; drag.changed = false;
+        if (bw > 0 && bh > 0) {
+          var br = Math.min(bw, bh) / 2, A = [bx0 + br, by0 + br], B = bw >= bh ? [bx0 + bw - br, by0 + br] : [bx0 + br, by0 + bh - br], bo = { r: br, sq: true };
+          var boxInk = eraseAlong(A, B, bo), boxNotes = eraseNotesAlong(A, B, bo);
+          drag.changed = boxInk || boxNotes;
+          drag.es = { erase: true, r: br, tip: "square", points: [A, B] };
+          state.strokes = state.strokes.concat([drag.es]);
+        }
+        drag.last = to;
+        render();
+        return;
+      }
       if (e.shiftKey || drag.straight) {
         // straight eraser, like the straight pen: start again from the ink as it was when the drag began
         // and rub out one straight band from the starting point to here
@@ -9561,12 +9677,14 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         state.sel = drag.baseSel; state.picks = drag.basePicks.slice();
         var inkGone = eraseAlong(drag.start, to), notesGone = eraseNotesAlong(drag.start, to);
         drag.changed = inkGone || notesGone;
-        drag.es = { erase: true, r: drag.es.r, tip: drag.es.tip, points: [drag.start.slice(), to.slice()] };
-        state.strokes = state.strokes.concat([drag.es]);
+        if (drag.es) {
+          drag.es = { erase: true, r: drag.es.r, tip: drag.es.tip, points: [drag.start.slice(), to.slice()] };
+          state.strokes = state.strokes.concat([drag.es]);
+        }
       } else {
         if (eraseAlong(drag.last, to)) drag.changed = true;
         if (eraseNotesAlong(drag.last, to)) drag.changed = true;
-        drag.es.points.push([to[0], to[1]]);
+        if (drag.es) drag.es.points.push([to[0], to[1]]);
       }
       drag.last = to;
       render();
@@ -9675,11 +9793,25 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         render();
         return;
       }
+      if (drag.from) {
+        // a Circle from its centre (where the button went down): the drag its radius; an ellipse out to a corner of its
+        // box (Shift: round); or across, by two points, the drag its diameter. Its box kept, as a Circle's is
+        var c0 = drag.o, qx = ss ? ss[0] : x, qy = ss ? ss[1] : y, dx = qx - c0[0], dy = qy - c0[1];
+        drag.at = [qx, qy];
+        if (drag.from === "circleC") { var cr = Math.hypot(dx, dy); s.points = [[c0[0] - cr, c0[1] - cr], [c0[0] + cr, c0[1] + cr]]; }
+        else if (drag.from === "circle2") { var mx = c0[0] + dx / 2, my = c0[1] + dy / 2, hr = Math.hypot(dx, dy) / 2; s.points = [[mx - hr, my - hr], [mx + hr, my + hr]]; }
+        else {
+          if (e.shiftKey && !ss) { var cm = Math.max(Math.abs(dx), Math.abs(dy)); dx = (dx < 0 ? -1 : 1) * cm; dy = (dy < 0 ? -1 : 1) * cm; drag.at = [c0[0] + dx, c0[1] + dy]; }
+          s.points = [[c0[0] - dx, c0[1] - dy], [c0[0] + dx, c0[1] + dy]];
+        }
+        render();
+        return;
+      }
       if (s.shape) {
         // a shape, from the corner where the button went down; with Shift a square or a true circle, unless its corner
         // is on a snap point
         var o0 = s.points[0], ex = (ss ? ss[0] : x) - o0[0], ey = (ss ? ss[1] : y) - o0[1];
-        if (own(NGONS, s.shape)) {
+        if (own(NGONS, s.shape) && !FREE_NGONS[s.shape]) {
           // a regular polygon keeps its own proportions, as big as the drag reaches either way
           var gr = ngonUnit(s.shape).ratio, gh = Math.max(Math.abs(ey), Math.abs(ex) / gr);
           ex = (ex < 0 ? -1 : 1) * gh * gr; ey = (ey < 0 ? -1 : 1) * gh;
@@ -9874,11 +10006,13 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     drag.start = drag.last; drag.base = state.strokes; drag.baseNotes = state.notes;
     drag.baseSel = state.sel; drag.basePicks = state.picks.slice();
     drag.part = "erase";
+    // a box: nothing goes until it is dragged open (the pointer stays a cross, and the box shows as it is dragged)
+    if (eraserBox()) { drag.box = true; drag.es = null; drag.changed = false; render(); return; }
     var inkGone = eraseAlong(drag.last, drag.last), notesGone = eraseNotesAlong(drag.last, drag.last);
     drag.changed = inkGone || notesGone;
-    // the pass itself, painted out of the ink drawn before it
-    drag.es = { erase: true, r: eraserR(), tip: eraserSquare() ? "square" : "round", points: [[drag.last[0], drag.last[1]]] };
-    state.strokes = state.strokes.concat([drag.es]);
+    // the pass itself, painted out of the ink drawn before it (none with Whole lines: what it touches goes whole)
+    drag.es = eraserWhole() ? null : { erase: true, r: eraserR(), tip: eraserSquare() ? "square" : "round", points: [[drag.last[0], drag.last[1]]] };
+    if (drag.es) state.strokes = state.strokes.concat([drag.es]);
     canvas.style.cursor = "none";
     render();
   }
@@ -13185,23 +13319,23 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // hands over a handle to the file, see openHandles) is mostly one of a folder of them, as renders and drawing sets
   // are: ← and → open the file before and after it there, PDFs and pictures alike, in the order Explorer and Finder list
   // them by name (b2 before b10), as a photo viewer does. The browser
-  // hands over the file alone, never the folder it is in, so the first time the folder is chosen once: a small box says
-  // why, and the browser's folder picker opens in that folder (Select Folder, then View files). A folder above it does
-  // as well. The folders chosen are kept (in IndexedDB, the one place a browser keeps a handle; the ten chosen last),
+  // hands over the file alone, never the folder it is in, so the first time the folder is chosen once: the arrow opens
+  // the browser's folder picker in that folder straight away (Select Folder, then View files), with no box of ours
+  // first. A folder above it does as well. The folders chosen are kept (in IndexedDB, the one place a browser keeps a handle; the ten chosen last),
   // so a file opened from one later goes straight through it, the browser asking again at most whether the folder
   // may be read. PDFs and pictures (PNG, JPG, WebP, GIF, BMP and AVIF) are gone through, only while the file is open on
   // its own: a picture alone, or one PDF with no pages from another file added. Pages stay on PageUp and PageDown.
   // Markup not saved is asked about first; the folder is read again at each step, so a file saved into it meanwhile is
   // there. Chrome will not hand over Downloads, the Desktop, Documents or the home folder themselves (it says they hold
-  // system files), and renders are mostly saved straight into one of them: so the box offers the files instead, Choose
-  // the files… opening the browser's file picker in the folder, where they are all selected (Ctrl+A, ⌘A on a Mac) and
-  // opened. Those are gone through, in name order, for as long as one of them is open in this window. One that will
+  // system files), and renders are mostly saved straight into one of them: so when the folder picker comes back with
+  // none, the next press opens the browser's file picker in the folder instead, where they are all selected (Ctrl+A,
+  // ⌘A on a Mac) and opened. Those are gone through, in name order, for as long as one of them is open in this window. One that will
   // not open, or has gone, is passed over.
   // the file on screen as opened from a file: { file, handle, dir: the folder it is in, once known, list: or the files
   // chosen with it (or opened together with it from the system: openHandles), listSay: how they came, for the status,
   // doc: the document a PDF opened as }
   var here = null;
-  var OPEN_NAME = /\.(pdf|png|jpe?g|webp|gif|bmp|avif)$/i, FOLDERS_KEPT = 10, stepping = null, folderAsk = null;
+  var OPEN_NAME = /\.(pdf|png|jpe?g|webp|gif|bmp|avif)$/i, FOLDERS_KEPT = 10, stepping = null;
   function hereNow() {
     if (!here || state.blank) return null;
     return here.doc ? (doc === here.doc && doc.sources.length === 1 ? here : null) : (!doc && state.file === here.file ? here : null);
@@ -13314,43 +13448,46 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       return open(to, []);
     });
   }
-  // the first time: what the folder is for, then the browser's folder picker, opened in it
+  // the first time: straight to the browser's folder picker, opened in the file's folder (Select Folder, then View
+  // files), with nothing of ours to read first; the folder is kept, so it is not asked for again. Chrome will not hand
+  // over Downloads, the Desktop or Documents as a folder (it says they hold system files): when the folder picker
+  // comes back with none, the next press opens the file picker there instead, to select them all
   function askFolder(h, d) {
-    if (typeof window.showDirectoryPicker !== "function") { status("This browser cannot look in the folder " + h.file.name + " is in."); return; }
-    folderAsk = { h: h, d: d };
-    $("folderNote").textContent = "← and → open the files before and after " + h.file.name + " in its folder (PDFs and pictures, in name order). The browser handed over this file alone, so choose its folder once, or a folder above it (Select Folder, then View files): it is remembered for next time. Chrome will not open Downloads, the Desktop or Documents themselves: for a file there, Choose the files… and select them all (Ctrl+A, or ⌘A on a Mac), or keep the files in a folder of their own.";
-    $("folderFiles").hidden = typeof window.showOpenFilePicker !== "function";
-    openModal("folderModal", "folderGo");
+    var dirs = typeof window.showDirectoryPicker === "function", files = typeof window.showOpenFilePicker === "function";
+    if (!dirs && !files) { status("This browser cannot look in the folder " + h.file.name + " is in."); return; }
+    if (files && (h.askFiles || !dirs)) pickFilesBy(h, d); else pickFolderBy(h, d);
   }
-  $("folderGo").addEventListener("click", function () {
-    var a = folderAsk;
-    folderAsk = null; closeModal("folderModal");
-    if (!a || hereNow() !== a.h) return;
-    Promise.resolve().then(function () { return window.showDirectoryPicker({ mode: "read", startIn: a.h.handle }); }).then(function (root) {
-      return Promise.resolve(root.resolve(a.h.handle)).then(function (path) {
-        if (!path || !path.length) { status(root.name + " does not hold " + a.h.file.name + ": choose the folder it is in, or one above it. ← and → ask again."); return; }
+  function pickFolderBy(h, d) {
+    Promise.resolve().then(function () { return window.showDirectoryPicker({ mode: "read", startIn: h.handle }); }).then(function (root) {
+      return Promise.resolve(root.resolve(h.handle)).then(function (path) {
+        if (!path || !path.length) { status(root.name + " does not hold " + h.file.name + ": choose the folder it is in, or one above it. ← and → ask again."); return; }
         keepFolder(root);
-        return walkTo(root, path).then(function (dir) { a.h.dir = dir; if (hereNow() === a.h) stepPicture(a.d); });
+        return walkTo(root, path).then(function (dir) { h.dir = dir; if (hereNow() === h) stepPicture(d); });
       });
-    }).catch(function (err) { status(err && err.name === "AbortError" ? "No folder chosen: ← and → ask again. Chrome will not open Downloads, the Desktop or Documents themselves: for a file there, Choose the files… instead." : "That folder could not be opened."); });
-  });
+    }).catch(function (err) {
+      if (!err || err.name !== "AbortError") { status("That folder could not be opened."); return; }
+      if (typeof window.showOpenFilePicker !== "function") { status("No folder chosen: ← and → ask again."); return; }
+      h.askFiles = true;
+      status("No folder chosen. In Downloads, the Desktop or Documents, which Chrome will not open as a folder, " + (d > 0 ? "→" : "←") + " again opens the files there: select them all (Ctrl+A, or ⌘A on a Mac), then Open.");
+    });
+  }
   // or the files themselves, all selected in the browser's file picker (opened in the folder): those are gone through
-  $("folderFiles").addEventListener("click", function () {
-    var a = folderAsk;
-    folderAsk = null; closeModal("folderModal");
-    if (!a || hereNow() !== a.h) return;
-    Promise.resolve().then(function () { return window.showOpenFilePicker({ multiple: true, startIn: a.h.handle, types: PICK_TYPES }); }).then(function (picked) {
+  function pickFilesBy(h, d) {
+    Promise.resolve().then(function () { return window.showOpenFilePicker({ multiple: true, startIn: h.handle, types: PICK_TYPES }); }).then(function (picked) {
       var list = Array.prototype.filter.call(picked || [], function (q) { return q && q.kind === "file" && OPEN_NAME.test(q.name); });
-      return Promise.all(list.map(function (q) { return Promise.resolve().then(function () { return q.isSameEntry(a.h.handle); }).catch(function () { return false; }); })).then(function (same) {
+      return Promise.all(list.map(function (q) { return Promise.resolve().then(function () { return q.isSameEntry(h.handle); }).catch(function () { return false; }); })).then(function (same) {
         // the one open is among them, chosen or not (as its own handle)
-        list = list.filter(function (q, i) { return !same[i]; }).concat([a.h.handle]).sort(function (x, y) { return byName(x.name, y.name); });
-        if (list.length < 2) { status("Only " + a.h.file.name + " chosen: ← and → ask again. Select them all (Ctrl+A, or ⌘A on a Mac), then Open."); return; }
-        a.h.list = list;
-        if (hereNow() === a.h) stepPicture(a.d);
+        list = list.filter(function (q, i) { return !same[i]; }).concat([h.handle]).sort(function (x, y) { return byName(x.name, y.name); });
+        if (list.length < 2) { status("Only " + h.file.name + " chosen: ← and → ask again. Select them all (Ctrl+A, or ⌘A on a Mac), then Open."); return; }
+        h.list = list;
+        if (hereNow() === h) stepPicture(d);
       });
-    }).catch(function (err) { status(err && err.name === "AbortError" ? "No files chosen: ← and → ask again." : "Those files could not be opened."); });
-  });
-  $("folderCancel").addEventListener("click", function () { folderAsk = null; closeModal("folderModal"); status("← and → go through the folder's files once it is chosen: they ask again."); });
+    }).catch(function (err) {
+      if (!err || err.name !== "AbortError") { status("Those files could not be opened."); return; }
+      if (typeof window.showDirectoryPicker === "function") h.askFiles = false;
+      status("No files chosen: ← and → ask for the folder again.");
+    });
+  }
   // Add image: a picture goes onto the page; a PDF's pages are added after this page
   $("addImg").addEventListener("click", function () { $("addFile").click(); });
   $("addFile").addEventListener("change", function (e) { var f = e.target.files[0]; e.target.value = ""; if (isPdf(f)) addPages([f]); else addPicture(f); });
@@ -13907,7 +14044,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // of one of its fields, leaves it open.
   var pressedOn = null;
   document.addEventListener("pointerdown", function (e) { pressedOn = e.target; }, true);
-  ["setModal", "pdfModal", "formModal", "proModal", "folderModal", "instModal"].forEach(function (id) {
+  ["setModal", "pdfModal", "formModal", "proModal", "instModal"].forEach(function (id) {
     $(id).addEventListener("click", function (e) { if (e.target === $(id) && pressedOn === $(id)) closeModal(id); });
     $(id).addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeModal(id); } });
   });
@@ -14685,7 +14822,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   function fileLook() {
     return { type: own(FONTS, state.font) ? { font: state.font, bold: !!state.bold, italic: !!state.italic, caps: CASES.indexOf(state.caps) > 0 ? state.caps : "" } : null,
              unit: own(UNITS, state.unit) ? state.unit : null,
-             takeLab: ["value", "none", "both"].indexOf(state.takeLab) >= 0 ? state.takeLab : null };
+             takeLab: ["value", "none", "name", "both"].indexOf(state.takeLab) >= 0 ? state.takeLab : null };
   }
   // The markup of the pages being written, as the bytes of render-markup.json (null when there is none), and fixed:
   // the numbers of the pages whose markup could not all go in, which keep it drawn into the page for good (their
@@ -15000,7 +15137,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       if (has(n, "end")) o.end = oneOf(n.end, NOTE_ENDS);
       if (has(n, "fillc")) o.fillc = n.fillc === "none" ? "none" : color(n.fillc);
       if (has(n, "inkc")) o.inkc = color(n.inkc);
-      if (has(n, "leadW")) o.leadW = oneOf(n.leadW, ["thin", "thick"]);
+      if (has(n, "leadW")) o.leadW = oneOf(n.leadW, ["thin", "thick", "heavy"]);
       if (has(n, "endSize")) o.endSize = oneOf(n.endSize, ARROW_SIZES.filter(Boolean));
       // an angled leader, and the shoulder its bend was dragged to, in text heights to the hundredth as the handle
       // sets it (noteData); a straight leader has neither, so a shoulder on one is not what this app writes
@@ -15023,9 +15160,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       if (has(n, "lead")) o.lead = num(n.lead, 0, 100);
       if (has(n, "track")) o.track = num(n.track, -10000, 10000);
       if (has(n, "gap")) o.gap = num(n.gap, 0, 100);
-      if (has(n, "cols")) o.cols = oneOf(n.cols, [1, 2, 3, 4]);
+      if (has(n, "cols")) o.cols = oneOf(n.cols, [1, 2, 3, 4, 5]);
       if (has(n, "bg")) o.bg = n.bg === "" ? "" : color(n.bg);
-      if (has(n, "out")) o.out = oneOf(n.out, ["", "thin", "medium", "thick"]);
+      if (has(n, "out")) o.out = oneOf(n.out, ["", "thin", "medium", "thick", "heavy"]);
       // the PDF comment a note was saved as (putComments): its own name there, to find it again
       if (has(n, "cid") && typeof n.cid === "string" && CID_RE.test(n.cid)) o.cid = n.cid;
       made(n, o);
@@ -15156,7 +15293,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       var out = { groups: groups, images: images, imgs: [], type: null, unit: null, takeLab: null, title: null, office: null, tcols: has(raw, "tcols") ? cleanCols(list(raw.tcols, 20)) : null };
       if (has(raw, "type")) { var t = obj(raw.type); if (!own(FONTS, t.font)) bad(); out.type = { font: t.font, bold: bool(t.bold), italic: has(t, "italic") ? bool(t.italic) : false, caps: oneOf(t.caps, CASES) }; }
       if (has(raw, "unit")) out.unit = own(UNITS, raw.unit) ? raw.unit : bad();
-      if (has(raw, "takeLab")) out.takeLab = oneOf(raw.takeLab, ["value", "none", "both"]);
+      if (has(raw, "takeLab")) out.takeLab = oneOf(raw.takeLab, ["value", "none", "name", "both"]);
       if (has(raw, "title")) { var tt = obj(raw.title); out.title = {}; TITLE_SHARED.forEach(function (k) { out.title[k] = has(tt, k) ? str(tt[k], 120) : ""; }); }
       if (has(raw, "office")) out.office = str(raw.office, 120);
       out.pages = raw.pages.map(function (p, i) {
@@ -15748,7 +15885,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
                tip: tipOk(o.tip), dash: dashOk(o.dash), end: headOk(o.end) || (arrow ? "arrow" : ""), start: headOk(o.start),
                endLook: headOk(o.endLook) || headOk(o.end) || "arrow", startLook: headOk(o.startLook) || headOk(o.start) || "arrow", endSize: endSize(o),
                startSize: o.startSize != null ? inkStartSize(o) : endSize(o),
-               fillLook: o.fillLook === "solid" || o.fill === "solid" || o.fill === "white" ? "solid" : "tint", see: o.see === true,
+               fillLook: o.fillLook === "hatch" || o.fillLook === "cross" ? o.fillLook : o.fillLook === "solid" || o.fill === "solid" || o.fill === "white" ? "solid" : "tint", see: o.see === true,
                form: gone ? "free" : own(FORMS, o.form) ? o.form : dflt.form, forms: kind === "shape" ? (Array.isArray(o.forms) ? o.forms.slice(0, SHAPE_GROUPS.length) : dflt.forms.slice()) : inkForms(o, dflt),
                lineSlot: LINE_SLOT.indexOf(o.lineSlot) >= 0 ? o.lineSlot : dflt.lineSlot,
                slots: dflt.slots.map(function (c, k) { return validColor(sl[k], c); }), wslots: dflt.wslots.map(function (w, k) { return num(ws[k], PEN_MIN, PEN_MAX, w); }),
@@ -15825,7 +15962,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (d.v >= 4 && typeof d.wheelErase === "boolean") state.wheelErase = d.wheelErase;
     if (typeof d.ratio === "number" && isFinite(d.ratio) && d.ratio > 0) state.ratio = d.ratio;
     // the eraser's own shape; before it had one it went with the pen's tip
-    state.eraserTip = d.eraserTip === "square" || (d.eraserTip == null && state.pen.tip === "square") ? "square" : "round";
+    state.eraserTip = ERASER_TIPS.indexOf(d.eraserTip) >= 0 ? d.eraserTip : d.eraserTip == null && state.pen.tip === "square" ? "square" : "round";
     // what every title block says, the initials and the office's name, and the office's own stamps (from version 5):
     // words of up to 120 characters (initials 8, a stamp's 40), and at most 20 stamps, each with a colour
     var str = function (v, n) { return typeof v === "string" ? v.slice(0, n) : ""; };
@@ -15855,7 +15992,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     state.tcolSeq = Math.max(num(d.tcolSeq, 0, 999999, 0), (state.tcols || []).reduce(function (m, c) { return tcolOwn(c.k) ? Math.max(m, +c.k.slice(1)) : m; }, 0));
     var sel = d.takeSel && typeof d.takeSel === "object" ? d.takeSel : {};
     ["area", "len", "count"].forEach(function (k) { var g = groupOf(sel[k]); state.takeSel[k] = g && g.kind === k ? g.id : null; });
-    if (d.takeLab === "none" || d.takeLab === "both" || d.takeLab === "value") state.takeLab = d.takeLab;
+    if (["none", "name", "value", "both"].indexOf(d.takeLab) >= 0) state.takeLab = d.takeLab;
     // the report's CSV format, once one has been chosen
     if (d.csv === "en" || d.csv === "eu") state.csv = d.csv;
     // the mode is kept, but without Pro the take-off modes go back to Dimension
