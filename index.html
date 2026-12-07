@@ -1087,6 +1087,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       <div class="blk" id="picEditor" hidden>
         <div class="tbar">
           <h2 class="tname" id="picEdTitle">Picture</h2>
+          <button type="button" class="cmd" id="picDup" aria-label="Duplicate" title="Duplicate: a copy just beside it, picked (Alt-drag it to drag a copy off)"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15V4h11"/><path d="M8.5 8.5h11.5v11.5H8.5z"/><path d="M14.25 11.5v5.5M11.5 14.25h5.5"/></svg></button>
           <button type="button" class="cmd" id="delPic" aria-label="Delete picture" title="Delete picture"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16M9.5 6.5V4h5v2.5M6 6.5l1 14h10l1-14M10 10.5V17M14 10.5V17"/></svg></button>
         </div>
         <!-- a totals table: what it adds up and its columns (the same in every table), then its look in named groups
@@ -1158,14 +1159,17 @@ body.side-right.rulers #cmtPanel { left: 32px; }
           <button type="button" class="cmd" id="picRight" aria-label="Rotate right" title="Rotate right: a quarter turn clockwise"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6"/><path d="M18.4 15a8 8 0 1 1-1.9-8.3L21 10"/></svg></button>
         </div>
         <div class="blk" id="picLineWrap">
-          <div class="keys" id="picLine" role="group" aria-label="Crop, outline, see-through and duplicate">
+          <div class="keys" id="picLine" role="group" aria-label="Crop, corners, outline and see-through">
             <button type="button" class="key" id="picCrop" aria-pressed="false" aria-label="Crop" title="Crop: drag its edges in, or inside it to slide what shows · Enter keeps it, Esc goes back"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v16h16M2 6h16v16"/></svg></button>
+            <button type="button" class="key opens" id="picRound" aria-haspopup="true" aria-expanded="false" aria-label="Corners" title="Corners · Square"></button>
             <button type="button" class="key opens" id="picOutline" aria-haspopup="true" aria-expanded="false" aria-label="Outline" title="Outline · None"></button>
             <button type="button" class="key opens" id="picSee" aria-haspopup="true" aria-expanded="false" aria-label="See-through" title="See-through · Solid"></button>
-            <button type="button" class="cmd" id="picDup" aria-label="Duplicate" title="Duplicate: a copy just beside it, picked (Alt-drag it to drag a copy off)"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15V4h11"/><path d="M8.5 8.5h11.5v11.5H8.5z"/><path d="M14.25 11.5v5.5M11.5 14.25h5.5"/></svg></button>
           </div>
           <div class="pal" id="picLineColors" role="group" aria-label="Outline colour" hidden></div>
           <div class="keys" id="picLineWidths" role="group" aria-label="Outline width" hidden></div>
+          <div id="picRoundHome" hidden><div class="ftail" id="picRoundBox">
+            <label class="disp" for="picRadius" id="picRadiusWrap" title="How round its corners are: the radius, from square corners to half its shorter side (a square picture is then a circle)"><span class="w">Round</span><input id="picRadius" type="range" min="0" max="50" step="1" aria-label="How round its corners are"><span class="u" id="picRadiusSay">0 %</span></label>
+          </div></div>
           <div id="picSeeHome" hidden><div class="ftail" id="picSeeBox">
             <label class="disp" for="picAlpha" id="picAlphaWrap" title="How much of it shows: any amount from 10 % to solid"><span class="w">Shows</span><input id="picAlpha" type="range" min="10" max="100" step="5" aria-label="How much it shows"><span class="u" id="picAlphaSay">100 %</span></label>
           </div></div>
@@ -4200,6 +4204,24 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // the see-through key's chequers (what shows through), 4 by 4 squares in a 20 by 16 frame
   var PIC_CHECKER = (function () { var d = ""; for (var r = 0; r < 4; r++) for (var c = 0; c < 5; c++) if ((r + c) % 2 === 0) d += "M" + (6 + 4 * c) + " " + (4 + 4 * r) + "h4v4h-4z"; return d; })();
   function picAlphaOf(q) { return q && q.alpha != null && q.alpha < 1 ? q.alpha : 1; }
+  // A picture's corners: square, or rounded with a radius of a part of its shorter side (q.rc, up to a half: a square
+  // picture is then a circle), so that it keeps its look as it is resized or cropped. A menu of four and a slider for
+  // anything between. Pictures from a file only: a stamp and a title block are drawn with frames of their own.
+  var PIC_ROUNDS = [0, 0.05, 0.12, 0.25];
+  var PIC_ROUND_NAMES = { 0: "Square", 0.05: "Slightly rounded", 0.12: "Rounded", 0.25: "Very rounded" };
+  function picRoundOf(q) { return q && !q.kind && typeof q.rc === "number" && q.rc > 0 ? Math.min(q.rc, 0.5) : 0; }
+  function picRadius(q) { return picRoundOf(q) * Math.min(q.w, q.h); }
+  // its pictogram: a corner, as round as the radius (drawn larger than it is, so that the small ones show)
+  function cornerSvg(rc) {
+    var r = Math.round(15 * Math.sqrt(Math.min(rc, 0.5) / 0.5) * 100) / 100;
+    return '<svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="' + (r ? "round" : "miter") + '" aria-hidden="true">'
+      + '<path d="M7 21V' + (4 + r) + (r ? "a" + r + " " + r + " 0 0 1 " + r + " " + -r : "") + 'H27"/></svg>';
+  }
+  function picRoundNamed(rc) { return own(PIC_ROUND_NAMES, String(rc)); }
+  function picRoundName(rc) { return picRoundNamed(rc) ? PIC_ROUND_NAMES[rc] : "Rounded · " + Math.round(rc * 100) + " %"; }
+  function picRoundItem(rc) {
+    return { name: picRoundName(rc), title: "Corners · " + (rc ? picRoundName(rc) + (picRoundNamed(rc) ? " · " + Math.round(rc * 100) + " %" : "") : "Square"), svg: cornerSvg(rc) };
+  }
   function croppable(q) { return !!q && !q.kind && !!picStore[q.id]; }
   // Cropping the picture picked: its edges and corners then crop it rather than resize it, a drag inside slides what
   // shows of the image under its box, and the rest of the image shows faintly round it. Enter or Done keeps the crop,
@@ -4263,6 +4285,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   function drawOutline(c, q) {
     var l = q.line, lw = picLineWidth(q), w = q.w, h = q.h, x = -w / 2, y = -h / 2, d = outlineDash(l), col = colorDef(l.c, "black").fill;
     c.strokeStyle = col; c.fillStyle = col; c.lineWidth = lw; c.lineJoin = "miter"; c.lineCap = "butt";
+    var rr = picRadius(q);
+    if (rr > 0) { drawRoundOutline(c, x, y, w, h, Math.min(rr, w / 2, h / 2), lw, d); return; }
     if (d === "double") {
       var o = lw * 1.25;
       c.strokeRect(x - o, y - o, w + 2 * o, h + 2 * o);
@@ -4275,6 +4299,45 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     outlineDashes(x, y, w, h, lw, pat, function (a, b, rw, rh) { c.rect(a, b, rw, rh); });
     c.fill();
   }
+  // the outline round a picture with rounded corners, x, y, w by h, the corners r round: solid, its rounded box;
+  // double, a line either side of its edge, the outer one rounder, the inner less; dashed, the pattern fitted to each
+  // side from the middle of one corner to the middle of the next (outlineRuns), so that every corner is a whole dash
+  // going round it, the dashes stroked along the box with flat ends
+  function drawRoundOutline(c, x, y, w, h, r, lw, d) {
+    if (d === "double") {
+      var o = lw * 1.25;
+      rrPath(c, x - o, y - o, w + 2 * o, h + 2 * o, r + o); c.stroke();
+      if (w > 2 * o + lw && h > 2 * o + lw) { rrPath(c, x + o, y + o, w - 2 * o, h - 2 * o, Math.max(0, r - o)); c.stroke(); }
+      return;
+    }
+    var pat = d ? outlinePattern(d, lw) : null, P = pat ? pat.reduce(function (a, b) { return a + b; }, 0) : 0, A = Math.PI * r / 4;
+    // the four sides, each from the middle of the corner before it: its corner's centre, the angle it starts at, the
+    // straight part's ends
+    var sides = [
+      { c0: [x + r, y + r], a0: 1.25 * Math.PI, p: [x + r, y], q: [x + w - r, y], c1: [x + w - r, y + r], a1: 1.5 * Math.PI },
+      { c0: [x + w - r, y + r], a0: 1.75 * Math.PI, p: [x + w, y + r], q: [x + w, y + h - r], c1: [x + w - r, y + h - r], a1: 0 },
+      { c0: [x + w - r, y + h - r], a0: 0.25 * Math.PI, p: [x + w - r, y + h], q: [x + r, y + h], c1: [x + r, y + h - r], a1: 0.5 * Math.PI },
+      { c0: [x + r, y + h - r], a0: 0.75 * Math.PI, p: [x, y + h - r], q: [x, y + r], c1: [x + r, y + r], a1: Math.PI }
+    ];
+    var Ls = sides.map(function (sd) { return 2 * A + Math.hypot(sd.q[0] - sd.p[0], sd.q[1] - sd.p[1]); });
+    if (!pat || Math.min.apply(null, Ls) < P) { rrPath(c, x, y, w, h, r); c.stroke(); return; }     // (too small for one dash and gap: a line)
+    c.beginPath();
+    sides.forEach(function (sd, k) {
+      var S = Ls[k] - 2 * A;
+      outlineRuns(Ls[k], pat, 0).forEach(function (run) {
+        var a = run[0], b = run[1], at = function (t) {          // the point t along the side
+          if (t <= A) { var g = sd.a0 + t / Math.max(r, 1e-9); return [sd.c0[0] + r * Math.cos(g), sd.c0[1] + r * Math.sin(g)]; }
+          if (t <= A + S) { var f = S ? (t - A) / S : 0; return [sd.p[0] + (sd.q[0] - sd.p[0]) * f, sd.p[1] + (sd.q[1] - sd.p[1]) * f]; }
+          var g2 = sd.a1 + (t - A - S) / Math.max(r, 1e-9); return [sd.c1[0] + r * Math.cos(g2), sd.c1[1] + r * Math.sin(g2)];
+        };
+        var p0 = at(a); c.moveTo(p0[0], p0[1]);
+        if (a < A && r > 0) c.arc(sd.c0[0], sd.c0[1], r, sd.a0 + a / r, sd.a0 + Math.min(b, A) / r);
+        if (b > A && a < A + S) { var p1 = at(Math.min(b, A + S)); c.lineTo(p1[0], p1[1]); }
+        if (b > A + S && r > 0) c.arc(sd.c1[0], sd.c1[1], r, sd.a1 + (Math.max(a, A + S) - A - S) / r, sd.a1 + (b - A - S) / r);
+      });
+    });
+    c.stroke();
+  }
   // Pictures are drawn about their middle, turned. Some are drawn by code rather than from a file (q.kind: a totals
   // table), so they are always as live as what they show; those have no entry in picStore.
   function drawPics(c) {
@@ -4284,8 +4347,13 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       c.save(); c.translate(q.x + q.w / 2, q.y + q.h / 2); c.rotate(r);
       if (q.alpha != null && q.alpha < 1) c.globalAlpha = q.alpha;     // see-through: the page shows through it, outline and all
       if (q.kind) drawKindPic(c, q);
-      else if (!q.crop) c.drawImage(im, -q.w / 2, -q.h / 2, q.w, q.h);
-      else { var cr = q.crop, nw = im.naturalWidth, nh = im.naturalHeight; c.drawImage(im, cr[0] * nw, cr[1] * nh, (cr[2] - cr[0]) * nw, (cr[3] - cr[1]) * nh, -q.w / 2, -q.h / 2, q.w, q.h); }
+      else {
+        var rr = picRadius(q);
+        if (rr > 0) { c.save(); rrPath(c, -q.w / 2, -q.h / 2, q.w, q.h, rr); c.clip(); }     // rounded corners: what lies outside them left out
+        if (!q.crop) c.drawImage(im, -q.w / 2, -q.h / 2, q.w, q.h);
+        else { var cr = q.crop, nw = im.naturalWidth, nh = im.naturalHeight; c.drawImage(im, cr[0] * nw, cr[1] * nh, (cr[2] - cr[0]) * nw, (cr[3] - cr[1]) * nh, -q.w / 2, -q.h / 2, q.w, q.h); }
+        if (rr > 0) c.restore();
+      }
       // an outline round it: a picture's, a stamp's or a title block's (a totals table has its own frame)
       if (q.line && q.kind !== "legend") drawOutline(c, q);
       c.restore();
@@ -6051,8 +6119,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     kitFlyClose(false);
   });
   function kitMenuKey(btn, cfg) {
-    var it = cfg.item(cfg.value);
-    if (btn._v !== cfg.value) { btn.innerHTML = it.svg; btn._v = cfg.value; }
+    if (btn._v !== cfg.value) { btn.innerHTML = cfg.face ? cfg.face(cfg.value) : cfg.item(cfg.value).svg; btn._v = cfg.value; }     // (face: its own, if it is not its menu's)
     btn.title = cfg.title; btn._cfg = cfg;
     if (btn._made) return;
     btn._made = true;
@@ -6359,9 +6426,14 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     }
     // the line: rolled up one key, its menu all ten (ids: lineSolid, lineDash, lineCloud...); rolled down four keys,
     // each with its corner menu of the ten to choose what it holds
+    // the rolled-up key's face: the line in use and under it another, fainter (dashed under a solid line, solid under
+    // any other), so that it says it is the key for the type of line
+    var lineFace = function (d) {
+      return kitSvg('<g transform="translate(0 -4)">' + LINES[d].svg + '</g><g transform="translate(0 5)" opacity=".4">' + LINES[d ? "" : "dash"].svg + "</g>", true);
+    };
     var lineItem = function (d) { return { name: LINES[d].name, title: "Line · " + (LINES[d].title || LINES[d].name), svg: kitSvg(LINES[d].svg, true) }; };
     var lineIds = {}; LINE_FIXED.concat(LINE_SLOT).forEach(function (d) { lineIds[d] = "line" + (d ? d.charAt(0).toUpperCase() + d.slice(1) : "Solid"); });
-    kitMenuKey($("penLine"), { value: p.dash || "", title: "Line · " + LINES[p.dash || ""].name, options: LINE_FIXED.concat(LINE_SLOT), item: lineItem, flyLabel: "Line", ids: lineIds,
+    kitMenuKey($("penLine"), { value: p.dash || "", title: "Line · " + LINES[p.dash || ""].name, options: LINE_FIXED.concat(LINE_SLOT), item: lineItem, flyLabel: "Line", ids: lineIds, face: lineFace,
       pick: function (d) { state.pen.dash = d; sync(); },
       preview: function (d) { penPreview(d != null ? { dash: d } : null); } });
     kitRow($("penLines"), { sig: kind + "|" + p.lslots.join(), kind: "key", fixed: [], slots: p.lslots, options: LINE_FIXED.concat(LINE_SLOT), value: p.dash || "",
@@ -7432,6 +7504,17 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var pl = spic && spic.line, pv = pl ? outlineDash(pl) || "solid" : "", plk = outlineK(pl);
     kitMenuKey($("picOutline"), { value: pv, title: pl ? "Outline · " + outlineName(pv) + " · " + outlineWidthName(plk) : "Outline · None", options: OUTLINE_LINES, flyLabel: "Outline",
       item: outlineItem, ids: OUTLINE_IDS, pick: function (v) { setPicLine(v); } });
+    // its corners: square, or rounded (a menu of four, and the slider in it); a stamp's or a title block's are its own
+    var prc = picRoundOf(spic), rk = $("picRound");
+    kitMenuKey(rk, { value: prc, title: pk ? "Corners: for photos and scans (a stamp or a title block is drawn with a frame of its own)" : picRoundItem(prc).title,
+      options: PIC_ROUNDS, flyLabel: "Corners", tail: $("picRoundBox"), item: picRoundItem,
+      ids: { 0: "picRound0", 0.05: "picRound5", 0.12: "picRound12", 0.25: "picRound25" },
+      pick: function (v) { setPicRound(v); } });
+    rk.disabled = !!pk;
+    if (document.activeElement !== $("picRadius")) $("picRadius").value = String(Math.round(prc * 100));
+    $("picRadiusSay").textContent = Math.round(prc * 100) + " %";
+    $("picRadius").setAttribute("aria-valuetext", prc ? Math.round(prc * 100) + " % of its shorter side" : "Square");
+    $("picDup").hidden = pk === "legend";        // (a totals table's look takes its place; it has none of the row)
     var pa = picAlphaOf(spic);
     kitMenuKey($("picSee"), { value: pa, title: picSeeItem(pa).title, options: PIC_SEES, flyLabel: "See-through", tail: $("picSeeBox"),
       item: picSeeItem, ids: { 1: "picSeeSolid", 0.75: "picSee75", 0.5: "picSee50", 0.25: "picSee25" },
@@ -13605,6 +13688,19 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     sync(); render();
   }
   $("picAlpha").addEventListener("input", function (e) { setPicAlpha(+e.target.value / 100, true); });
+  // how round the corners of the picture picked are: from the menu, or its slider (one step to undo for the whole drag)
+  var roundSlid = false;
+  function setPicRound(v, sliding) {
+    var q = selectedPic(); if (!q || q.kind) return;
+    v = clamp(Math.round(v * 100) / 100, 0, 0.5);
+    if (picRoundOf(q) === v) return;
+    if (!sliding || !roundSlid) snapshot();
+    roundSlid = !!sliding;
+    if (v > 0) q.rc = v; else delete q.rc;
+    sync(); render();
+  }
+  $("picRadius").addEventListener("input", function (e) { setPicRound(+e.target.value / 100, true); });
+  $("picRadius").addEventListener("change", function () { roundSlid = false; });
   $("picAlpha").addEventListener("change", function () { picSlid = false; });
   // a copy of the picture picked, just beside it (down and right, or back where the page runs out), in front and picked
   function duplicatePic() {
@@ -14954,6 +15050,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         if (q.n != null) o.n = q.n; if (q.rot) o.rot = q.rot; if (q.line && !shot) o.line = outlineOf(q.line.c, outlineK(q.line), outlineDash(q.line));
         if (q.alpha != null && q.alpha < 1) o.alpha = q.alpha;
         if (q.crop && !q.kind) o.crop = q.crop.slice();
+        if (picRoundOf(q)) o.rc = picRoundOf(q);
         if (q.at != null) o.at = q.at; if (q.by != null) o.by = q.by; if (q.who != null) o.who = q.who;
         return o;
       });
@@ -15333,6 +15430,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       }
       // how much of it shows (see-through), from a tenth to solid
       if (has(q, "alpha")) { o.alpha = num(q.alpha, 0.1, 1); if (o.alpha >= 1) delete o.alpha; }
+      // how round its corners are (a part of its shorter side, up to a half); none on one drawn by code
+      if (has(q, "rc") && typeof q.rc === "number" && isFinite(q.rc) && q.rc > 0 && !o.kind) o.rc = Math.min(q.rc, 0.5);
       // the part of its image a picture shows: four fractions, left and top under right and bottom (not a code-drawn one's)
       if (has(q, "crop")) {
         if (o.kind || !Array.isArray(q.crop) || q.crop.length !== 4) bad();
@@ -15533,6 +15632,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       else picStore[id] = m.imgs[q.img];
       if (q.n != null) o.n = q.n; if (q.rot != null) o.rot = q.rot; if (q.line) o.line = q.line; if (q.alpha != null) o.alpha = q.alpha;
       if (q.crop && !q.kind) o.crop = q.crop.slice();
+      if (q.rc != null && !q.kind) o.rc = q.rc;
       if (q.at != null) o.at = q.at; if (q.by != null) o.by = q.by; if (q.who != null) o.who = q.who;
       return o;
     });
