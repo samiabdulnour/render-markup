@@ -797,7 +797,9 @@ body.has-pages #stripGrip { display: block; }
 /* Options, Folders: the folders ← and → may read, each with a key to forget it */
 .optgroup { display: flex; flex-direction: column; gap: 6px; }
 .optgroup[hidden] { display: none; }
-.foldlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.foldlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 40vh; overflow-y: auto; }
+/* folders dragged over Options: the Folders part marked as where they go */
+.optgroup.dropping { outline: 2px dashed var(--accent); outline-offset: 6px; border-radius: 4px; }
 .foldlist:empty, #foldSay:empty { display: none; }
 .foldlist li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
 .foldlist .nm { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
@@ -1363,7 +1365,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         <div class="optrow"><span id="foldName">Folders</span><button type="button" id="foldAdd" title="Let Drawing Editor read a folder, and every folder inside it, for ← and →">Add folder…</button></div>
         <ul class="foldlist" id="foldList" aria-labelledby="foldName"></ul>
         <p class="note" id="foldSay" role="status" aria-live="polite"></p>
-        <p class="note">Add the folder all your drawings are in, once: ← and → then open the files in every folder inside it without asking. The installed app keeps it; in a browser tab, choose Allow on every visit. No page may read the whole computer, and Chrome will not give Downloads, the Desktop or Documents themselves (folders inside them are fine).</p>
+        <p class="note">Add the folder all your drawings are in, once, or drag folders here from Explorer or Finder, as many as you like at once: ← and → then open the files in every folder inside them without asking. The installed app keeps it; in a browser tab, choose Allow on every visit. No page may read the whole computer, and Chrome will not give Downloads, the Desktop or Documents themselves (folders inside them are fine).</p>
       </div>
     </div>
     <details class="optsub" id="keysBox"><summary id="keysTitle">Shortcuts</summary>
@@ -13498,7 +13500,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // them by name (b2 before b10), as a photo viewer does. The browser
   // hands over the file alone, never the folder it is in, so the first time the folder is chosen once: the arrow opens
   // the browser's folder picker in that folder straight away (Select Folder, then View files), with no box of ours
-  // first. A folder above it does as well, as does one added in Options, Folders. The folders chosen are kept (in IndexedDB, the one place a browser keeps a handle; the ten chosen last),
+  // first. A folder above it does as well, as does one added in Options, Folders, or folders dragged onto the app (as
+  // many at once as are dropped). The folders chosen are kept (in IndexedDB, the one place a browser keeps a handle;
+  // the last 300),
   // so a file opened from one later goes straight through it, the browser asking again at most whether the folder
   // may be read. PDFs and pictures (PNG, JPG, WebP, GIF, BMP and AVIF) are gone through, only while the file is open on
   // its own: a picture alone, or one PDF with no pages from another file added. Pages stay on PageUp and PageDown.
@@ -13512,7 +13516,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // chosen with it (or opened together with it from the system: openHandles), listSay: how they came, for the status,
   // doc: the document a PDF opened as }
   var here = null;
-  var OPEN_NAME = /\.(pdf|png|jpe?g|webp|gif|bmp|avif)$/i, FOLDERS_KEPT = 10, stepping = null;
+  var OPEN_NAME = /\.(pdf|png|jpe?g|webp|gif|bmp|avif)$/i, FOLDERS_KEPT = 300, stepping = null;
   function hereNow() {
     if (!here || state.blank) return null;
     return here.doc ? (doc === here.doc && doc.sources.length === 1 ? here : null) : (!doc && state.file === here.file ? here : null);
@@ -13550,6 +13554,39 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     return Promise.resolve().then(function () { return root.resolve(h); }).catch(function () { return null; }).then(function (path) {
       if (path) return path;
       return Promise.resolve().then(function () { return root.isSameEntry(h); }).catch(function () { return false; }).then(function (same) { return same ? [] : null; });
+    });
+  }
+  // several folders at once (dragged onto the app): each kept, the ones dropped first, unless it is inside another of
+  // them or inside a folder kept already; a folder kept before that is inside one of them goes, as it is covered.
+  // Resolves to { added: the folders new to the list, again: those kept already, covered: those inside one kept,
+  // inner: how many kept before are now covered by one of them }
+  function keepFolders(dirs) {
+    return keptFolders().then(function (list) {
+      return Promise.all(dirs.map(function (d, i) {
+        return Promise.all(dirs.map(function (o, j) { return j === i ? null : inFolder(o, d); }).concat(list.map(function (k) { return inFolder(k, d); })));
+      })).then(function (rel) {
+        var add = [], again = [], covered = [];
+        dirs.forEach(function (d, i) {
+          var r = rel[i], inDrop = false, inKept = false, sameKept = false;
+          r.slice(0, dirs.length).forEach(function (p, j) { if (p && (p.length || j < i)) inDrop = true; });   // inside another dropped, or dropped twice
+          r.slice(dirs.length).forEach(function (p) { if (p && p.length) inKept = true; if (p && !p.length) sameKept = true; });
+          if (inDrop) return;
+          if (inKept && !sameKept) { covered.push(d); return; }
+          if (sameKept) again.push(d);
+          add.push(d);
+        });
+        return Promise.all(list.map(function (k) { return Promise.all(add.map(function (d) { return inFolder(d, k); })); })).then(function (ins) {
+          var rest = [], inner = 0;
+          list.forEach(function (k, i) {
+            if (!ins[i].some(Boolean)) rest.push(k);
+            else if (ins[i].some(function (p) { return p && p.length; })) inner++;
+          });
+          var next = add.concat(rest).slice(0, FOLDERS_KEPT);
+          return foldersStore("readwrite", function (st) { st.put(next, "list"); }).then(function () {
+            return { added: add.filter(function (d) { return again.indexOf(d) < 0; }), again: again, covered: covered, inner: inner };
+          });
+        });
+      });
     });
   }
   function forgetFolder(dir) {
@@ -13714,6 +13751,18 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       if (focusAt != null) { var b = ul.querySelectorAll("button"); (b[Math.min(focusAt, b.length - 1)] || $("foldAdd")).focus(); }
     });
   }
+  // folders dropped on Options, while it is open
+  (function () {
+    var m = $("setModal"), on = function (e) { return !$("foldBox").hidden && e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") >= 0; };
+    ["dragenter", "dragover"].forEach(function (t) { m.addEventListener(t, function (e) { if (!on(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; $("foldBox").classList.add("dropping"); }); });
+    m.addEventListener("dragleave", function (e) { if (!m.contains(e.relatedTarget)) $("foldBox").classList.remove("dropping"); });
+    m.addEventListener("drop", function (e) {
+      $("foldBox").classList.remove("dropping");
+      if (!on(e)) return;
+      e.preventDefault();
+      if (!dropFolders(e.dataTransfer)) foldSay("Only folders are kept here: drop a file on the drawing to open it.");
+    });
+  })();
   $("foldAdd").addEventListener("click", function () {
     var o = { mode: "read" };
     if (here && here.handle && here.handle.kind === "file") o.startIn = here.handle;   // opens where the file open is: go up from there
@@ -14162,8 +14211,44 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   ["dragleave", "drop"].forEach(function (t) {
     stage.addEventListener(t, function (e) { e.preventDefault(); stage.classList.remove("dragging"); });
   });
+  // Folders dragged onto the app (the drawing, the page strip or Options) are kept for ← and →, all at once: one
+  // drop gives the app as many as are dragged, where its folder picker gives one at a time. Chrome will not give some
+  // (Downloads, the Desktop and Documents themselves, a folder holding Windows or the user's own folder): those are
+  // named. The handles are asked for during the drop, the only time the browser hands them over. True when the drop
+  // held folders (any files with them are left)
+  function dropFolders(dt) {
+    var items = Array.prototype.filter.call((dt && dt.items) || [], function (it) { return it.kind === "file"; });
+    var dirs = items.filter(function (it) { var en = typeof it.webkitGetAsEntry === "function" ? it.webkitGetAsEntry() : null; return !!(en && en.isDirectory); });
+    if (!dirs.length) return false;
+    var names = dirs.map(function (it) { var f = it.getAsFile(); return f ? f.name : ""; });
+    var say = function (t) { if ($("setModal").classList.contains("open")) { foldSay(t); writeFolders(); } else status(t); };
+    if (typeof dirs[0].getAsFileSystemHandle !== "function") { say("This browser cannot keep folders for ← and →. Chrome or Edge on a computer can."); return true; }
+    // (asked now, in the drop itself: after it the browser no longer hands them over)
+    var asks = dirs.map(function (it) { try { return Promise.resolve(it.getAsFileSystemHandle()).catch(function () { return null; }); } catch (err) { return Promise.resolve(null); } });
+    Promise.all(asks).then(function (hs) {
+      var got = hs.filter(function (h) { return h && h.kind === "directory"; }), refused = names.filter(function (nm, i) { return !(hs[i] && hs[i].kind === "directory"); });
+      var no = refused.length ? " Chrome would not give " + (refused.length > 1 ? refused.length + " of them (" + refused.join(", ") + ")" : refused[0] || "one") + ": Downloads, the Desktop and Documents themselves, and a folder holding Windows or your user folder, are not given; folders inside them are." : "";
+      if (!got.length) { say("No folder kept." + no); return; }
+      return keepFolders(got).then(function (r) {
+        var a = r.added, g = r.again, c = r.covered, t = [], them = a.length + g.length > 1 ? "them" : "it";
+        if (a.length) t.push(a.length > 1 ? a.length + " folders added: ← and → open the files in them, and in every folder inside them, without asking." : a[0].name + " added: ← and → open the files in it, and in every folder inside it, without asking.");
+        if (g.length) t.push(g.length > 1 ? g.length + " were kept already." : g[0].name + " is kept already.");
+        if (c.length) t.push(c.length > 1 ? c.length + " are inside folders kept already: they open without asking." : c[0].name + " is inside a folder kept already: it opens without asking.");
+        if (r.inner) t.push(r.inner > 1 ? "The " + r.inner + " folders that were kept inside " + them + " go from the list." : "The folder that was kept inside " + them + " goes from the list.");
+        say((t.join(" ") || "Nothing new to keep.") + no);
+      });
+    }).catch(function () { say("Those folders could not be kept."); });
+    return true;
+  }
+  // what a drag over the drawing says: folders (no type) to keep, or a file to open
+  function dropSay(e) {
+    var it = e.dataTransfer && e.dataTransfer.items, all = it && it.length && Array.prototype.every.call(it, function (q) { return q.kind === "file" && !q.type; });
+    $("drop").textContent = all ? "Drop the folders: ← and → then open the files in them" : "Drop the file to open it";
+  }
+  ["dragenter", "dragover"].forEach(function (t) { stage.addEventListener(t, dropSay); });
   stage.addEventListener("drop", function (e) {
     var dt = e.dataTransfer;
+    if (dropFolders(dt)) return;
     if (!dt || !dt.files[0]) return;
     // A drop hands over a handle too where the browser can write files back (it has to be asked for during the drop),
     // so a dropped PDF can be saved into as one opened with Open can. Without one for every file, the files open as
@@ -14192,6 +14277,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     e.preventDefault(); e.stopPropagation();
     var slot = pageSlot(e);
     markPageDrop(-1);
+    if (dropFolders(e.dataTransfer)) return;
     addPages(e.dataTransfer.files, slot - 1);
   });
   // The page strip's width: dragged at its edge (90 to 480 px), kept for next time; wider thumbnails are drawn sharper
