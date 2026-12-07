@@ -1155,6 +1155,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
             <button type="button" class="cmd" id="picDup" aria-label="Duplicate" title="Duplicate: a copy just beside it, picked (Alt-drag it to drag a copy off)"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15V4h11"/><path d="M8.5 8.5h11.5v11.5H8.5z"/><path d="M14.25 11.5v5.5M11.5 14.25h5.5"/></svg></button>
           </div>
           <div class="pal" id="picLineColors" role="group" aria-label="Outline colour" hidden></div>
+          <div class="keys" id="picLineWidths" role="group" aria-label="Outline width" hidden></div>
           <div id="picSeeHome" hidden><div class="ftail" id="picSeeBox">
             <label class="disp" for="picAlpha" id="picAlphaWrap" title="How much of it shows: any amount from 10 % to solid"><span class="w">Shows</span><input id="picAlpha" type="range" min="10" max="100" step="5" aria-label="How much it shows"><span class="u" id="picAlphaSay">100 %</span></label>
           </div></div>
@@ -1710,7 +1711,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
                 // the group colour row's two slots, and whether Measure's More is open (settings too)
                 takeSlots: ["green", "magenta"], measFold: false, totScope: "page",
                 // the slots of a stamp's colour row and of a picture's outline colour row
-                stampSlots: ["blue", "black"], lineSlots: ["red", "blue"],
+                stampSlots: ["blue", "black"], lineSlots: ["red", "blue"], lineWSlots: [0.5, 1, 3, 6],
                 // the CSV the report is written as, a setting: "en" (a,b · 1.5) or "eu" (a;b · 1,5); "" until one is
                 // chosen, following the browser's language
                 csv: "",
@@ -4054,12 +4055,69 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var c = [(q.x - F.x) / F.w, (q.y - F.y) / F.h, (q.x + q.w - F.x) / F.w, (q.y + q.h - F.y) / F.h].map(function (v) { return clamp(Math.round(v * 1e6) / 1e6, 0, 1); });
     if (c[0] <= 0 && c[1] <= 0 && c[2] >= 1 && c[3] >= 1) delete q.crop; else q.crop = c;
   }
-  // A picture's outline: none, thin or thick, under one key (its flyout holds the three)
-  var OUTLINES = {
-    "":    { name: "None", svg: '<svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 19l6-7 4 4 3-3 5 6z" fill="currentColor" fill-opacity=".45" stroke="none"/><circle cx="21" cy="8" r="2" fill="currentColor" fill-opacity=".45" stroke="none"/></svg>' },
-    thin:  { name: "Thin", svg: '<svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h22v16H5z" stroke-width="1.25"/><path d="M8 18l5-6 3.5 3.5 2.5-2.5 5 5z" fill="currentColor" fill-opacity=".45" stroke="none"/></svg>' },
-    thick: { name: "Thick", svg: '<svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5h20v14H6z" stroke-width="3.5"/><path d="M9.5 17l4-4.5 3 3 2-2 4 3.5z" fill="currentColor" fill-opacity=".45" stroke="none"/></svg>' }
-  };
+  // A picture's outline (a stamp's and a title block's too): its line, its width and its colour. The line is one key
+  // with a menu: None, or one of OUTLINE_LINES (Solid, the line types the Pen draws, and Double). The width is a row of
+  // four keys under the colours, each with a menu of OUTLINE_WIDTHS: multiples of the thin line, Thin and Thick the two
+  // there were before, the four kept with the settings (state.lineWSlots). An outline is kept as { w, c, k, d }: w the
+  // nearer of thin and thick (all a copy of the app from before reads, so it still shows a frame), c its colour, k the
+  // multiple when it is neither, d its line when it is not solid.
+  var OUTLINE_LINES = ["", "solid", "dash", "dot", "dashdot", "long", "dashdotdot", "centre", "hidden", "double"];
+  var OUTLINE_IDS = {};
+  OUTLINE_LINES.forEach(function (v) { OUTLINE_IDS[v] = "picLine" + (v ? v.charAt(0).toUpperCase() + v.slice(1) : "None"); });
+  var OUTLINE_WIDTHS = [[0.25, "Hairline"], [0.5, "Fine"], [0.75, "Light"], [1, "Thin"], [1.5, "Medium"], [2, "Firm"], [3, "Thick"], [4, "Bold"], [6, "Heavy"], [8, "Extra heavy"], [12, "Broad"], [16, "Widest"]];
+  var OUTLINE_WSLOTS = [0.5, 1, 3, 6];
+  function outlineOf(c, k, d) {
+    var l = { w: k >= 1.75 ? "thick" : "thin", c: c };
+    if (k !== 1 && k !== 3) l.k = k;
+    if (d) l.d = d;
+    return l;
+  }
+  function outlineK(l) { return l && typeof l.k === "number" ? l.k : l && l.w === "thick" ? 3 : 1; }
+  function outlineDash(l) { return l && OUTLINE_LINES.indexOf(l.d) > 1 ? l.d : ""; }
+  function outlineWidthOk(v) { return OUTLINE_WIDTHS.some(function (a) { return a[0] === v; }); }
+  function outlineWidthName(k) { var w = OUTLINE_WIDTHS.filter(function (a) { return a[0] === k; })[0]; return w ? w[1] : "Own width"; }
+  function outlineName(v) { return !v ? "None" : v === "solid" ? "Solid" : v === "double" ? "Double" : LINES[v].name; }
+  // Where a dashed outline is inked along one side L long, from the middle of one corner to the next, its line r either
+  // side of its middle: the pattern (pat, lengths with square ends) stretched to go a whole number of times along it,
+  // begun and ended with half a dash, so that every corner is a whole dash going round it. The ends reach on over the
+  // corner by r, where the next side's dash meets it.
+  function outlineRuns(L, pat, r) {
+    var P = pat.reduce(function (a, b) { return a + b; }, 0), k = L / (Math.max(1, Math.floor(L / P)) * P), out = [], t = -pat[0] * k / 2;
+    for (var i = 0; t < L + r && out.length < 20000; i = (i + 1) % pat.length) {
+      var len = pat[i] * k;
+      if (i % 2 === 0) { var a = Math.max(t, -r), b = Math.min(t + len, L + r); if (b > a) out.push([a, b]); }
+      t += len;
+    }
+    return out;
+  }
+  // a dashed outline round a box w by h at x, y, its line lw wide: every dash a rectangle, all in one shape, so that a
+  // corner's two halves are inked once, however see-through the picture (each(x, y, w, h) is told of each)
+  function outlineDashes(x, y, w, h, lw, pat, each) {
+    var r = lw / 2;
+    outlineRuns(w, pat, r).forEach(function (s) { each(x + s[0], y - r, s[1] - s[0], lw); each(x + s[0], y + h - r, s[1] - s[0], lw); });
+    outlineRuns(h, pat, r).forEach(function (s) { each(x - r, y + s[0], lw, s[1] - s[0]); each(x + w - r, y + s[0], lw, s[1] - s[0]); });
+  }
+  // the outline's own pattern: the Pen's square-ended one, in steps of its width (never under 2 px of image)
+  function outlinePattern(d, lw) { var u = Math.max(lw, 2); return DASH_PATTERN[d].square.map(function (v) { return v * u; }); }
+  // An outline's pictogram: a picture in its frame, drawn as the outline is (none: the picture alone)
+  function outlineSvg(v) {
+    var f = function (n) { return Math.round(n * 100) / 100; }, frame;
+    var hill = '<path d="M8 18l5-6 3.5 3.5 2.5-2.5 5 5z" fill="currentColor" fill-opacity=".45" stroke="none"/>';
+    if (!v) frame = '<path d="M7 19l6-7 4 4 3-3 5 6z" fill="currentColor" fill-opacity=".45" stroke="none"/><circle cx="21" cy="8" r="2" fill="currentColor" fill-opacity=".45" stroke="none"/>';
+    else if (v === "solid") frame = '<path d="M5 4h22v16H5z" stroke-linejoin="miter"/>' + hill;
+    else if (v === "double") frame = '<path d="M3.75 2.75h24.5v18.5H3.75zM7.25 6.25h17.5v11.5H7.25z" stroke-width="1.5" stroke-linejoin="miter"/><path d="M10 16l3.5-4 2.5 2.5 2-2 3 3.5z" fill="currentColor" fill-opacity=".45" stroke="none"/>';
+    else {
+      var d = "";
+      outlineDashes(5, 4, 22, 16, 2, DASH_PATTERN[v].square.map(function (n) { return n * 1.6; }), function (x, y, w, h) { d += "M" + f(x) + " " + f(y) + "h" + f(w) + "v" + f(h) + "h" + f(-w) + "z"; });
+      frame = '<path d="' + d + '" fill="currentColor" stroke="none"/>' + hill;
+    }
+    return '<svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + frame + "</svg>";
+  }
+  var outlineSvgs = {};
+  function outlineItem(v) {
+    if (!outlineSvgs[v]) outlineSvgs[v] = outlineSvg(v);
+    return { name: outlineName(v), title: v ? "Outline · " + outlineName(v) : "None: no outline", svg: outlineSvgs[v] };
+  }
   // a picture from a file can be cropped; one drawn by code (a stamp, a title block, a table) cannot
   // how much of a picture shows: solid, or the page through it (a photo over the plan, a faint logo); a menu of four
   // and a slider for anything between 10 % and solid
@@ -4127,8 +4185,26 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var a = [-135, -45, 45, 135, -90, 0, 90, 180][k] + rotOf(q) * 180 / Math.PI, t = ((a % 180) + 180) % 180;
     return t < 22.5 || t >= 157.5 ? "ew-resize" : t < 67.5 ? "nwse-resize" : t < 112.5 ? "ns-resize" : "nesw-resize";
   }
-  // A picture's outline: thin, or three times that, in one of the colours; centred on its edge.
-  function picLineWidth(q) { var t = Math.max(2, refMin() * 0.0025); return q.line && q.line.w === "thick" ? t * 3 : t; }
+  // A picture's outline: a multiple of the thin line (thick three times it), in one of the colours; centred on its edge.
+  function picLineWidth(q) { var t = Math.max(2, refMin() * 0.0025); return Math.max(1, t * outlineK(q.line)); }
+  // the outline round picture q, the canvas moved and turned to its middle: solid, a rectangle with square corners; a
+  // dashed one, its dashes fitted to each side (outlineDashes); double, two lines as wide as the width with half as
+  // much again between them, about its edge
+  function drawOutline(c, q) {
+    var l = q.line, lw = picLineWidth(q), w = q.w, h = q.h, x = -w / 2, y = -h / 2, d = outlineDash(l), col = colorDef(l.c, "black").fill;
+    c.strokeStyle = col; c.fillStyle = col; c.lineWidth = lw; c.lineJoin = "miter"; c.lineCap = "butt";
+    if (d === "double") {
+      var o = lw * 1.25;
+      c.strokeRect(x - o, y - o, w + 2 * o, h + 2 * o);
+      if (w > 2 * o + lw && h > 2 * o + lw) c.strokeRect(x + o, y + o, w - 2 * o, h - 2 * o);
+      return;
+    }
+    var pat = d ? outlinePattern(d, lw) : null, P = pat ? pat.reduce(function (a, b) { return a + b; }, 0) : 0;
+    if (!pat || w < P || h < P) { c.strokeRect(x, y, w, h); return; }      // (a box too small for one dash and gap: a line)
+    c.beginPath();
+    outlineDashes(x, y, w, h, lw, pat, function (a, b, rw, rh) { c.rect(a, b, rw, rh); });
+    c.fill();
+  }
   // Pictures are drawn about their middle, turned. Some are drawn by code rather than from a file (q.kind: a totals
   // table), so they are always as live as what they show; those have no entry in picStore.
   function drawPics(c) {
@@ -4141,7 +4217,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       else if (!q.crop) c.drawImage(im, -q.w / 2, -q.h / 2, q.w, q.h);
       else { var cr = q.crop, nw = im.naturalWidth, nh = im.naturalHeight; c.drawImage(im, cr[0] * nw, cr[1] * nh, (cr[2] - cr[0]) * nw, (cr[3] - cr[1]) * nh, -q.w / 2, -q.h / 2, q.w, q.h); }
       // an outline round it: a picture's, a stamp's or a title block's (a totals table has its own frame)
-      if (q.line && q.kind !== "legend") { c.strokeStyle = colorDef(q.line.c, "black").fill; c.lineWidth = picLineWidth(q); c.lineJoin = "miter"; c.strokeRect(-q.w / 2, -q.h / 2, q.w, q.h); }
+      if (q.line && q.kind !== "legend") drawOutline(c, q);
       c.restore();
     });
   }
@@ -7171,11 +7247,10 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var si = spic ? state.pics.indexOf(spic) : -1;
     $("picUp").disabled = !spic || si === state.pics.length - 1;
     $("picDown").disabled = !spic || si === 0;
-    var pl = spic && spic.line;
-    var pv = !pl ? "" : pl.w === "thick" ? "thick" : "thin";
-    kitMenuKey($("picOutline"), { value: pv, title: "Outline · " + OUTLINES[pv].name, options: ["", "thin", "thick"], flyLabel: "Outline",
-      item: function (v) { return { name: OUTLINES[v].name, svg: OUTLINES[v].svg }; }, ids: { "": "picLineNone", thin: "picLineThin", thick: "picLineThick" },
-      pick: function (v) { setPicLine(v); } });
+    // the outline: its line from the Outline key's menu (None takes it off), its colour and width in the rows under it
+    var pl = spic && spic.line, pv = pl ? outlineDash(pl) || "solid" : "", plk = outlineK(pl);
+    kitMenuKey($("picOutline"), { value: pv, title: pl ? "Outline · " + outlineName(pv) + " · " + outlineWidthName(plk) : "Outline · None", options: OUTLINE_LINES, flyLabel: "Outline",
+      item: outlineItem, ids: OUTLINE_IDS, pick: function (v) { setPicLine(v); } });
     var pa = picAlphaOf(spic);
     kitMenuKey($("picSee"), { value: pa, title: picSeeItem(pa).title, options: PIC_SEES, flyLabel: "See-through", tail: $("picSeeBox"),
       item: picSeeItem, ids: { 1: "picSeeSolid", 0.75: "picSee75", 0.5: "picSee50", 0.25: "picSee25" },
@@ -7194,9 +7269,16 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       if (LINE_COL_FIXED.indexOf(pl.c) < 0 && ls.indexOf(pl.c) < 0) ls[0] = pl.c;
       kitRow($("picLineColors"), { sig: ls.join(), kind: "colour", fixed: LINE_COL_FIXED, slots: ls, options: Object.keys(COLORS), value: pl.c,
         other: "Other colour", flyLabel: "Colour for this slot", own: true,
-        pick: function (k) { var q = selectedPic(); if (!q || !q.line || q.line.c === k) return; snapshot(); q.line = { w: q.line.w, c: k }; sync(); render(); },
+        pick: function (k) { var q = selectedPic(); if (!q || !q.line || q.line.c === k) return; snapshot(); q.line = outlineOf(k, outlineK(q.line), outlineDash(q.line)); sync(); render(); },
         fill: function (k, c) { state.lineSlots[k] = c; } });
     }
+    // its width: four keys, each with a menu of the twelve widths (a click on the key lit opens it too)
+    $("picLineWidths").hidden = !pl;
+    if (pl) kitRow($("picLineWidths"), { sig: state.lineWSlots.join(), kind: "key", fixed: [], slots: state.lineWSlots, options: OUTLINE_WIDTHS.map(function (a) { return a[0]; }), value: plk,
+      other: "Choose this key's width", flyLabel: "Width for this key",
+      item: function (v) { return { name: outlineWidthName(v), title: "Width · " + outlineWidthName(v), svg: widthSvg("pen", v, "square") }; },
+      pick: function (v) { setPicLineWidth(v); },
+      fill: function (k, v) { state.lineWSlots[k] = v; } });
     var n = selected(), many = state.picks.length > 1, ps = picked();
     // With a note selected the settings change it (and the selection it is part of). With none they are the
     // settings for the next note, so they can be picked before it is placed. Texts have settings of their own.
@@ -13274,12 +13356,19 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   $("delPic").addEventListener("click", function () { deletePic(); });
   $("picUp").addEventListener("click", function () { stepPic(1); });
   $("picLeft").addEventListener("click", function () { turnPic(-90); });
-  // the outline of the picture picked: none, thin or thick (its colour kept)
-  function setPicLine(w) {
+  // the outline of the picture picked: none, or one of the lines (its colour and width kept; a new one black and thin)
+  function setPicLine(v) {
     var q = selectedPic(); if (!q) return;
-    if ((q.line ? q.line.w : "") === w) return;
+    if ((q.line ? outlineDash(q.line) || "solid" : "") === v) return;
     snapshot();
-    if (!w) delete q.line; else q.line = { w: w, c: q.line ? q.line.c : "black" };
+    if (!v) delete q.line; else q.line = outlineOf(q.line ? q.line.c : "black", q.line ? outlineK(q.line) : 1, v === "solid" ? "" : v);
+    sync(); render();
+  }
+  // its width, one of OUTLINE_WIDTHS
+  function setPicLineWidth(k) {
+    var q = selectedPic(); if (!q || !q.line || outlineK(q.line) === k) return;
+    snapshot();
+    q.line = outlineOf(q.line.c, k, outlineDash(q.line));
     sync(); render();
   }
   // how much of the picture picked shows: from the menu, or the slider (one step to undo for the whole drag)
@@ -14640,7 +14729,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
           if (ims.indexOf(im) < 0) ims.push(im);
           o = { img: ims.indexOf(im), x: q.x, y: q.y, w: q.w, h: q.h };
         }
-        if (q.n != null) o.n = q.n; if (q.rot) o.rot = q.rot; if (q.line && !shot) o.line = { w: q.line.w, c: q.line.c };
+        if (q.n != null) o.n = q.n; if (q.rot) o.rot = q.rot; if (q.line && !shot) o.line = outlineOf(q.line.c, outlineK(q.line), outlineDash(q.line));
         if (q.alpha != null && q.alpha < 1) o.alpha = q.alpha;
         if (q.crop && !q.kind) o.crop = q.crop.slice();
         if (q.at != null) o.at = q.at; if (q.by != null) o.by = q.by; if (q.who != null) o.who = q.who;
@@ -15013,7 +15102,13 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       } else o.img = int(q.img, 0, images.length - 1);
       if (has(q, "n")) o.n = int(q.n, 0, 1e9);
       if (has(q, "rot")) o.rot = num(q.rot, -1000, 1000);
-      if (has(q, "line")) { obj(q.line); o.line = { w: oneOf(q.line.w, ["thin", "thick"]), c: color(q.line.c) }; }
+      // its outline: thin or thick, and from this version on its width when it is neither and its line when not solid
+      // (a width out of range, or a line this version does not know, is read as thin or thick, and solid)
+      if (has(q, "line")) {
+        obj(q.line); o.line = { w: oneOf(q.line.w, ["thin", "thick"]), c: color(q.line.c) };
+        var lk = typeof q.line.k === "number" && q.line.k >= 0.25 && q.line.k <= 16 ? q.line.k : outlineK(o.line);
+        o.line = outlineOf(o.line.c, lk, OUTLINE_LINES.indexOf(q.line.d) > 1 ? q.line.d : "");
+      }
       // how much of it shows (see-through), from a tenth to solid
       if (has(q, "alpha")) { o.alpha = num(q.alpha, 0.1, 1); if (o.alpha >= 1) delete o.alpha; }
       // the part of its image a picture shows: four fractions, left and top under right and bottom (not a code-drawn one's)
@@ -15622,7 +15717,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
                                 style: withUi(state.style, state.noteUi), textStyle: withUi(state.textStyle, state.textUi), font: state.font, bold: !!state.bold, italic: !!state.italic, caps: state.caps, dim: state.dim, unit: state.unit, showLen: !!state.showLen, ortho: !!state.ortho, snap: state.snap !== false, rulers: !!state.rulers, side: state.side === "right" ? "right" : "left",
                                 ratio: state.ratio, eraserTip: state.eraserTip, wheelErase: !!state.wheelErase, own: state.ownColor || "", strip: state.stripW || 0, stripFolded: !!state.stripFolded,
                                 measMode: state.measMode, groups: groups, groupSeq: state.groupSeq, tcols: tcols(), tcolSeq: state.tcolSeq, takeSel: state.takeSel, takeLab: state.takeLab, takeSlots: state.takeSlots,
-                                measFold: !!state.measFold, totScope: state.totScope === "doc" ? "doc" : "page", stampSlots: state.stampSlots, lineSlots: state.lineSlots, csv: state.csv || "" });
+                                measFold: !!state.measFold, totScope: state.totScope === "doc" ? "doc" : "page", stampSlots: state.stampSlots, lineSlots: state.lineSlots, lineWSlots: state.lineWSlots, csv: state.csv || "" });
     if (text === savedSettings) return;
     try { localStorage.setItem(SETTINGS_KEY, text); savedSettings = text; } catch (err) { /* not kept: fine */ }
   }
@@ -15706,6 +15801,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     state.totScope = d.totScope === "doc" ? "doc" : "page";
     state.stampSlots = slots2(d.stampSlots, ["blue", "black"]);
     state.lineSlots = slots2(d.lineSlots, ["red", "blue"]);
+    state.lineWSlots = OUTLINE_WSLOTS.map(function (w, k) { var v = Array.isArray(d.lineWSlots) ? d.lineWSlots[k] : null; return outlineWidthOk(v) ? v : w; });
     if (isHex(d.own)) state.ownColor = d.own.toLowerCase();
     if (typeof d.strip === "number" && d.strip >= STRIP_MIN && d.strip <= STRIP_MAX) setStrip(d.strip);
     if (d.stripFolded === true) setStripFold(true);
