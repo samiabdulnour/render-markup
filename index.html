@@ -1267,6 +1267,13 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         </div></div>
         <span id="noteLead"><button type="button" class="key" id="leadAngled" aria-pressed="false" aria-label="Angled leader" title="Angled leader · it leaves the note level, then bends to the spot"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M28 6H18L5 18"/></svg></button></span>
       </div>
+      <!-- keys not in use in the layout on show, kept here out of sight. Rolled up (as Draw is), one key each for the size
+           and the shape, opening their menus: a note's colours, then Size, Shape (Vertical and Hollow in its menu), Leader
+           end and Angled leader; a text's Size beside its typeface. Rolled down (More), the rows of four. -->
+      <div id="noteSpare" hidden>
+        <button type="button" class="key opens" id="noteSizeKey" aria-haspopup="true" aria-expanded="false" aria-label="Size" title="Size"></button>
+        <button type="button" class="key opens" id="noteShapeKey" aria-haspopup="true" aria-expanded="false" aria-label="Shape" title="Shape"></button>
+      </div>
       <div id="textType" hidden>
         <div class="row" id="txtFontRow">
           <select id="txtFont" class="menu-f" aria-label="Typeface" title="Typeface"></select>
@@ -1311,14 +1318,16 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       <div class="rule"></div>
       <!-- Lettering: the typeface, bold and case of every note (and the face and bold of the measure labels, which
            Measure's More also has, as keys) -->
-      <!-- a note's own colours inside and for its words (its frame and leader keep the note's colour), and its leader's
-           line weight (the size of its end is the slider in Leader end's menu) -->
+      <!-- a note's own colours inside (a switch, as Shapes' Fill: off, none) and for its words (its frame and leader keep
+           the note's colour), and its leader's line weight and line style (the size of its end is the slider in Leader
+           end's menu) -->
       <div class="blk" id="noteInks" role="group" aria-label="Fill, words and leader">
         <p class="bhead"><span class="nm">Fill, words and leader</span></p>
         <div class="keys">
-          <button type="button" class="key opens" id="noteFillKey" aria-haspopup="true" aria-expanded="false" aria-label="Fill" title="Fill · As the note"></button>
+          <span class="slot"><button type="button" class="key" id="noteFillKey" aria-pressed="true" aria-label="Fill" title="Fill · As the note"></button><button type="button" class="tri" id="noteFillMenu" aria-haspopup="true" aria-expanded="false" aria-label="Fill colour" title="Fill colour"></button></span>
           <button type="button" class="key opens" id="noteWordsKey" aria-haspopup="true" aria-expanded="false" aria-label="Words colour" title="Words colour · Automatic"></button>
           <button type="button" class="key opens" id="noteLeadW" aria-haspopup="true" aria-expanded="false" aria-label="Leader weight" title="Leader weight · Medium"></button>
+          <button type="button" class="key opens" id="noteLeadD" aria-haspopup="true" aria-expanded="false" aria-label="Leader line" title="Leader line · Solid"></button>
         </div>
       </div>
       <div class="blk" id="allNotes" role="group" aria-label="Lettering">
@@ -1340,7 +1349,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     </div>
     <div class="rule"></div>
     <div class="list" id="noteListBox">
-      <div class="lhead"><h3 class="lname">Notes</h3><button type="button" class="cmd" id="grammar" aria-label="Check grammar" title="Check grammar · LanguageTool; only the words are sent, and you see each fix first"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="9" r="3"/><path d="M8 6v6M12 3v9"/><circle cx="15" cy="9" r="3"/><path d="M27.24 7a3 3 0 1 0 0 4"/><path d="M14 18l3.5 3.5L27 14"/></svg></button></div>
+      <div class="lhead"><h3 class="lname">Notes</h3><span class="lkeys"><button type="button" class="key" id="noteNums" aria-pressed="false" aria-label="Numbers" title="Numbers · each note shows its number in this list, before its words"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="10" height="12" rx="3" fill="currentColor" stroke="none"/><path d="M6.2 10.2 7.8 9v6" stroke="#ffffff" stroke-width="1.8"/><path d="M15 12h7"/></svg></button><button type="button" class="cmd" id="grammar" aria-label="Check grammar" title="Check grammar · LanguageTool; only the words are sent, and you see each fix first"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="9" r="3"/><path d="M8 6v6M12 3v9"/><circle cx="15" cy="9" r="3"/><path d="M27.24 7a3 3 0 1 0 0 4"/><path d="M14 18l3.5 3.5L27 14"/></svg></button></span></div>
       <ul class="rows" id="list" title="Lower in the list is in front: drag a note up or down · Shift-click selects a range · Ctrl/Cmd-click adds or removes one · Ctrl/Cmd+A selects all"></ul>
       <p class="empty" id="listEmpty">No notes · right-drag to add</p>
     </div>
@@ -1779,7 +1788,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     text:   { name: "Text",    title: "Text: the words alone, with no shape round them", icon: '<path d="M5 1.5h12v2.4h-4.7V11H9.7V3.9H5z"/>' }
   };
   function shapeOf(n) { return SHAPES[n.shape] ? n.shape : "pill"; }
-  var state = { img: null, blank: false, w: 0, h: 0, name: "markup", notes: [], strokes: [], pics: [], edits: [], guides: [], pg: null, sel: -1, picks: [], font: "arimo", bold: false, italic: false, caps: "", style: null,
+  var state = { img: null, blank: false, w: 0, h: 0, name: "markup", notes: [], strokes: [], pics: [], edits: [], guides: [], pg: null, sel: -1, picks: [], font: "arimo", bold: false, italic: false, caps: "", noteNums: false, style: null,
                 tool: "draw", pen: inkCopy(INKS.pen.def, "pen"), eraser: 50, nextId: 1,
                 // the Notes and the Text panels' own: what their colour slots hold, and whether their More is open
                 noteUi: { slots: ["blue", "green"], fold: false, sizeSlot: null }, textUi: { slots: ["blue", "green"], fold: false, sizeSlot: null },
@@ -1854,21 +1863,33 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     lines.forEach(function (l) { lw = Math.max(lw, c.measureText(l).width); });
     var lineH = fs * 1.22;
     var blockH = (lines.length - 1) * lineH + fs;
+    // Numbers on: the note's number in the Notes list, in a badge before its words (nb: the badge and the gap after it)
+    var num = state.noteNums ? noteNo(n) : 0, bw = 0, nb = 0;
+    if (num) { c.font = numFont(fs); bw = Math.max(fs * NUM_H, c.measureText(String(num)).width + fs * 0.55); nb = bw + fs * 0.45; }
     var padS = fs * 0.72, shape = shapeOf(n), w, h, cr, padL;
     if (shape === "circle") {
       // a circle round the whole text block, never smaller than a one-line pill is tall
-      w = h = Math.max(Math.hypot(lw, blockH) + fs * 0.9, fs + padS * 2);
-      cr = w / 2; padL = (w - lw) / 2;
+      w = h = Math.max(Math.hypot(lw + nb, blockH) + fs * 0.9, fs + padS * 2);
+      cr = w / 2; padL = (w - lw - nb) / 2;
     } else {
       h = blockH + padS * 2;
       if (shape === "pill") { cr = h / 2; padL = Math.max(cr * 0.8, fs * 0.9); }
       else { cr = shape === "round" ? fs * 0.5 : 0; padL = fs * 0.8; }
-      w = Math.max(lw + padL * 2, h);
+      w = Math.max(lw + nb + padL * 2, h);
     }
     // cr is the corner radius; centre is true when each line is centred (circle) rather than left-aligned
     return { fs: fs, lines: lines, lineH: lineH, blockH: blockH, lw: lw, padL: padL, w: w, h: h, cr: cr,
-             centre: shape === "circle", ang: n.vertical ? -Math.PI / 2 : 0 };
+             centre: shape === "circle", ang: n.vertical ? -Math.PI / 2 : 0, num: num, numW: bw, nb: nb };
   }
+  // A note's number: its place among the notes of its page, as the Notes list numbers them (texts are not counted);
+  // one being made, the next. Its badge is NUM_H text heights tall, the figures bold and a little smaller.
+  var NUM_H = 1.3;
+  function noteNo(n) {
+    var k = 0;
+    for (var i = 0; i < state.notes.length; i++) { var m = state.notes[i]; if (shapeOf(m) !== "text") k++; if (m === n) return k; }
+    return k + 1;
+  }
+  function numFont(fs) { return "700 " + fs * 0.8 + "px " + FONTS[state.font].family; }
 
   // ---------- a text's own type ----------
   // A text (the Text tool) is set in a type of its own, as in InDesign: its face, bold, italic, underline,
@@ -3996,10 +4017,13 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         for (var k = 1; k < pts.length - 1; k++) c.lineTo(pts[k].x, pts[k].y);     // the bend of an angled leader
         c.lineTo(stop[0], stop[1]); c.stroke();
       };
-      // the line in its colour alone, with no halo or outline round it
+      // the line in its colour alone, with no halo or outline round it, in its line style (the end is never dashed)
       c.strokeStyle = c.fillStyle = col.fill;
       c.lineWidth = lw;
+      var ld = leadDashOf(n, lw);
+      if (ld) c.setLineDash(ld);
       line();
+      if (ld) c.setLineDash([]);
       leadEnd(c, end, n.tx, n.ty, ux, uy, hl, hw, lw, dot);
     }
   }
@@ -4020,11 +4044,24 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     else { var x = -bw / 2, y = -bh / 2, r = br; c.moveTo(x + r, y); c.arcTo(x + bw, y, x + bw, y + bh, r); c.arcTo(x + bw, y + bh, x, y + bh, r); c.arcTo(x, y + bh, x, y, r); c.arcTo(x, y, x + bw, y, r); c.closePath(); }
     if (nk.fill) c.fill();
     if (nk.frame) { c.strokeStyle = col.fill; c.lineWidth = ow; c.stroke(); }
+    var y0 = -L.blockH / 2 + L.fs / 2;
+    // its number (Numbers on): a badge in the words' colour, as wide as the figures need, the figures in the fill's
+    // (white with no fill), level with the first line, its corners as the note's
+    if (L.num) {
+      var bx = -(L.lw + L.nb) / 2, bh2 = L.fs * NUM_H, rb = shapeOf(n) === "rect" ? bh2 * 0.12 : shapeOf(n) === "round" ? bh2 * 0.25 : bh2 / 2;
+      c.fillStyle = nk.words; c.beginPath();
+      if (c.roundRect) c.roundRect(bx, y0 - bh2 / 2, L.numW, bh2, Math.min(rb, L.numW / 2));
+      else c.rect(bx, y0 - bh2 / 2, L.numW, bh2);
+      c.fill();
+      c.fillStyle = nk.fill || "#ffffff"; c.font = numFont(L.fs); c.textBaseline = "middle"; c.textAlign = "center";
+      c.fillText(String(L.num), bx + L.numW / 2, y0 + L.fs * 0.04);
+    }
     c.fillStyle = nk.words;
     c.font = fontStr(L.fs);
     c.textBaseline = "middle"; c.textAlign = L.centre ? "center" : "left";
-    // the text block sits in the middle of the shape; its lines are left-aligned, or centred in a circle
-    var x0 = L.centre ? 0 : -L.lw / 2, y0 = -L.blockH / 2 + L.fs / 2;
+    // the text block sits in the middle of the shape, after the number if it has one; its lines are left-aligned, or
+    // centred in a circle
+    var x0 = L.centre ? L.nb / 2 : -(L.lw + L.nb) / 2 + L.nb;
     L.lines.forEach(function (line, i) { c.fillText(line, x0, y0 + i * L.lineH); });
     c.restore();
   }
@@ -5752,14 +5789,14 @@ body.side-right.rulers #cmtPanel { left: 32px; }
               leader: angledLead(n) ? "angled" : "" };
     if (angledLead(n) && typeof n.shoulder === "number") l.shoulder = shoulderOf(n);      // a shoulder dragged longer or shorter
     if (n.fillc) l.fillc = n.fillc; if (n.inkc) l.inkc = n.inkc;
-    if (leadWeight(n)) l.leadW = n.leadW; if (endSize(n)) l.endSize = n.endSize;
+    if (leadWeight(n)) l.leadW = n.leadW; if (leadDash(n)) l.leadD = n.leadD; if (endSize(n)) l.endSize = n.endSize;
     return l;
   }
   function nextLook() {
     var l = state.style || {};
     var k = { vertical: !!l.vertical, color: validColor(l.color, "red"), shape: SHAPES[l.shape] ? l.shape : "pill",
              size: typeof l.size === "number" ? l.size : NOTE_SIZE, outline: !!l.outline, end: noteEnd(l.end), leader: l.leader === "angled" ? "angled" : "" };
-    if (leadWeight(l)) k.leadW = l.leadW; if (endSize(l)) k.endSize = l.endSize;
+    if (leadWeight(l)) k.leadW = l.leadW; if (leadDash(l)) k.leadD = l.leadD; if (endSize(l)) k.endSize = l.endSize;
     if (k.leader && typeof l.shoulder === "number" && isFinite(l.shoulder)) k.shoulder = clamp(l.shoulder, SHOULDER_MIN, SHOULDER_MAX);
     if (l.fillc === "none" || validColor(l.fillc, "")) k.fillc = l.fillc;
     if (validColor(l.inkc, "")) k.inkc = l.inkc;
@@ -5828,7 +5865,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       vertical: look.vertical, color: look.color, shape: look.shape, size: look.size, outline: look.outline, end: look.end, at: Date.now()
     };
     if (look.fillc) n.fillc = look.fillc; if (look.inkc) n.inkc = look.inkc;
-    if (look.leadW) n.leadW = look.leadW; if (look.endSize) n.endSize = look.endSize;
+    if (look.leadW) n.leadW = look.leadW; if (look.leadD) n.leadD = look.leadD; if (look.endSize) n.endSize = look.endSize;
     // an angled leader, and its shoulder if it was dragged; a straight one has neither field
     if (look.leader === "angled") { n.leader = "angled"; if (typeof look.shoulder === "number") n.shoulder = look.shoulder; }
     return madeBy(n);
@@ -6094,9 +6131,10 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       add(b, v);
     });
     // a second setting that goes with the first, under its name (the gutter with the columns, the words up and down
-    // with the align): cfg.more { label, options, marked, item, ids, pick, preview }
-    if (cfg.more) {
-      var mo = cfg.more, cap = document.createElement("p");
+    // with the align): cfg.more { label, options, marked, item, ids, pick, preview }, or a list of them (a note's way
+    // up and whether it is hollow, with its shapes)
+    [].concat(cfg.more || []).forEach(function (mo) {
+      var cap = document.createElement("p");
       cap.className = "fcap"; cap.textContent = mo.label;
       fly.appendChild(cap);
       mo.options.forEach(function (v) {
@@ -6105,7 +6143,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         if (mo.ids && mo.ids[v]) b.id = mo.ids[v];
         add(b, v, mo);
       });
-    }
+    });
     if (cfg.own) {
       // Own colour: the browser's colour picker, starting from the colour the slot holds if it is one of its own
       var mine = isHex(cfg.marked), ob = kitChip(mine ? cfg.marked : state.ownColor || "#ff7a00", { own: true, ownNow: mine ? cfg.marked : state.ownColor, title: "Own colour: pick any colour" });
@@ -7086,6 +7124,12 @@ body.side-right.rulers #cmtPanel { left: 32px; }
                     large: { name: "Large", k: 1.4 }, xlarge: { name: "Extra large", k: 2 }, huge: { name: "Huge", k: 2.8 }, giant: { name: "Giant", k: 4 } };
   var ARROW_SIZES = ["tiny", "xsmall", "small", "", "large", "xlarge", "huge", "giant"];
   function leadWeight(n) { return n && n.leadW && own(LEAD_WEIGHTS, n.leadW) ? n.leadW : ""; }
+  // A leader's line: solid (no field) or one of the line styles a pen line has, as dashed as a line of its weight is
+  // (DASH_PATTERN, with round ends: a dot is a gap-free zero-length dash). Not a cloud or a break line: a leader is
+  // too short for them.
+  var LEAD_DASHES = ["", "dash", "dot", "dashdot", "long", "dashdotdot", "centre", "hidden"];
+  function leadDash(n) { return n && n.leadD && LEAD_DASHES.indexOf(n.leadD) > 0 ? n.leadD : ""; }
+  function leadDashOf(n, lw) { var d = leadDash(n); return d ? dashOf({ dash: d }, lw) : null; }
   function endSize(n) { return n && n.endSize && own(END_SIZES, n.endSize) ? n.endSize : ""; }
   // a line's start: its own size ("medium" for the medium, which the end's has no field for), else the end's
   function startSize(s) { return s && s.startSize === "medium" ? "" : s && s.startSize && own(END_SIZES, s.startSize) ? s.startSize : endSize(s); }
@@ -7145,6 +7189,28 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   function setNoteColour(c) { setPicked(function (m) { m.color = c; delete m.dark; }, function (l) { l.color = c; }); }
   function setNoteShape(k) { setPicked(function (m) { m.shape = k; }, function (l) { l.shape = k; }); }
   function setNoteSize(v) { setPicked(function (m) { var at = textCorner(m); m.size = v; holdCorner(m, at); }, function (l) { l.size = v; }); }
+  // A colour as the colour menus name it: the one of the seven it is, or the colour itself (an own colour, #rrggbb)
+  function colourKey(hex) {
+    var k = Object.keys(COLORS).filter(function (c) { return COLORS[c].fill === hex; })[0];
+    return k || (isHex(hex) ? hex.toLowerCase() : "");
+  }
+  // what a note is filled with, and its words are in, by itself (As the note, Automatic), as a colour of the menus
+  function noteFillAs(n) { return colourKey(noteInks({ color: n.color, dark: n.dark, outline: n.outline }).fill); }
+  function noteWordsAs(n) { return colourKey(noteInks({ color: n.color, dark: n.dark, outline: n.outline, fillc: n.fillc }).words); }
+  // the chip of the Fill and the Words colour menus a note has marked: its own colour, or the one it has by itself
+  // (none for no fill)
+  function noteFillKey(n) { return n.fillc === "none" ? "none" : n.fillc ? String(n.fillc).toLowerCase() : noteFillAs(n); }
+  function noteWordsKey(n) { return n.inkc ? String(n.inkc).toLowerCase() : noteWordsAs(n); }
+  // A fill or a words colour picked: "" (or the colour the note has by itself) is As the note or Automatic, so it
+  // follows the note's colour; any other its own ("none" for no fill)
+  function setNoteFill(v) {
+    var put = function (m) { if (!v || v !== "none" && String(v).toLowerCase() === noteFillAs(m)) delete m.fillc; else m.fillc = v; };
+    setPicked(put, put);
+  }
+  function setNoteWords(v) {
+    var put = function (m) { if (!v || String(v).toLowerCase() === noteWordsAs(m)) delete m.inkc; else m.inkc = v; };
+    setPicked(put, put);
+  }
   function syncEditor(look, asText, n, many) {
     var ui = edUi(asText), kind = asText ? "text" : "note", sizes = asText ? TEXT_SIZES : NOTE_SIZES, presets = sizes.map(function (a) { return a[0]; });
     edLook = look; edText = asText;
@@ -7172,8 +7238,27 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     szr.setAttribute("aria-valuetext", textLabel(look));
     $("noteSzSay").textContent = textLabel(look);
     $("txtPtWrap").hidden = !asText;
-    $("noteShapes").hidden = $("noteForm").hidden = asText;
+    // Rolled up (to begin with), as Draw is: one key for each setting, opening its menu. A note's colours, then Size,
+    // Shape (Level or vertical, and filled or hollow, under its shapes), Leader end and Angled leader; a text's Size
+    // beside its typeface. Rolled down (More), the sizes, the shapes and the form each a row of four, and what More
+    // holds. (A key is moved only when it is elsewhere, so that it keeps the focus.)
+    var exp = !!ui.fold, szk = $("noteSizeKey"), shk = $("noteShapeKey");
+    var place = function (row, els) { els.forEach(function (el, i) { if (row.children[i] !== el) row.insertBefore(el, row.children[i] || null); }); };
+    var spare = function (els) { els.forEach(function (el) { if (el.parentNode !== $("noteSpare")) $("noteSpare").appendChild(el); }); };
+    if (asText) { if (exp) spare([szk, shk]); else { place($("txtFontRow"), [$("txtFont"), $("txtBg").parentNode, szk]); spare([shk]); } }
+    else if (exp) { place($("noteForm"), [$("noteOri"), $("noteFill"), $("noteEnd"), $("noteLead")]); spare([szk, shk]); }
+    else { place($("noteForm"), [szk, shk, $("noteEnd"), $("noteLead")]); spare([$("noteOri"), $("noteFill")]); }
+    $("noteForm").setAttribute("aria-label", exp ? "Form" : "Size, shape and form");
+    $("noteSize").hidden = !exp;
+    $("noteShapes").hidden = asText || !exp;
+    $("noteForm").hidden = asText;
     $("textType").hidden = !asText;
+    // the size, rolled up: one key, its menu the eight and the slider under them (a size between them shows the
+    // nearest's A)
+    var nearSize = function (v) { return presets.reduce(function (b, q, i) { return Math.abs(Math.log(q / v)) < Math.abs(Math.log(presets[b] / v)) ? i : b; }, 0); };
+    var sizeItem = function (v) { var k = presets.indexOf(v), nm = k >= 0 ? sizes[k][1] : "Own size"; return { name: nm, title: "Size · " + nm, svg: kitSizeSvg(LADDER_PX[k >= 0 ? k : nearSize(v)]) }; };
+    kitMenuKey(szk, { value: look.size, title: "Size · " + (presets.indexOf(look.size) >= 0 ? sizes[presets.indexOf(look.size)][1] : textLabel(look)), options: presets, item: sizeItem,
+      flyLabel: "Size", tail: $("sizeTail"), pick: setNoteSize, preview: function (v) { edPreview(v != null ? { size: +v } : null); } });
     if (!asText) {
       kitRow($("noteShapes"), { sig: "shapes", kind: "key", fixed: NOTE_SHAPE_KEYS, value: look.shape,
         item: function (k) { return { name: NOTE_SHAPES[k].name, svg: kitSvg(NOTE_SHAPES[k].svg, true) }; },
@@ -7181,6 +7266,32 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       [["oriV", look.vertical], ["fillOff", look.outline], ["leadAngled", look.leader === "angled"]].forEach(function (b) {
         $(b[0]).setAttribute("aria-pressed", String(!!b[1]));
       });
+      // the shape, rolled up: one key, its face the note's form (the shape, white inside when hollow, stood on end when
+      // vertical), its menu the four and, under them, Level or Vertical and Filled or Hollow
+      var vert = !!look.vertical, holl = !!look.outline, shp = NOTE_SHAPES[look.shape] ? look.shape : "pill";
+      if (shk._form !== vert + "|" + holl) { shk._form = vert + "|" + holl; shk._v = undefined; }
+      kitMenuKey(shk, { value: shp, title: "Shape · " + NOTE_SHAPES[shp].name + (vert ? " · vertical" : "") + (holl ? " · hollow" : ""), options: NOTE_SHAPE_KEYS, flyLabel: "Shape",
+        ids: { rect: "shapeRect", round: "shapeRound", pill: "shapePill", circle: "shapeCircle" },
+        face: function (k) {
+          var g = NOTE_SHAPES[k].svg; if (holl) g = g.replace('fill="currentColor" fill-opacity=".12"', 'fill="#ffffff"');
+          return kitSvg(vert ? '<g transform="rotate(-90 16 12)">' + g + "</g>" : g, true);
+        },
+        item: function (k) { return { name: NOTE_SHAPES[k].name, title: "Shape · " + NOTE_SHAPES[k].name, svg: kitSvg(NOTE_SHAPES[k].svg, true) }; },
+        pick: setNoteShape, preview: function (k) { edPreview(k ? { shape: k } : null); },
+        more: [{ label: "Way up", options: ["level", "vertical"], marked: vert ? "vertical" : "level", ids: { level: "wayLevel", vertical: "wayVertical" },
+          item: function (v) {
+            return v === "vertical" ? { name: "Vertical", title: "Vertical · the words read upwards", svg: kitSvg('<rect x="9" y="1" width="14" height="22" rx="7" fill="currentColor" fill-opacity=".12"/><path d="M14 7v10M18 10v7"/>', true) }
+                                    : { name: "Level", title: "Level · the words read across", svg: kitSvg('<rect x="5" y="5" width="22" height="14" rx="7" fill="currentColor" fill-opacity=".12"/><path d="M11 10h10M11 14h7"/>', true) };
+          },
+          pick: function (v) { var on = v === "vertical"; setPicked(function (m) { m.vertical = on; }, function (l) { l.vertical = on; }); },
+          preview: function (v) { edPreview(v != null ? { vertical: v === "vertical" } : null); } },
+        { label: "Inside", options: ["filled", "hollow"], marked: holl ? "hollow" : "filled", ids: { filled: "insideFilled", hollow: "insideHollow" },
+          item: function (v) {
+            return v === "hollow" ? { name: "Hollow", title: "Hollow · an outline in the colour, white inside", svg: kitSvg('<rect x="5" y="5" width="22" height="14" rx="7" fill="#ffffff"/><path d="M11 10h10M11 14h7"/>', true) }
+                                  : { name: "Filled", title: "Filled · in the colour", svg: kitSvg('<rect x="5" y="5" width="22" height="14" rx="7" fill="currentColor"/><path d="M11 10h10M11 14h7" stroke="#ffffff"/>', true) };
+          },
+          pick: function (v) { var on = v === "hollow"; setPicked(function (m) { if (on) m.outline = true; else delete m.outline; }, function (l) { l.outline = on; }); },
+          preview: function (v) { edPreview(v != null ? { outline: v === "hollow" } : null); } }] });
       var ne = noteEnd(look.end);
       var esv = endSize(look), esr = $("noteEndSz");
       if (document.activeElement !== esr) esr.value = String(ARROW_SIZES.indexOf(esv));
@@ -7191,21 +7302,28 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         ids: { "": "endDotOpt", arrow: "endArrowOpt", open: "endOpenOpt", none: "endNoneOpt" },
         pick: function (v) { setPicked(function (m) { if (v) m.end = v; else delete m.end; }, function (l) { l.end = v; }); },
         preview: function (v) { edPreview(v != null ? { end: v } : null); } });
-      // the note's own fill and words colours (under More): as the note, none, or a colour; automatic, or a colour
-      var fv = look.fillc || "", wv = look.inkc || "", ncol = colorDef(look.color, "red");
+      // the note's own fill and words colours (under More), each menu the seven colours and Own colour, as Draw's: the
+      // Fill a switch (off: none, the drawing showing through; on, a click fills it as the note), the chip of the colour
+      // it is filled with by itself marked and picked for As the note; the words' the same for Automatic
+      var ncol = colorDef(look.color, "red"), asFill = noteFillAs(look), asWords = noteWordsAs(look), fk = noteFillKey(look), fOn = fk !== "none", wk = noteWordsKey(look);
       var fillItem = function (v) {
-        if (!v) return { name: "As the note", fill: ncol.fill, svg: kitSvg('<rect x="3" y="6" width="18" height="12" rx="6" fill="' + ncol.fill + '" stroke="' + ncol.fill + '"/>') };
-        if (v === "none") return { name: "None", none: true, svg: kitSvg('<rect x="3" y="6" width="18" height="12" rx="6" stroke="' + ncol.fill + '"/><path d="M6 16 18 8" stroke-width="1.5"/>') };
-        var d = colorDef(v, "white");
-        return { name: kitColourName(v), svg: kitSvg('<rect x="3" y="6" width="18" height="12" rx="6" fill="' + d.fill + '" stroke="' + ncol.fill + '"/>') };
+        var d = colorDef(v, "white"), name = kitColourName(v) + (String(v).toLowerCase() === asFill ? " · as the note" : "");
+        return { name: name, title: "Fill · " + name, fill: d.fill, svg: kitSvg('<rect x="3" y="6" width="18" height="12" rx="6" fill="' + d.fill + '" stroke="' + ncol.fill + '"/>') };
       };
-      var wordsItem = function (v) { return v ? inkItem(v) : { name: "Automatic", fill: noteInks({ color: look.color, outline: look.outline, fillc: look.fillc }).words, svg: kitSvg('<path d="M7.5 17 12 5l4.5 12M9.1 13h5.8"/><path d="M5 20.5h14" stroke-dasharray="2 2.5"/>') }; };
-      kitMenuKey($("noteFillKey"), { value: fv, title: "Fill · " + fillItem(fv).name, kind: "colour", own: true, options: ["", "none"].concat(Object.keys(COLORS)), item: fillItem, flyLabel: "Fill",
-        pick: function (v) { setPicked(function (m) { if (v) m.fillc = v; else delete m.fillc; }, function (l) { if (v) l.fillc = v; else delete l.fillc; }); },
+      kitSwitch($("noteFillKey"), { on: fOn, value: fOn ? fk : asFill, marked: fOn ? fk : null, kind: "colour", own: true, options: Object.keys(COLORS), item: fillItem, flyLabel: "Fill",
+        title: fOn ? "Fill · " + fillItem(fk).name : "Fill · off: none, the drawing shows through · a click fills it as the note",
+        toggle: function () { setNoteFill(fOn ? "none" : ""); }, pick: setNoteFill, flip: fOn ? "none" : "",
         preview: function (v) { edPreview(v != null ? { fillc: v } : null); } });
-      kitMenuKey($("noteWordsKey"), { value: wv, title: "Words colour · " + wordsItem(wv).name, kind: "colour", own: true, options: [""].concat(Object.keys(COLORS)), item: wordsItem, flyLabel: "Words colour",
-        pick: function (v) { setPicked(function (m) { if (v) m.inkc = v; else delete m.inkc; }, function (l) { if (v) l.inkc = v; else delete l.inkc; }); },
-        preview: function (v) { edPreview(v != null ? { inkc: v } : null); } });
+      var wordsItem = function (v) {
+        var name = kitColourName(v) + (String(v).toLowerCase() === asWords ? " · automatic" : "");
+        return { name: name, title: "Words colour · " + name, svg: inkItem(v).svg };
+      };
+      // (the key shows Automatic, its line dotted, until the words have a colour of their own)
+      var wkey = $("noteWordsKey"), wAuto = !look.inkc || String(look.inkc).toLowerCase() === asWords;
+      if (wkey._auto !== wAuto) { wkey._auto = wAuto; wkey._v = undefined; }
+      kitMenuKey(wkey, { value: wk, title: "Words colour · " + (wAuto ? "Automatic" : kitColourName(wk)), kind: "colour", own: true, options: Object.keys(COLORS), item: wordsItem, flyLabel: "Words colour",
+        face: function (v) { return wAuto ? kitSvg('<path d="M7.5 17 12 5l4.5 12M9.1 13h5.8"/><path d="M5 20.5h14" stroke="' + colorDef(v, "black").fill + '" stroke-width="3" stroke-dasharray="2 2.5"/>') : inkItem(v).svg; },
+        pick: setNoteWords, preview: function (v) { edPreview(v != null ? { inkc: v } : null); } });
       // the leader's weight: a slanted line that thick
       var lwv = leadWeight(look);
       kitMenuKey($("noteLeadW"), { value: lwv, title: "Leader weight · " + LEAD_WEIGHTS[lwv].name, options: ["thin", "", "thick", "heavy"], flyLabel: "Leader weight",
@@ -7213,10 +7331,21 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         item: function (v) { return { name: LEAD_WEIGHTS[v].name, title: "Leader weight · " + LEAD_WEIGHTS[v].name, svg: kitSvg('<path d="M19.5 4.5 5 19" stroke-width="' + LEAD_WEIGHTS[v].w + '"/>') }; },
         pick: function (v) { setPicked(function (m) { if (v) m.leadW = v; else delete m.leadW; }, function (l) { if (v) l.leadW = v; else delete l.leadW; }); },
         preview: function (v) { edPreview(v != null ? { leadW: v } : null); } });
+      // the leader's line style: its face the line in use over another, fainter, as the Pen's Line key; its menu the
+      // eight a leader can have
+      var ldv = leadDash(look), ldIds = {};
+      LEAD_DASHES.forEach(function (d) { ldIds[d] = "leadD" + (d ? d.charAt(0).toUpperCase() + d.slice(1) : "Solid"); });
+      kitMenuKey($("noteLeadD"), { value: ldv, title: "Leader line · " + LINES[ldv].name, options: LEAD_DASHES, flyLabel: "Leader line", ids: ldIds,
+        face: function (d) { return kitSvg('<g transform="translate(0 -4)">' + LINES[d].svg + '</g><g transform="translate(0 5)" opacity=".4">' + LINES[d ? "" : "dash"].svg + "</g>", true); },
+        item: function (d) { return { name: LINES[d].name, title: "Leader line · " + LINES[d].name, svg: kitSvg(LINES[d].svg, true) }; },
+        pick: function (v) { setPicked(function (m) { if (v) m.leadD = v; else delete m.leadD; }, function (l) { if (v) l.leadD = v; else delete l.leadD; }); },
+        preview: function (v) { edPreview(v != null ? { leadD: v } : null); } });
     }
     // More: for a note, its fill, words colour and leader, and Lettering (with the case of every note); for a text,
     // its layout: case, align, list, columns, outline and spacing (each with its own More, kept)
     kitFold($("noteMore"), $(asText ? "txtFold" : "noteFold"), ui.fold); $("noteMore").setAttribute("aria-controls", asText ? "txtFold" : "noteFold");
+    $("noteMore").title = ui.fold ? "Fewer keys: one key for each setting" : asText ? "More keys: the sizes in a row of four, and the layout"
+      : "More keys: the sizes, the shapes and the form in rows of four; the fill, words and leader; Lettering";
     if (asText) $("noteFold").hidden = true;
     // the screen: the note or text as it will be; for a screen reader, the same in words
     var between = presets.indexOf(look.size) < 0, sz = textLabel(look);
@@ -7262,10 +7391,13 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var from = pts[pts.length - 2], dx = dot.x - from.x, dy = dot.y - from.y, dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl;
     var end = noteEnd(l.end), hl = Math.min(dl, base * 6.5 * es), hw = hl * 0.38, cut = leadEndCut(end, hl, lw, r);
     c.strokeStyle = c.fillStyle = col.fill; c.lineWidth = lw; c.lineCap = "round"; c.lineJoin = "round";
+    var ld = leadDashOf(l, lw);
+    if (ld) c.setLineDash(ld);
     c.beginPath(); c.moveTo(pts[0].x, pts[0].y);
     for (var k = 1; k < pts.length - 1; k++) c.lineTo(pts[k].x, pts[k].y);
     c.lineTo(dot.x - ux * cut, dot.y - uy * cut);
     c.stroke();
+    if (ld) c.setLineDash([]);
     leadEnd(c, end, dot.x, dot.y, ux, uy, hl, hw, lw, r);
     // the note, in its own axes
     c.save(); c.translate(cx, cy); if (l.vertical) c.rotate(-Math.PI / 2);
@@ -7274,9 +7406,16 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     c.beginPath(); c.moveTo(x + rr, y); c.arcTo(x + rw, y, x + rw, y + rh, rr); c.arcTo(x + rw, y + rh, x, y + rh, rr); c.arcTo(x, y + rh, x, y, rr); c.arcTo(x, y, x + rw, y, rr); c.closePath();
     if (lk.fill) { c.fillStyle = lk.fill; c.fill(); }
     if (lk.frame) { c.strokeStyle = col.fill; c.lineWidth = ow; c.stroke(); }
-    var inset = shape === "circle" ? bw * 0.3 : shape === "pill" ? bh / 2 : bh * 0.45;
+    var inset = shape === "circle" ? bw * 0.3 : shape === "pill" ? bh / 2 : bh * 0.45, lx0 = -bw / 2 + inset;
+    // Numbers on: a badge before the words, in their colour
+    if (state.noteNums) {
+      var nr = shape === "circle" ? 0.17 * bh : 0.24 * bh;
+      if (shape === "circle") lx0 -= nr * 1.6;
+      c.fillStyle = lk.words; c.beginPath(); c.arc(lx0 + nr, 0, nr, 0, Math.PI * 2); c.fill();
+      lx0 += nr * 2 + 0.2 * bh;
+    }
     c.strokeStyle = lk.words; c.lineWidth = Math.max(1.5, 0.14 * bh); c.lineCap = "round";
-    c.beginPath(); c.moveTo(-bw / 2 + inset, 0); c.lineTo(bw / 2 - inset, 0); c.stroke();
+    c.beginPath(); c.moveTo(lx0, 0); c.lineTo(Math.max(lx0 + 2, bw / 2 - inset), 0); c.stroke();
     c.restore();
   }
   // A text on the screen: a sample set in its type (as drawText sets it: face, bold, italic, lines, case, alignment,
@@ -7639,8 +7778,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (n && !many && document.activeElement !== $("noteText")) $("noteText").value = n.text;
     syncEditor(look, asText, n, many);
     if (asText) syncType(look);
-    // Lettering: the typeface, bold and case of every note
+    // Lettering: the typeface, bold and case of every note; and whether every note shows its number (Numbers, the
+    // Notes list's)
     $("boldBtn").setAttribute("aria-pressed", String(!!state.bold));
+    $("noteNums").setAttribute("aria-pressed", String(!!state.noteNums));
+    $("noteNums").title = state.noteNums ? "Numbers · on: each note shows its number in this list, before its words" : "Numbers · off: a click puts each note's number in this list on it, before its words";
     $("font").style.fontFamily = FONTS[state.font].family;   // the chosen face, shown in itself
     var NOTE_CASES = { "": ["As typed", "As typed", "Aa"], upper: ["Capitals", "Capitals · every note; what you typed is kept", "AA"], lower: ["Lower case", "Lower case · every note; what you typed is kept", "aa"],
                        title: ["Title case", "Title case · every note, Each Word With A Capital; what you typed is kept", "Ab"],
@@ -7785,6 +7927,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   $("boldBtn").addEventListener("click", function () {
     state.bold = !state.bold; sync(); backToText();
     document.fonts.load(fontStr(40)).then(render, render);
+  });
+  // Numbers: every note shows its number in the Notes list (a setting, as Lettering is, kept with a file too)
+  $("noteNums").addEventListener("click", function () {
+    state.noteNums = !state.noteNums; sync(); render();
+    status(state.noteNums ? "Numbers on: each note shows its number in the Notes list." : "Numbers off.");
   });
   function fillRange(r) {
     var lo = parseFloat(r.min) || 0, hi = parseFloat(r.max) || 100;
@@ -15275,7 +15422,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   function fileLook() {
     return { type: own(FONTS, state.font) ? { font: state.font, bold: !!state.bold, italic: !!state.italic, caps: CASES.indexOf(state.caps) > 0 ? state.caps : "" } : null,
              unit: own(UNITS, state.unit) ? state.unit : null,
-             takeLab: ["value", "none", "name", "both"].indexOf(state.takeLab) >= 0 ? state.takeLab : null };
+             takeLab: ["value", "none", "name", "both"].indexOf(state.takeLab) >= 0 ? state.takeLab : null, nums: !!state.noteNums };
   }
   // The markup of the pages being written, as the bytes of render-markup.json (null when there is none), and fixed:
   // the numbers of the pages whose markup could not all go in, which keep it drawn into the page for good (their
@@ -15305,6 +15452,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (look.type) top.type = look.type;
     if (look.unit) top.unit = look.unit;
     if (look.takeLab) top.takeLab = look.takeLab;
+    if (look.nums) top.nums = true;
     // a page with no markup to edit: its overlay, if it has one, holds nothing to lose and comes off; a page whose
     // markup cannot go in keeps it (xo null)
     var bare = function (e) { var pg = e.pg; return { w: pg.w, h: pg.h, wPt: pg.wPt, hPt: pg.hPt, k: pg.k, refW: pg.refW, refH: pg.refH, ratio: null, xo: e.has ? null : e.xo, notes: [], strokes: [], pics: [], edits: [] }; };
@@ -15387,7 +15535,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       json = { app: top.app, v: top.v, groups: groups, images: images, pages: out };
       // the tables' columns, with the names of one's own, so what the groups keep in them reads as it did
       if (state.tcols) json.tcols = tcols();
-      if (top.type) json.type = top.type; if (top.unit) json.unit = top.unit; if (top.takeLab) json.takeLab = top.takeLab;
+      if (top.type) json.type = top.type; if (top.unit) json.unit = top.unit; if (top.takeLab) json.takeLab = top.takeLab; if (top.nums) json.nums = true;
       // a title block shows the words every title block shares, which are settings here: they go with it, so it says
       // the same when the file is opened in another browser
       if (titled) {
@@ -15592,6 +15740,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       if (has(n, "fillc")) o.fillc = n.fillc === "none" ? "none" : color(n.fillc);
       if (has(n, "inkc")) o.inkc = color(n.inkc);
       if (has(n, "leadW")) o.leadW = oneOf(n.leadW, ["thin", "thick", "heavy"]);
+      if (has(n, "leadD")) o.leadD = oneOf(n.leadD, LEAD_DASHES.slice(1));
       if (has(n, "endSize")) o.endSize = oneOf(n.endSize, ARROW_SIZES.filter(Boolean));
       // an angled leader, and the shoulder its bend was dragged to, in text heights to the hundredth as the handle
       // sets it (noteData); a straight leader has neither, so a shoulder on one is not what this app writes
@@ -15746,10 +15895,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         if (has(g, "vals")) { obj(g.vals); var vs = cleanVals(g.vals); if (vs) o.vals = vs; }
         return o;
       });
-      var out = { groups: groups, images: images, imgs: [], type: null, unit: null, takeLab: null, title: null, office: null, tcols: has(raw, "tcols") ? cleanCols(list(raw.tcols, 20)) : null };
+      var out = { groups: groups, images: images, imgs: [], type: null, unit: null, takeLab: null, nums: false, title: null, office: null, tcols: has(raw, "tcols") ? cleanCols(list(raw.tcols, 20)) : null };
       if (has(raw, "type")) { var t = obj(raw.type); if (!own(FONTS, t.font)) bad(); out.type = { font: t.font, bold: bool(t.bold), italic: has(t, "italic") ? bool(t.italic) : false, caps: oneOf(t.caps, CASES) }; }
       if (has(raw, "unit")) out.unit = own(UNITS, raw.unit) ? raw.unit : bad();
       if (has(raw, "takeLab")) out.takeLab = oneOf(raw.takeLab, ["value", "none", "name", "both"]);
+      if (has(raw, "nums")) out.nums = bool(raw.nums);
       if (has(raw, "title")) { var tt = obj(raw.title); out.title = {}; TITLE_SHARED.forEach(function (k) { out.title[k] = has(tt, k) ? str(tt[k], 120) : ""; }); }
       if (has(raw, "office")) out.office = str(raw.office, 120);
       out.pages = raw.pages.map(function (p, i) {
@@ -15849,6 +15999,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (t && (t.font !== state.font || t.bold !== !!state.bold || t.italic !== !!state.italic || t.caps !== (state.caps || ""))) { state.font = t.font; state.bold = t.bold; state.italic = t.italic; state.caps = t.caps; $("font").value = state.font; changed = true; }
     if (m.unit && m.unit !== state.unit) { state.unit = m.unit; changed = true; }
     if (m.takeLab && m.takeLab !== state.takeLab) { state.takeLab = m.takeLab; changed = true; }
+    // numbered notes, as the file's were (one saved before Numbers, or with them off, has none)
+    if (!!m.nums !== !!state.noteNums) { state.noteNums = !!m.nums; changed = true; }
     // a file with a title block brings what its title blocks said, so they say it again here (and are what the next
     // title block placed says, as when they are typed); the initials are this browser's own and stay
     if (m.title) TITLE_SHARED.forEach(function (k) { if (state.title[k] !== m.title[k]) { state.title[k] = m.title[k]; changed = true; } });
@@ -16316,7 +16468,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var groups = liveGroups().map(function (g) { var o = { id: g.id, name: g.name, kind: g.kind, color: g.color }; if (g.kind === "count") { o.mark = g.mark || "circle"; if (g.pre) o.pre = g.pre; } else if (g.h > 0) o.h = g.h; if (cleanVals(g.vals)) o.vals = cleanVals(g.vals); return o; });
     var text = JSON.stringify({ v: 6, ink: inkKind(), inks: inks, eraser: state.eraser,
                                 title: state.title, office: { initials: state.office.initials, name: state.office.name, me: state.office.me || "" }, ownStamps: state.ownStamps,
-                                style: withUi(state.style, state.noteUi), textStyle: withUi(state.textStyle, state.textUi), font: state.font, bold: !!state.bold, italic: !!state.italic, caps: state.caps, dim: state.dim, unit: state.unit, showLen: !!state.showLen, ortho: !!state.ortho, snap: state.snap !== false, rulers: !!state.rulers, side: state.side === "right" ? "right" : "left",
+                                style: withUi(state.style, state.noteUi), textStyle: withUi(state.textStyle, state.textUi), font: state.font, bold: !!state.bold, italic: !!state.italic, caps: state.caps, noteNums: !!state.noteNums, dim: state.dim, unit: state.unit, showLen: !!state.showLen, ortho: !!state.ortho, snap: state.snap !== false, rulers: !!state.rulers, side: state.side === "right" ? "right" : "left",
                                 ratio: state.ratio, eraserTip: state.eraserTip, wheelErase: !!state.wheelErase, own: state.ownColor || "", strip: state.stripW || 0, stripFolded: !!state.stripFolded,
                                 pagesAt: pagesAt(), stripH: state.stripH || 0,
                                 measMode: state.measMode, groups: groups, groupSeq: state.groupSeq, tcols: tcols(), tcolSeq: state.tcolSeq, takeSel: state.takeSel, takeLab: state.takeLab, takeSlots: state.takeSlots,
@@ -16381,7 +16533,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       if (state.style.leader && typeof st.shoulder === "number") state.style.shoulder = num(st.shoulder, SHOULDER_MIN, SHOULDER_MAX, SHOULDER);
       if (st.fillc === "none" || validColor(st.fillc, "")) state.style.fillc = st.fillc;
       if (validColor(st.inkc, "")) state.style.inkc = st.inkc;
-      if (leadWeight(st)) state.style.leadW = st.leadW; if (endSize(st)) state.style.endSize = st.endSize;
+      if (leadWeight(st)) state.style.leadW = st.leadW; if (leadDash(st)) state.style.leadD = st.leadD; if (endSize(st)) state.style.endSize = st.endSize;
     }
     // Arial (Arimo now) is the default since version 3: the old default (Condensed sans) saved before then is not held to
     if (d.font === "cond" && !(d.v >= 3)) { /* a condensed face saved before Arial was the default: Arial */ }
@@ -16389,6 +16541,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     else if (own(FONTS, d.font)) state.font = d.font;
     if (typeof d.bold === "boolean") state.bold = d.bold;
     if (typeof d.italic === "boolean") state.italic = d.italic;
+    if (typeof d.noteNums === "boolean") state.noteNums = d.noteNums;
     if (CASES.indexOf(d.caps) >= 0) state.caps = d.caps;
     $("font").value = state.font;
     var tl = d.textStyle;
