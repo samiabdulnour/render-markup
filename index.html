@@ -688,7 +688,8 @@ kbd { font-family: var(--font-mono); font-size: var(--fs); border: 1px solid var
 #fixList mark { background: var(--chosen-tint); color: inherit; border-radius: 3px; padding: 0 2px; }
 .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 input[type="file"] { display: none; }
-/* Page strip, shown down the left side when a document is open (a PDF, or pages put together), folded away by its arrow */
+/* Page strip, shown down the left side when a document is open (a PDF, or pages put together), folded away by its arrow;
+   down the right or along the bottom with Options › Pages (below, with the column of tools) */
 #pages { border-right: 1px solid var(--divider); background: var(--chrome); overflow-y: auto; padding: 12px 10px; min-height: 0; }
 #pages[hidden] { display: none; }
 #stripToggle { display: none; }
@@ -789,6 +790,40 @@ body.has-pages #stripGrip { display: block; }
   body.side-right.rulers.has-pages aside, body.side-right.rulers.has-pages aside:has(> .panel:not([hidden])) { left: auto; right: 12px; }
   body.side-right #zoom { right: auto; left: 12px; }
   body.side-right.rulers #zoom { left: 32px; }
+  /* Pages on the right (Options): the strip down the right of the stage, its edge to drag on its left, its arrow
+     folding it away to the right; the column of tools and settings at the stage's left edge, or beside the strip */
+  body.pages-right.has-pages main { grid-template-columns: 1fr var(--strip, 132px); }
+  body.pages-right #pages { grid-column: 2; grid-row: 1; border-right: 0; border-left: 1px solid var(--divider); }
+  body.pages-right #stage, body.pages-bottom #stage { grid-column: 1; grid-row: 1; }
+  body.pages-right #stripGrip { left: auto; right: calc(var(--strip, 132px) - 4px); }
+  body.pages-right #stripToggle svg { transform: rotate(-90deg); }
+  body.pages-right #pages.folded #stripToggle svg { transform: rotate(90deg); }
+  body.pages-right.has-pages:not(.side-right) aside, body.pages-right.has-pages:not(.side-right) aside:has(> .panel:not([hidden])) { left: 12px; }
+  body.pages-right.rulers.has-pages:not(.side-right) aside, body.pages-right.rulers.has-pages:not(.side-right) aside:has(> .panel:not([hidden])) { left: 32px; }
+  body.pages-right.side-right.has-pages aside, body.pages-right.side-right.has-pages aside:has(> .panel:not([hidden])) { left: auto; right: calc(var(--strip, 132px) + 12px); }
+  /* Pages at the bottom (Options): the strip along the foot of the stage, the thumbnails in a row that scrolls
+     sideways, its edge to drag along its top; folded, the bar saying which page this is */
+  body.pages-bottom.has-pages main { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) var(--strip-h, 150px); }
+  body.pages-bottom.strip-folded { --strip-h: 37px; }
+  body.pages-bottom #pages { grid-column: 1; grid-row: 2; border-right: 0; border-top: 1px solid var(--divider); overflow: hidden;
+    padding: 6px 10px 4px; display: flex; flex-direction: column; }
+  body.pages-bottom #stripToggle { position: static; flex: none; margin: 0 0 4px; }
+  body.pages-bottom #stripToggle svg { transform: none; }
+  body.pages-bottom #pages.folded { padding: 2px 10px; }
+  body.pages-bottom #pages.folded #stripLabel { display: block; }
+  body.pages-bottom #pages.folded #stripToggle { justify-content: space-between; margin: 0; padding: 2px 2px 2px 6px; min-height: 32px; }
+  body.pages-bottom #pages.folded #stripToggle svg { transform: rotate(180deg); }
+  body.pages-bottom #pageList { flex: 1; min-height: 0; flex-direction: row; gap: 6px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+  body.pages-bottom #pageList li { flex: none; }
+  body.pages-bottom #pageList button { width: auto; }
+  body.pages-bottom #pageList .thumb { width: auto; height: max(24px, calc(var(--strip-h, 150px) - 88px)); }
+  body.pages-bottom #stripGrip { top: auto; bottom: calc(var(--strip-h, 150px) - 4px); left: 0; right: 0; width: auto; height: 8px; cursor: row-resize; }
+  body.pages-bottom #stripGrip:hover, body.pages-bottom #stripGrip.on, body.pages-bottom #stripGrip:focus-visible {
+    background: linear-gradient(to bottom, transparent 3px, var(--ink) 3px, var(--ink) 5px, transparent 5px); }
+  body.pages-bottom.has-pages aside, body.pages-bottom.has-pages aside:has(> .panel:not([hidden])) { max-height: calc(100% - 132px - var(--strip-h, 150px)); }
+  body.pages-bottom.rulers.has-pages aside, body.pages-bottom.rulers.has-pages aside:has(> .panel:not([hidden])) { max-height: calc(100% - 152px - var(--strip-h, 150px)); }
+  body.pages-bottom.has-pages:not(.side-right) aside, body.pages-bottom.has-pages:not(.side-right) aside:has(> .panel:not([hidden])) { left: 12px; }
+  body.pages-bottom.rulers.has-pages:not(.side-right) aside, body.pages-bottom.rulers.has-pages:not(.side-right) aside:has(> .panel:not([hidden])) { left: 32px; }
 }
 /* the choice in Options: a name, and the choice at the far end of the row */
 .optrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -1355,6 +1390,12 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         <button type="button" data-side="right" aria-pressed="false" title="The tools and their settings down the right of the drawing">Right</button>
       </div></div>
       <p class="note">Where the tools and their settings sit on a computer: down the left of the drawing or the right. The zoom goes to the other top corner.</p>
+      <div class="optrow"><span id="pagesAtName">Pages</span><div class="seg" id="pagesAtPick" role="group" aria-labelledby="pagesAtName">
+        <button type="button" data-at="left" aria-pressed="true" title="The strip of a PDF's pages down the left of the drawing">Left</button>
+        <button type="button" data-at="right" aria-pressed="false" title="The strip of a PDF's pages down the right of the drawing">Right</button>
+        <button type="button" data-at="bottom" aria-pressed="false" title="The strip of a PDF's pages along the bottom of the drawing">Bottom</button>
+      </div></div>
+      <p class="note">Where the strip of a PDF's pages sits on a computer: down the left of the drawing, down the right, or along the bottom. On a phone it runs across the top.</p>
       <label class="check" for="rulers">Rulers<input type="checkbox" role="switch" id="rulers"></label>
       <p class="note">Along the top and left of the drawing: in its units once it has a scale, in pixels before.</p>
       <label class="check" for="wheelErase">Legacy controls<input type="checkbox" role="switch" id="wheelErase"></label>
@@ -6579,7 +6620,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     $("orthoBtn").setAttribute("aria-pressed", String(!!state.ortho));
     $("snapBtn").setAttribute("aria-pressed", String(!!state.snap));
     $("rulers").checked = !!state.rulers;
-    syncSide();
+    syncSide(); syncPagesAt();
     $("clearDraw").disabled = state.strokes.length === 0;
     // the screen: what the next line will look like; for a screen reader, the same in words
     var between = presets.indexOf(p.width) < 0;
@@ -6653,6 +6694,32 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       if (side === state.side) return;
       state.side = side; syncSide(); saveSettings(); fitView();
       status(side === "right" ? "The panels sit on the right." : "The panels sit on the left.");
+    });
+  });
+  // Pages: the strip of a PDF's pages down the left of the drawing, down the right, or along the bottom (on a computer;
+  // on a phone it runs across the top whichever is chosen). Its edge is dragged on the drawing's side of it, so the
+  // edge's label, the way it turns and its arrow keys follow; along the bottom, the strip's height is its own.
+  function pagesAt() { return state.pagesAt === "right" || state.pagesAt === "bottom" ? state.pagesAt : "left"; }
+  function syncPagesAt() {
+    var at = pagesAt(), across = at === "bottom", g = $("stripGrip");
+    document.body.classList.toggle("pages-right", at === "right");
+    document.body.classList.toggle("pages-bottom", across);
+    Array.prototype.forEach.call($("pagesAtPick").querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-at") === at)); });
+    if (g.getAttribute("aria-orientation") !== (across ? "horizontal" : "vertical")) {
+      g.setAttribute("aria-orientation", across ? "horizontal" : "vertical");
+      g.setAttribute("aria-label", across ? "Page strip height" : "Page strip width");
+      g.title = across ? "Drag to make the page strip taller or shorter" : "Drag to make the page strip wider or narrower";
+    }
+    var v = String(across ? state.stripH || 150 : state.stripW || 132);
+    if (g.getAttribute("aria-valuenow") !== v) g.setAttribute("aria-valuenow", v);
+  }
+  Array.prototype.forEach.call($("pagesAtPick").querySelectorAll("button"), function (b) {
+    b.addEventListener("click", function () {
+      var at = b.getAttribute("data-at");
+      if (at === pagesAt()) return;
+      state.pagesAt = at; syncPagesAt(); saveSettings(); fitView();
+      if (doc && doc.pages[doc.cur] && doc.pages[doc.cur].el) doc.pages[doc.cur].el.scrollIntoView({ block: "nearest", inline: "nearest" });
+      status(at === "right" ? "The pages sit on the right." : at === "bottom" ? "The pages sit along the bottom." : "The pages sit on the left.");
     });
   });
   function drawRulers() {
@@ -11075,8 +11142,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     });
   }
 
-  // The strip folds away with the arrow in its head, whatever the number of pages: on a computer to a slim rail at the
-  // left edge, whose arrow brings it back; on a phone under the bar saying which page this is. Kept for next time.
+  // The strip folds away with the arrow in its head, whatever the number of pages: on a computer to a slim rail at its
+  // edge (along the bottom, to the bar saying which page this is), whose arrow brings it back; on a phone under the bar
+  // saying which page this is. Kept for next time.
   function setStripFold(folded, save) {
     state.stripFolded = !!folded;
     $("pages").classList.toggle("folded", state.stripFolded);
@@ -14285,30 +14353,70 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   function setStrip(w, done) {
     state.stripW = Math.round(clamp(w, STRIP_MIN, STRIP_MAX));
     document.documentElement.style.setProperty("--strip", state.stripW + "px");
-    $("stripGrip").setAttribute("aria-valuenow", String(state.stripW));
+    if (pagesAt() !== "bottom") $("stripGrip").setAttribute("aria-valuenow", String(state.stripW));
     if (done) {
-      var need = Math.ceil((state.stripW - 26) * (window.devicePixelRatio || 1));
-      if (doc && need > THUMB_PX) { THUMB_PX = Math.min(need, 960); stashPage(); buildPageList(); doc.pages.forEach(function (q, k) { markPage(k); }); }
+      sharperThumbs(Math.ceil((state.stripW - 26) * (window.devicePixelRatio || 1)));
       saveSettings();
     }
   }
+  // Along the bottom the strip's height is its own (a strip as tall as a wide one down the side is wide would take
+  // the drawing's room): the thumbnails are as tall as it allows (88 px less), and as wide as their pages make them.
+  var STRIP_H = 150, STRIP_H_MIN = 96, STRIP_H_MAX = 480;
+  function setStripH(h, done) {
+    state.stripH = Math.round(clamp(h, STRIP_H_MIN, STRIP_H_MAX));
+    document.documentElement.style.setProperty("--strip-h", state.stripH + "px");
+    if (pagesAt() === "bottom") $("stripGrip").setAttribute("aria-valuenow", String(state.stripH));
+    if (done) {
+      sharperThumbs(Math.ceil((state.stripH - 88) * 1.42 * (window.devicePixelRatio || 1)));
+      saveSettings();
+    }
+  }
+  // wider thumbnails are drawn again, sharper (never less sharp: they are only drawn again to gain)
+  function sharperThumbs(need) {
+    if (doc && need > THUMB_PX) { THUMB_PX = Math.min(need, 960); stashPage(); buildPageList(); doc.pages.forEach(function (q, k) { markPage(k); }); }
+  }
+  // The edge is dragged away from the drawing to make the strip bigger: right with the strip on the left, left with
+  // it on the right, up with it along the bottom.
   var gripDrag = null;
   $("stripGrip").addEventListener("pointerdown", function (e) {
     if (e.button !== 0) return;
     e.preventDefault();
-    gripDrag = { x: e.clientX, w: $("pages").getBoundingClientRect().width };
+    var r = $("pages").getBoundingClientRect();
+    gripDrag = { at: pagesAt(), x: e.clientX, y: e.clientY, w: r.width, h: r.height };
     $("stripGrip").classList.add("on");
     $("stripGrip").setPointerCapture(e.pointerId);
   });
-  $("stripGrip").addEventListener("pointermove", function (e) { if (gripDrag) setStrip(gripDrag.w + e.clientX - gripDrag.x); });
+  $("stripGrip").addEventListener("pointermove", function (e) {
+    var d = gripDrag;
+    if (!d) return;
+    if (d.at === "bottom") setStripH(d.h - (e.clientY - d.y));
+    else setStrip(d.w + (d.at === "right" ? d.x - e.clientX : e.clientX - d.x));
+  });
   ["pointerup", "pointercancel"].forEach(function (t) {
-    $("stripGrip").addEventListener(t, function () { if (!gripDrag) return; gripDrag = null; $("stripGrip").classList.remove("on"); setStrip(state.stripW, true); });
+    $("stripGrip").addEventListener(t, function () {
+      var d = gripDrag;
+      if (!d) return;
+      gripDrag = null; $("stripGrip").classList.remove("on");
+      if (d.at === "bottom") setStripH(state.stripH || STRIP_H, true); else setStrip(state.stripW, true);
+    });
   });
   $("stripGrip").addEventListener("keydown", function (e) {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    var at = pagesAt(), bigger = at === "bottom" ? "ArrowUp" : at === "right" ? "ArrowLeft" : "ArrowRight",
+        smaller = at === "bottom" ? "ArrowDown" : at === "right" ? "ArrowRight" : "ArrowLeft";
+    if (e.key !== bigger && e.key !== smaller) return;
     e.preventDefault(); e.stopPropagation();
-    setStrip((state.stripW || $("pages").getBoundingClientRect().width) + (e.key === "ArrowRight" ? 16 : -16), true);
+    var step = e.key === bigger ? 16 : -16;
+    if (at === "bottom") setStripH((state.stripH || $("pages").getBoundingClientRect().height) + step, true);
+    else setStrip((state.stripW || $("pages").getBoundingClientRect().width) + step, true);
   });
+  // A strip whose thumbnails run in a row (along the bottom, or across the top on a phone) scrolls along with the
+  // mouse wheel as well as sideways, as a row of thumbnails does elsewhere.
+  $("pageList").addEventListener("wheel", function (e) {
+    var l = $("pageList");
+    if (e.ctrlKey || l.scrollWidth <= l.clientWidth || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    e.preventDefault();
+    l.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? l.clientWidth : 1);
+  }, { passive: false });
   // a file let go anywhere else is not opened by the browser in place of the page (and the markup lost)
   ["dragover", "drop"].forEach(function (t) { document.addEventListener(t, function (e) { if (hasFiles(e)) e.preventDefault(); }); });
   document.addEventListener("paste", function (e) {
@@ -16210,6 +16318,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
                                 title: state.title, office: { initials: state.office.initials, name: state.office.name, me: state.office.me || "" }, ownStamps: state.ownStamps,
                                 style: withUi(state.style, state.noteUi), textStyle: withUi(state.textStyle, state.textUi), font: state.font, bold: !!state.bold, italic: !!state.italic, caps: state.caps, dim: state.dim, unit: state.unit, showLen: !!state.showLen, ortho: !!state.ortho, snap: state.snap !== false, rulers: !!state.rulers, side: state.side === "right" ? "right" : "left",
                                 ratio: state.ratio, eraserTip: state.eraserTip, wheelErase: !!state.wheelErase, own: state.ownColor || "", strip: state.stripW || 0, stripFolded: !!state.stripFolded,
+                                pagesAt: pagesAt(), stripH: state.stripH || 0,
                                 measMode: state.measMode, groups: groups, groupSeq: state.groupSeq, tcols: tcols(), tcolSeq: state.tcolSeq, takeSel: state.takeSel, takeLab: state.takeLab, takeSlots: state.takeSlots,
                                 measFold: !!state.measFold, totScope: state.totScope === "doc" ? "doc" : "page", stampSlots: state.stampSlots, lineSlots: state.lineSlots, lineWSlots: state.lineWSlots, csv: state.csv || "" });
     if (text === savedSettings) return;
@@ -16300,6 +16409,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (isHex(d.own)) state.ownColor = d.own.toLowerCase();
     if (typeof d.strip === "number" && d.strip >= STRIP_MIN && d.strip <= STRIP_MAX) setStrip(d.strip);
     if (d.stripFolded === true) setStripFold(true);
+    if (d.pagesAt === "left" || d.pagesAt === "right" || d.pagesAt === "bottom") state.pagesAt = d.pagesAt;
+    if (typeof d.stripH === "number" && d.stripH >= STRIP_H_MIN && d.stripH <= STRIP_H_MAX) setStripH(d.stripH);
     if (UNITS[d.unit]) state.unit = d.unit;
     // Show line length starts on; a choice saved before it did (version 1) is not held to
     if (d.v >= 2 && typeof d.showLen === "boolean") state.showLen = d.showLen;
