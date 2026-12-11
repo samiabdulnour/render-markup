@@ -870,13 +870,27 @@ body.side-right.rulers #cmtPanel { left: 32px; }
 #cmtList .cmt { display: flex; flex-direction: column; gap: 4px; }
 #cmtList .cgo { display: flex; flex-direction: column; align-items: stretch; gap: 3px; width: 100%; text-align: left; padding: 7px 9px; }
 #cmtList .cgo[aria-current="true"] { background: var(--chosen); color: var(--on-chosen); border-color: var(--chosen); }
+/* a note's card: a button's look, its name a field that shows as one when the pointer is on it or it is typed in */
+#cmtList .ccard { display: flex; flex-direction: column; gap: 3px; padding: 7px 9px; border: 1px solid var(--face-edge); border-radius: 8px;
+  background: var(--card); color: var(--ink); cursor: pointer; }
+#cmtList .ccard:hover { border-color: var(--chosen-edge); }
+#cmtList .ccard[aria-current="true"] { background: var(--chosen); color: var(--on-chosen); border-color: var(--chosen); }
+#cmtList .cname { flex: 0 1 auto; field-sizing: content; min-width: 5.4em; max-width: 100%; box-sizing: border-box; margin: -3px 0 -3px -5px; padding: 2px 5px 2px 4px; font: inherit; font-weight: 600;
+  color: inherit; background: transparent; border: 1px solid transparent; border-radius: 6px; cursor: text; text-overflow: ellipsis; }
+#cmtList .cname::placeholder { color: inherit; opacity: 1; font-weight: 400; font-style: italic; }
+#cmtList .cname:hover { border-color: var(--field-edge); }
+#cmtList .cname:focus { border-color: var(--field-edge); background: var(--card); color: var(--ink); }
+#cmtList .cname:focus::placeholder { opacity: 0.6; }
+#cmtList .cjump { padding: 0; border: 0; border-radius: 4px; background: none; color: inherit; display: inline; text-align: right; }
+#cmtList .cjump:hover { text-decoration: underline; }
+#cmtList .cjump:active { background: none; }
 /* who wrote it, then what it is and when: on one line where they fit, the second at the far end; else under it */
 .chead { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 1px; min-width: 0; }
 .cwho { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .cwho.anon { font-weight: 400; font-style: italic; }
 .cwhen { margin-left: auto; font-size: 12px; white-space: nowrap; }
 .cwords { white-space: pre-wrap; overflow-wrap: anywhere; }
-#cmtList .cgo .cwords { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+#cmtList .cgo .cwords, #cmtList .ccard .cwords { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 #cmtList .creplies { list-style: none; margin: 0 0 0 14px; padding: 0 0 0 9px; border-left: 2px solid var(--divider); display: flex; flex-direction: column; gap: 6px; }
 #cmtList .creplies li { display: flex; flex-direction: column; gap: 2px; }
 #cmtNone { margin: 0; }
@@ -1319,13 +1333,16 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       <!-- Lettering: the typeface, bold and case of every note (and the face and bold of the measure labels, which
            Measure's More also has, as keys) -->
       <!-- a note's own colours inside (a switch, as Shapes' Fill: off, none) and for its words (its frame and leader keep
-           the note's colour), and its leader's line weight and line style (the size of its end is the slider in Leader
-           end's menu) -->
-      <div class="blk" id="noteInks" role="group" aria-label="Fill, words and leader">
-        <p class="bhead"><span class="nm">Fill, words and leader</span></p>
-        <div class="keys">
+           the note's colour) and the line style of its frame; then its leader's line weight and line style (the size of
+           its end is the slider in Leader end's menu) -->
+      <div class="blk" id="noteInks" role="group" aria-label="Fill, words and lines">
+        <p class="bhead"><span class="nm">Fill, words and lines</span></p>
+        <div class="keys" role="group" aria-label="The note">
           <span class="slot"><button type="button" class="key" id="noteFillKey" aria-pressed="true" aria-label="Fill" title="Fill · As the note"></button><button type="button" class="tri" id="noteFillMenu" aria-haspopup="true" aria-expanded="false" aria-label="Fill colour" title="Fill colour"></button></span>
           <button type="button" class="key opens" id="noteWordsKey" aria-haspopup="true" aria-expanded="false" aria-label="Words colour" title="Words colour · Automatic"></button>
+          <button type="button" class="key opens" id="noteFrameD" aria-haspopup="true" aria-expanded="false" aria-label="Frame line" title="Frame line · Solid"></button>
+        </div>
+        <div class="keys" role="group" aria-label="Leader">
           <button type="button" class="key opens" id="noteLeadW" aria-haspopup="true" aria-expanded="false" aria-label="Leader weight" title="Leader weight · Medium"></button>
           <button type="button" class="key opens" id="noteLeadD" aria-haspopup="true" aria-expanded="false" aria-label="Leader line" title="Leader line · Solid"></button>
         </div>
@@ -4043,7 +4060,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (c.roundRect) c.roundRect(-bw / 2, -bh / 2, bw, bh, br);
     else { var x = -bw / 2, y = -bh / 2, r = br; c.moveTo(x + r, y); c.arcTo(x + bw, y, x + bw, y + bh, r); c.arcTo(x + bw, y + bh, x, y + bh, r); c.arcTo(x, y + bh, x, y, r); c.arcTo(x, y, x + bw, y, r); c.closePath(); }
     if (nk.fill) c.fill();
-    if (nk.frame) { c.strokeStyle = col.fill; c.lineWidth = ow; c.stroke(); }
+    if (nk.frame) { c.strokeStyle = col.fill; c.lineWidth = ow; strokeFrame(c, n, ow); }
     var y0 = -L.blockH / 2 + L.fs / 2;
     // its number (Numbers on): a badge in the words' colour, as wide as the figures need, the figures in the fill's
     // (white with no fill), level with the first line, its corners as the note's
@@ -5790,6 +5807,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (angledLead(n) && typeof n.shoulder === "number") l.shoulder = shoulderOf(n);      // a shoulder dragged longer or shorter
     if (n.fillc) l.fillc = n.fillc; if (n.inkc) l.inkc = n.inkc;
     if (leadWeight(n)) l.leadW = n.leadW; if (leadDash(n)) l.leadD = n.leadD; if (endSize(n)) l.endSize = n.endSize;
+    if (frameDash(n)) l.frameD = n.frameD;
     return l;
   }
   function nextLook() {
@@ -5797,6 +5815,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var k = { vertical: !!l.vertical, color: validColor(l.color, "red"), shape: SHAPES[l.shape] ? l.shape : "pill",
              size: typeof l.size === "number" ? l.size : NOTE_SIZE, outline: !!l.outline, end: noteEnd(l.end), leader: l.leader === "angled" ? "angled" : "" };
     if (leadWeight(l)) k.leadW = l.leadW; if (leadDash(l)) k.leadD = l.leadD; if (endSize(l)) k.endSize = l.endSize;
+    if (frameDash(l)) k.frameD = l.frameD;
     if (k.leader && typeof l.shoulder === "number" && isFinite(l.shoulder)) k.shoulder = clamp(l.shoulder, SHOULDER_MIN, SHOULDER_MAX);
     if (l.fillc === "none" || validColor(l.fillc, "")) k.fillc = l.fillc;
     if (validColor(l.inkc, "")) k.inkc = l.inkc;
@@ -5866,6 +5885,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     };
     if (look.fillc) n.fillc = look.fillc; if (look.inkc) n.inkc = look.inkc;
     if (look.leadW) n.leadW = look.leadW; if (look.leadD) n.leadD = look.leadD; if (look.endSize) n.endSize = look.endSize;
+    if (look.frameD) n.frameD = look.frameD;
     // an angled leader, and its shoulder if it was dragged; a straight one has neither field
     if (look.leader === "angled") { n.leader = "angled"; if (typeof look.shoulder === "number") n.shoulder = look.shoulder; }
     return madeBy(n);
@@ -7130,6 +7150,15 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   var LEAD_DASHES = ["", "dash", "dot", "dashdot", "long", "dashdotdot", "centre", "hidden"];
   function leadDash(n) { return n && n.leadD && LEAD_DASHES.indexOf(n.leadD) > 0 ? n.leadD : ""; }
   function leadDashOf(n, lw) { var d = leadDash(n); return d ? dashOf({ dash: d }, lw) : null; }
+  // The frame round a note (hollow, or with a fill of its own: noteInks' frame) in the same line styles, as dashed as
+  // a line of the frame's width is; a note in its colour alone has no frame to show one
+  function frameDash(n) { return n && n.frameD && LEAD_DASHES.indexOf(n.frameD) > 0 ? n.frameD : ""; }
+  function strokeFrame(c, n, w) {
+    var d = frameDash(n);
+    if (d) { c.lineCap = "round"; c.setLineDash(dashOf({ dash: d }, w)); }
+    c.stroke();
+    if (d) c.setLineDash([]);
+  }
   function endSize(n) { return n && n.endSize && own(END_SIZES, n.endSize) ? n.endSize : ""; }
   // a line's start: its own size ("medium" for the medium, which the end's has no field for), else the end's
   function startSize(s) { return s && s.startSize === "medium" ? "" : s && s.startSize && own(END_SIZES, s.startSize) ? s.startSize : endSize(s); }
@@ -7340,6 +7369,17 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         item: function (d) { return { name: LINES[d].name, title: "Leader line · " + LINES[d].name, svg: kitSvg(LINES[d].svg, true) }; },
         pick: function (v) { setPicked(function (m) { if (v) m.leadD = v; else delete m.leadD; }, function (l) { if (v) l.leadD = v; else delete l.leadD; }); },
         preview: function (v) { edPreview(v != null ? { leadD: v } : null); } });
+      // the frame's line style: the eight again, each a note's frame drawn in it; only for a note with a frame (hollow,
+      // or a fill of its own), as one in its colour alone has none to show it
+      var fdv = frameDash(look), fdIds = {}, framed = noteInks(look).frame;
+      LEAD_DASHES.forEach(function (d) { fdIds[d] = "frameD" + (d ? d.charAt(0).toUpperCase() + d.slice(1) : "Solid"); });
+      var frameSvg = function (d) { var da = /stroke-dasharray="([^"]+)"/.exec(LINES[d].svg); return kitSvg('<rect x="4" y="6" width="24" height="12" rx="6"' + (da ? ' stroke-dasharray="' + da[1] + '"' : "") + "/>", true); };
+      kitMenuKey($("noteFrameD"), { value: fdv, options: LEAD_DASHES, flyLabel: "Frame line", ids: fdIds,
+        title: framed ? "Frame line · " + LINES[fdv].name : "Frame line · for a note with a frame: make it hollow (Shape), or give it a fill of its own",
+        item: function (d) { return { name: LINES[d].name, title: "Frame line · " + LINES[d].name, svg: frameSvg(d) }; },
+        pick: function (v) { setPicked(function (m) { if (v) m.frameD = v; else delete m.frameD; }, function (l) { if (v) l.frameD = v; else delete l.frameD; }); },
+        preview: function (v) { edPreview(v != null ? { frameD: v } : null); } });
+      $("noteFrameD").disabled = !framed;
     }
     // More: for a note, its fill, words colour and leader, and Lettering (with the case of every note); for a text,
     // its layout: case, align, list, columns, outline and spacing (each with its own More, kept)
@@ -7405,7 +7445,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var x = -rw / 2, y = -rh / 2, rr = Math.max(0, Math.min(cr - ow / 2, rw / 2, rh / 2));
     c.beginPath(); c.moveTo(x + rr, y); c.arcTo(x + rw, y, x + rw, y + rh, rr); c.arcTo(x + rw, y + rh, x, y + rh, rr); c.arcTo(x, y + rh, x, y, rr); c.arcTo(x, y, x + rw, y, rr); c.closePath();
     if (lk.fill) { c.fillStyle = lk.fill; c.fill(); }
-    if (lk.frame) { c.strokeStyle = col.fill; c.lineWidth = ow; c.stroke(); }
+    if (lk.frame) { c.strokeStyle = col.fill; c.lineWidth = ow; strokeFrame(c, l, ow); }
     var inset = shape === "circle" ? bw * 0.3 : shape === "pill" ? bh / 2 : bh * 0.45, lx0 = -bw / 2 + inset;
     // Numbers on: a badge before the words, in their colour
     if (state.noteNums) {
@@ -12590,7 +12630,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   var CMT_KINDS = { Text: "Sticky note", FreeText: "Text box", Line: "Line", Square: "Rectangle", Circle: "Ellipse", Polygon: "Polygon",
                     PolyLine: "Polyline", Highlight: "Highlight", Underline: "Underline", Squiggly: "Squiggly underline", StrikeOut: "Strikethrough",
                     Stamp: "Stamp", Caret: "Insert mark", Ink: "Pen", FileAttachment: "Attached file", Sound: "Sound", Redact: "Redaction mark" };
-  var cmtOpen = false, cmtFocus = null, cmtTip = null, cmtTimer = 0;
+  var cmtOpen = false, cmtFocus = null, cmtTip = null, cmtTimer = 0, cmtHold = false, cmtStale = false;
   // A PDF date (D:YYYYMMDDHHmmSS+HH'mm'), as a time Date.now gives, or 0. One saved as UTF-16 (a BOM first) is read too.
   function pdfTime(s) {
     if (typeof s !== "string" || !s) return 0;
@@ -12679,23 +12719,31 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     b.setAttribute("aria-expanded", cmtOpen ? "true" : "false");
     b.title = n ? "Comments: " + n + (n === 1 ? " comment" : " comments") + ", who wrote each and when" : "Comments";
     if (!cmtOpen) return;
-    var ol = $("cmtList"), keep = ol.scrollTop;
+    var ol = $("cmtList"), keep = ol.scrollTop, ae = document.activeElement;
+    // not while a name is being typed over, or a press in the list is to end in a click: after
+    if (cmtHold || (ae && ae.classList.contains("cname") && ol.contains(ae))) { cmtStale = true; return; }
+    cmtStale = false;
     ol.innerHTML = "";
     $("cmtNone").hidden = n > 0;
     if ($("cmtMe") !== document.activeElement) $("cmtMe").value = state.office.me || "";
     groups.forEach(function (g) {
       if (pages.length > 1) { var h = document.createElement("li"); h.className = "cpage"; h.textContent = "Page " + (g.i + 1); ol.appendChild(h); }
       g.rows.forEach(function (row) {
-        var li = document.createElement("li"), b2 = document.createElement("button");
-        li.className = "cmt"; b2.type = "button"; b2.className = "cgo";
+        var li = document.createElement("li");
+        li.className = "cmt";
         var who = row.note ? noteAuthor(row.note) : row.pdf.who, at = row.note ? row.note.at : row.pdf.at;
         var kind = row.note ? "Note " + (notesBefore(g.i, row.i) + 1) : CMT_KINDS[row.pdf.kind], words = row.note ? row.note.text || "" : row.pdf.words;
-        b2.appendChild(cmtHead(who, at, kind));
-        if (words) { var p = document.createElement("span"); p.className = "cwords"; p.textContent = words; b2.appendChild(p); }
         var focus = cmtFocus && cmtFocus.page === g.i && (row.note ? cmtFocus.note === row.note : cmtFocus.id === row.pdf.id);
-        if (focus) b2.setAttribute("aria-current", "true");
-        b2.addEventListener("click", function () { cmtGo(g.i, row); });
-        li.appendChild(b2);
+        if (row.note) li.appendChild(cmtNoteCard(g.i, row, who, at, kind, words, focus));
+        else {
+          var b2 = document.createElement("button");
+          b2.type = "button"; b2.className = "cgo";
+          b2.appendChild(cmtHead(who, at, kind));
+          if (words) { var p = document.createElement("span"); p.className = "cwords"; p.textContent = words; b2.appendChild(p); }
+          if (focus) b2.setAttribute("aria-current", "true");
+          b2.addEventListener("click", function () { cmtGo(g.i, row); });
+          li.appendChild(b2);
+        }
         if (row.replies.length) {
           var rl = document.createElement("ol"); rl.className = "creplies";
           row.replies.forEach(function (c) {
@@ -12721,6 +12769,46 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     t.textContent = [kind, cmtWhen(at)].filter(Boolean).join(" · ");
     h.appendChild(w); h.appendChild(t);
     return h;
+  }
+  // A note's card: as a comment's, but its name a field to type over (blank: No name). A click anywhere else on the
+  // card goes to the note, as its Note n (a key, for the keyboard) does. A PDF's own comments keep the name they came
+  // with: it is the other program's to change.
+  function cmtNoteCard(pi, row, who, at, kind, words, focus) {
+    var card = document.createElement("div"), h = document.createElement("span"), name = document.createElement("input"), go = document.createElement("button");
+    card.className = "ccard"; h.className = "chead";
+    name.type = "text"; name.className = "cname"; name.maxLength = 80; name.spellcheck = false; name.autocomplete = "off";
+    name.value = who || ""; name.placeholder = "No name";
+    // as wide as its name (field-sizing does it where it can; size, near enough, where not), so the date fits beside it
+    var fit = function () { name.size = Math.max(7, name.value.length + 1); };
+    fit(); name.addEventListener("input", fit);
+    name.setAttribute("aria-label", "Name on " + kind);
+    name.title = "Who wrote it: type a name over it, Enter to keep it, Esc to leave it as it was";
+    go.type = "button"; go.className = "cwhen cjump"; go.textContent = [kind, cmtWhen(at)].filter(Boolean).join(" · ");
+    go.title = "Go to " + kind;
+    h.appendChild(name); h.appendChild(go); card.appendChild(h);
+    if (words) { var p = document.createElement("span"); p.className = "cwords"; p.textContent = words; card.appendChild(p); }
+    if (focus) card.setAttribute("aria-current", "true");
+    card.addEventListener("click", function (e) { if (e.target !== name) cmtGo(pi, row); });
+    name.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); name.blur(); }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); name.value = noteAuthor(row.note); name.blur(); }
+    });
+    name.addEventListener("blur", function () {
+      if (!setNoteWho(pi, row.note, name.value)) name.value = noteAuthor(row.note);
+      if (cmtStale) cmtSoon();
+    });
+    return card;
+  }
+  // a note's name typed over in Comments: who wrote it, as Your name puts on the notes you make (and the PDF comment
+  // it is saved as carries); blank, no name, its initials gone too as they would show in its place. One step to undo,
+  // on the note's own page.
+  function setNoteWho(pi, n, v) {
+    v = String(v || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    if (v === noteAuthor(n)) return false;
+    if (doc && pi !== doc.cur) pageSnap(doc.pages[pi]); else snapshot();
+    if (v) n.who = v; else { delete n.who; delete n.by; }
+    sync();
+    return true;
   }
   function cmtShow(on) {
     cmtOpen = !!on;
@@ -12823,6 +12911,10 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   $("cmtClose").addEventListener("click", function () { cmtShow(false); canvas.focus({ preventScroll: true }); });
   // Your name, in Comments and in Options alike: kept in this browser's settings, and put on each note made after
   function setMyName(v) { state.office.me = String(v || "").slice(0, 80); saveSettings(); cmtSoon(); }
+  // a press in the list holds it as it is until let go, so the click it makes lands on what was pressed
+  $("cmtList").addEventListener("pointerdown", function () { cmtHold = true; });
+  window.addEventListener("pointerup", function () { if (!cmtHold) return; cmtHold = false; if (cmtStale) setTimeout(cmtRefresh, 0); }, true);
+  window.addEventListener("pointercancel", function () { if (!cmtHold) return; cmtHold = false; if (cmtStale) setTimeout(cmtRefresh, 0); }, true);
   $("cmtMe").addEventListener("input", function () { setMyName($("cmtMe").value); $("myName").value = $("cmtMe").value; });
   $("myName").addEventListener("input", function () { setMyName($("myName").value); $("cmtMe").value = $("myName").value; });
   canvas.addEventListener("pointermove", cmtHover);
@@ -15741,6 +15833,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       if (has(n, "inkc")) o.inkc = color(n.inkc);
       if (has(n, "leadW")) o.leadW = oneOf(n.leadW, ["thin", "thick", "heavy"]);
       if (has(n, "leadD")) o.leadD = oneOf(n.leadD, LEAD_DASHES.slice(1));
+      if (has(n, "frameD")) o.frameD = oneOf(n.frameD, LEAD_DASHES.slice(1));
       if (has(n, "endSize")) o.endSize = oneOf(n.endSize, ARROW_SIZES.filter(Boolean));
       // an angled leader, and the shoulder its bend was dragged to, in text heights to the hundredth as the handle
       // sets it (noteData); a straight leader has neither, so a shoulder on one is not what this app writes
@@ -16534,6 +16627,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       if (st.fillc === "none" || validColor(st.fillc, "")) state.style.fillc = st.fillc;
       if (validColor(st.inkc, "")) state.style.inkc = st.inkc;
       if (leadWeight(st)) state.style.leadW = st.leadW; if (leadDash(st)) state.style.leadD = st.leadD; if (endSize(st)) state.style.endSize = st.endSize;
+      if (frameDash(st)) state.style.frameD = st.frameD;
     }
     // Arial (Arimo now) is the default since version 3: the old default (Condensed sans) saved before then is not held to
     if (d.font === "cond" && !(d.v >= 3)) { /* a condensed face saved before Arial was the default: Arial */ }
