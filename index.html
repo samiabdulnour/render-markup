@@ -870,13 +870,15 @@ body.side-right.rulers #cmtPanel { left: 32px; }
 #cmtList .cmt { display: flex; flex-direction: column; gap: 4px; }
 #cmtList .cgo { display: flex; flex-direction: column; align-items: stretch; gap: 3px; width: 100%; text-align: left; padding: 7px 9px; }
 #cmtList .cgo[aria-current="true"] { background: var(--chosen); color: var(--on-chosen); border-color: var(--chosen); }
-/* a note's card: a button's look, its name a field that shows as one when the pointer is on it or it is typed in */
+/* a note's card: a button's look, its name a field: dashed under the name (No name too) to say it can be typed over,
+   a field's edge with the pointer on it, a field to type in once clicked */
 #cmtList .ccard { display: flex; flex-direction: column; gap: 3px; padding: 7px 9px; border: 1px solid var(--face-edge); border-radius: 8px;
   background: var(--card); color: var(--ink); cursor: pointer; }
 #cmtList .ccard:hover { border-color: var(--chosen-edge); }
 #cmtList .ccard[aria-current="true"] { background: var(--chosen); color: var(--on-chosen); border-color: var(--chosen); }
 #cmtList .cname { flex: 0 1 auto; field-sizing: content; min-width: 5.4em; max-width: 100%; box-sizing: border-box; margin: -3px 0 -3px -5px; padding: 2px 5px 2px 4px; font: inherit; font-weight: 600;
-  color: inherit; background: transparent; border: 1px solid transparent; border-radius: 6px; cursor: text; text-overflow: ellipsis; }
+  color: inherit; border: 1px solid transparent; border-radius: 6px; cursor: text; text-overflow: ellipsis;
+  background: linear-gradient(90deg, color-mix(in srgb, currentColor 60%, transparent) 55%, transparent 0) 0 100% / 5px 1px repeat-x content-box; }
 #cmtList .cname::placeholder { color: inherit; opacity: 1; font-weight: 400; font-style: italic; }
 #cmtList .cname:hover { border-color: var(--field-edge); }
 #cmtList .cname:focus { border-color: var(--field-edge); background: var(--card); color: var(--ink); }
@@ -1011,6 +1013,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       <div class="tbar">
         <h2 class="tname" id="penTitle">Pen</h2>
         <button type="button" class="key" id="penSee" hidden aria-pressed="false" aria-label="See-through" title="See-through · the shape drawn as the Highlighter draws, the drawing showing through it"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="20" height="13" rx="1.5" fill="currentColor" fill-opacity=".35" stroke="none"/><path d="m16.5 14.5 9-9 3 3-9 9h-3z"/><path d="M22.5 8.5l3 3"/></svg></button>
+        <!-- Length: in the title bar, rolled up or down, so it is one click away whatever is drawn -->
+        <button type="button" class="key" id="showLen" aria-pressed="true" aria-label="Length" title="Length: a straight line shows its length while you draw it (with Shift, or Ortho on), a shape its sizes"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14M21 5v14M6 12h12M8.5 9.5 6 12l2.5 2.5M15.5 9.5 18 12l-2.5 2.5"/></svg></button>
         <button type="button" class="cmd more" id="penMore" aria-expanded="false" aria-controls="penFold" aria-label="More" title="More"></button>
       </div>
       <canvas class="screen" id="penScreen" role="img" aria-label="Preview"></canvas>
@@ -1021,13 +1025,13 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       <!-- rolled down (More): the four line types, each key with its menu of all ten -->
       <div class="keys" id="penLines" role="group" aria-label="Line types"></div>
       <!-- Shapes' last row: the fill, a switch with a menu of its looks, and the fill's colour; rolled up the Width and
-           Line keys before them, rolled down the brush and Length after them -->
+           Line keys before them, rolled down the brush after them -->
       <div class="keys" id="penFillRow" role="group" aria-label="Width, line and fill" hidden>
         <span class="slot"><button type="button" class="key" id="penFill" aria-pressed="false" aria-label="Fill" title="Fill"></button><button type="button" class="tri" id="penFillMenu" aria-haspopup="true" aria-expanded="false" aria-label="Which fill" title="Which fill"></button></span>
         <button type="button" class="key opens" id="penFillc" aria-haspopup="true" aria-expanded="false" aria-label="Fill colour" title="Fill colour · As the line"></button>
       </div>
       <!-- the Pen's and the Highlighter's last row: rolled up the Width, the Arrowheads, Sketching and the brush; rolled
-           down a switch at each end (its menu the twelve looks, and their size), the brush and Length -->
+           down a switch at each end (its menu the twelve looks, and their size) and the brush -->
       <div class="keys" id="penArrows" role="group" aria-label="Width, arrowheads, sketching and brush">
         <span class="slot"><button type="button" class="key" id="arrowStart" aria-pressed="false" aria-label="Arrowhead at the start" title="Arrowhead at the start"></button><button type="button" class="tri" id="arrowStartMenu" aria-haspopup="true" aria-expanded="false" aria-label="Start arrowhead look" title="Start arrowhead look"></button></span>
         <span class="slot"><button type="button" class="key" id="arrowEnd" aria-pressed="false" aria-label="Arrowhead at the end" title="Arrowhead at the end"></button><button type="button" class="tri" id="arrowEndMenu" aria-haspopup="true" aria-expanded="false" aria-label="End arrowhead look" title="End arrowhead look"></button></span>
@@ -1039,7 +1043,6 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       <div id="penSpare" hidden>
         <button type="button" class="key opens" id="penWidthKey" aria-haspopup="true" aria-expanded="false" aria-label="Width" title="Width"></button>
         <button type="button" class="key opens" id="arrowKey" aria-haspopup="true" aria-expanded="false" aria-label="Arrowheads" title="Arrowheads"></button>
-        <button type="button" class="key" id="showLen" aria-pressed="true" aria-label="Length" title="Length: a straight line shows its length while you draw it (with Shift, or Ortho on), a shape its sizes"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14M21 5v14M6 12h12M8.5 9.5 6 12l2.5 2.5M15.5 9.5 18 12l-2.5 2.5"/></svg></button>
       </div>
       <!-- how much Sketching evens a line out: a slider under its four amounts, in its menu -->
       <div id="sketchKHome" hidden><div class="ftail" id="sketchKBox">
@@ -1075,6 +1078,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       <div class="tbar">
         <h2 class="tname" id="measTitle">Measure</h2>
         <button type="button" class="key" id="takeCut" aria-pressed="false" aria-label="Cut-out" title="Cut-out: the next outline is a hole in the area it lies in" hidden><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 3.5h17v17h-17zM8.5 8.5v7h7v-7z" fill="currentColor" fill-opacity=".3" fill-rule="evenodd"/></svg></button>
+        <!-- Measure only (with Dimension): a drag reads a length and leaves no dimension on the page -->
+        <button type="button" class="key" id="measOnly" aria-pressed="false" aria-label="Measure only" title="Measure only: drag to read a length; no dimension is left on the page"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6v12M20.5 6v12"/><path d="M7.5 12h9" stroke-dasharray="1 3.5"/></svg></button>
         <button type="button" class="cmd more" id="measMore" aria-expanded="false" aria-controls="measFold" aria-label="More" title="More"></button>
       </div>
       <div class="keys" id="measMode" role="group" aria-label="Mode">
@@ -1814,7 +1819,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
                 // ratio: the scale the drawings are at (100 for 1:100), or null. One for every page and drawing, kept
                 // for next time; with the paper size of a page, or an image's dpi, it gives the length of a pixel.
                 eraserTip: "round",     // the eraser's shape: round, an upright square, whole lines, or a box dragged
-                ratio: null, pageRatio: null, dpi: 96, dpiRead: false, unit: "mm", dim: { color: "red", size: 1, slots: ["blue", "green"] }, showLen: true, ortho: false, snap: true, rulers: false, side: "left", wheelErase: false,
+                ratio: null, pageRatio: null, dpi: 96, dpiRead: false, unit: "mm", dim: { color: "red", size: 1, slots: ["blue", "green"] }, showLen: true, measOnly: false, ortho: false, snap: true, rulers: true, side: "left", wheelErase: false,
                 // what every title block says (settings, kept for next time), the initials on a stamp and the office's
                 // name, and the office's own stamps
                 title: { project: "", client: "", status: "", date: "", drawn: "", checked: "" }, office: { initials: "", name: "", me: "" }, ownStamps: [],
@@ -4244,12 +4249,13 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (c[0] <= 0 && c[1] <= 0 && c[2] >= 1 && c[3] >= 1) delete q.crop; else q.crop = c;
   }
   // A picture's outline (a stamp's and a title block's too): its line, its width and its colour. The line is one key
-  // with a menu: None, or one of OUTLINE_LINES (Solid, the line types the Pen draws, and Double). The width is a row of
+  // with a menu of twelve: None, or one of OUTLINE_LINES (Solid, the line types the Pen draws, Double, Thick and thin,
+  // and a revision cloud). The width is a row of
   // four keys under the colours, each with a menu of OUTLINE_WIDTHS: multiples of the thin line, Thin and Thick the two
   // there were before, the four kept with the settings (state.lineWSlots). An outline is kept as { w, c, k, d }: w the
   // nearer of thin and thick (all a copy of the app from before reads, so it still shows a frame), c its colour, k the
   // multiple when it is neither, d its line when it is not solid.
-  var OUTLINE_LINES = ["", "solid", "dash", "dot", "dashdot", "long", "dashdotdot", "centre", "hidden", "double"];
+  var OUTLINE_LINES = ["", "solid", "dash", "dot", "dashdot", "long", "dashdotdot", "centre", "hidden", "double", "thickthin", "cloud"];
   var OUTLINE_IDS = {};
   OUTLINE_LINES.forEach(function (v) { OUTLINE_IDS[v] = "picLine" + (v ? v.charAt(0).toUpperCase() + v.slice(1) : "None"); });
   var OUTLINE_WIDTHS = [[0.25, "Hairline"], [0.5, "Fine"], [0.75, "Light"], [1, "Thin"], [1.5, "Medium"], [2, "Firm"], [3, "Thick"], [4, "Bold"], [6, "Heavy"], [8, "Extra heavy"], [12, "Broad"], [16, "Widest"]];
@@ -4264,7 +4270,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   function outlineDash(l) { return l && OUTLINE_LINES.indexOf(l.d) > 1 ? l.d : ""; }
   function outlineWidthOk(v) { return OUTLINE_WIDTHS.some(function (a) { return a[0] === v; }); }
   function outlineWidthName(k) { var w = OUTLINE_WIDTHS.filter(function (a) { return a[0] === k; })[0]; return w ? w[1] : "Own width"; }
-  function outlineName(v) { return !v ? "None" : v === "solid" ? "Solid" : v === "double" ? "Double" : LINES[v].name; }
+  function outlineName(v) { return !v ? "None" : v === "solid" ? "Solid" : v === "double" ? "Double" : v === "thickthin" ? "Thick and thin" : LINES[v].name; }
   // Where a dashed outline is inked along one side L long, from the middle of one corner to the next, its line r either
   // side of its middle: the pattern (pat, lengths with square ends) stretched to go a whole number of times along it,
   // begun and ended with half a dash, so that every corner is a whole dash going round it. The ends reach on over the
@@ -4294,6 +4300,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (!v) frame = '<path d="M7 19l6-7 4 4 3-3 5 6z" fill="currentColor" fill-opacity=".45" stroke="none"/><circle cx="21" cy="8" r="2" fill="currentColor" fill-opacity=".45" stroke="none"/>';
     else if (v === "solid") frame = '<path d="M5 4h22v16H5z" stroke-linejoin="miter"/>' + hill;
     else if (v === "double") frame = '<path d="M3.75 2.75h24.5v18.5H3.75zM7.25 6.25h17.5v11.5H7.25z" stroke-width="1.5" stroke-linejoin="miter"/><path d="M10 16l3.5-4 2.5 2.5 2-2 3 3.5z" fill="currentColor" fill-opacity=".45" stroke="none"/>';
+    else if (v === "thickthin") frame = '<path d="M4.25 3.25h23.5v17.5H4.25z" stroke-width="2.5" stroke-linejoin="miter"/><path d="M8.5 7.5h15v9h-15z" stroke-width="1" stroke-linejoin="miter"/><path d="M11 15.5l3-3.5 2 2 1.5-1.5 2.5 3z" fill="currentColor" fill-opacity=".45" stroke="none"/>';
+    else if (v === "cloud") frame = '<path d="M6 6q2.5-4 5 0q2.5-4 5 0q2.5-4 5 0q2.5-4 5 0q4 2 0 4q4 2 0 4q4 2 0 4q-2.5 4-5 0q-2.5 4-5 0q-2.5 4-5 0q-2.5 4-5 0q-4-2 0-4q-4-2 0-4q-4-2 0-4z" stroke-width="1.5"/><path d="M10 16l3.5-4 2.5 2.5 2-2 3 3.5z" fill="currentColor" fill-opacity=".45" stroke="none"/>';
     else {
       var d = "";
       outlineDashes(5, 4, 22, 16, 2, DASH_PATTERN[v].square.map(function (n) { return n * 1.6; }), function (x, y, w, h) { d += "M" + f(x) + " " + f(y) + "h" + f(w) + "v" + f(h) + "h" + f(-w) + "z"; });
@@ -4400,6 +4408,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var l = q.line, lw = picLineWidth(q), w = q.w, h = q.h, x = -w / 2, y = -h / 2, d = outlineDash(l), col = colorDef(l.c, "black").fill;
     c.strokeStyle = col; c.fillStyle = col; c.lineWidth = lw; c.lineJoin = "miter"; c.lineCap = "butt";
     var rr = picRadius(q);
+    if (d === "cloud") { drawCloudOutline(c, x, y, w, h, rr > 0 ? Math.min(rr, w / 2, h / 2) : 0, lw); return; }
     if (rr > 0) { drawRoundOutline(c, x, y, w, h, Math.min(rr, w / 2, h / 2), lw, d); return; }
     if (d === "double") {
       var o = lw * 1.25;
@@ -4407,11 +4416,31 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       if (w > 2 * o + lw && h > 2 * o + lw) c.strokeRect(x + o, y + o, w - 2 * o, h - 2 * o);
       return;
     }
+    if (d === "thickthin") {
+      // a heavy line outside the edge and a fine one inside it, the gap between them as wide as the width
+      c.lineWidth = lw * 1.5; c.strokeRect(x - lw, y - lw, w + 2 * lw, h + 2 * lw);
+      c.lineWidth = lw * 0.5; if (w > 3 * lw && h > 3 * lw) c.strokeRect(x + lw, y + lw, w - 2 * lw, h - 2 * lw);
+      return;
+    }
     var pat = d ? outlinePattern(d, lw) : null, P = pat ? pat.reduce(function (a, b) { return a + b; }, 0) : 0;
     if (!pat || w < P || h < P) { c.strokeRect(x, y, w, h); return; }      // (a box too small for one dash and gap: a line)
     c.beginPath();
     outlineDashes(x, y, w, h, lw, pat, function (a, b, rw, rh) { c.rect(a, b, rw, rh); });
     c.fill();
+  }
+  // A revision cloud round a picture: the Pen's scallops (cloudPath) along its edge, bulging outwards, round its
+  // rounded corners too. A box too small for a scallop gets a plain line.
+  function outlineRing(x, y, w, h, r) {
+    if (!(r > 0)) return [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]];
+    var out = [], corner = function (cx, cy, a0) { for (var i = 0; i <= 6; i++) { var a = a0 + i * Math.PI / 12; out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } };
+    corner(x + r, y + r, Math.PI); corner(x + w - r, y + r, 1.5 * Math.PI); corner(x + w - r, y + h - r, 0); corner(x + r, y + h - r, 0.5 * Math.PI);
+    out.push(out[0].slice());
+    return out;
+  }
+  function drawCloudOutline(c, x, y, w, h, r, lw) {
+    c.lineCap = "round"; c.lineJoin = "round";
+    if (!cloudPath(c, { points: outlineRing(x, y, w, h, r), flat: true }, lw)) rrPath(c, x, y, w, h, r);
+    c.stroke();
   }
   // the outline round a picture with rounded corners, x, y, w by h, the corners r round: solid, its rounded box;
   // double, a line either side of its edge, the outer one rounder, the inner less; dashed, the pattern fitted to each
@@ -4422,6 +4451,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       var o = lw * 1.25;
       rrPath(c, x - o, y - o, w + 2 * o, h + 2 * o, r + o); c.stroke();
       if (w > 2 * o + lw && h > 2 * o + lw) { rrPath(c, x + o, y + o, w - 2 * o, h - 2 * o, Math.max(0, r - o)); c.stroke(); }
+      return;
+    }
+    if (d === "thickthin") {
+      c.lineWidth = lw * 1.5; rrPath(c, x - lw, y - lw, w + 2 * lw, h + 2 * lw, r + lw); c.stroke();
+      c.lineWidth = lw * 0.5; if (w > 3 * lw && h > 3 * lw) { rrPath(c, x + lw, y + lw, w - 2 * lw, h - 2 * lw, Math.max(0, r - lw)); c.stroke(); }
       return;
     }
     var pat = d ? outlinePattern(d, lw) : null, P = pat ? pat.reduce(function (a, b) { return a + b; }, 0) : 0, A = Math.PI * r / 4;
@@ -5578,6 +5612,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     drawGuides(ctx);
     drawCommentMarks(ctx);
     if (drag && drag.part === "stroke" && drag.from) drawFromMark(ctx);
+    // a length read with Measure only: on the screen until something else is in hand
+    if (measRead) { if (state.tool !== "measure" || state.measMode !== "dim" || !state.measOnly || measRead.pg !== (doc ? doc.cur : 0)) measRead = null; else drawDim(ctx, measRead.s); }
     if (drag && drag.snapAt) drawSnapMark(ctx, drag.snapAt);
     if (cellEd) { if (state.pics.indexOf(cellEd.q) < 0 || (state.tool !== "move" && state.tool !== "text" && state.tool !== "measure")) closeCell(true); else placeCell(); }
     // Previews while a size is being changed by Ctrl + drag. Text and eraser sizes get a label with the number; the
@@ -6649,10 +6685,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     // Rolled up (to begin with), one key for each: the Pen's form row with the Line key, the colours, then the Width,
     // the Arrowheads, Sketching and the Brush; Shapes' shapes, the colours, then the Width, the Line, the Fill and its
     // colour. Rolled down (More), rows of four: the colours, the widths and the line types each a row, the forms with
-    // Sketching, then the arrowhead at each end, the Brush and Length (Shapes: the Fill, its colour, the Brush and
-    // Length), and the scale under them. (A key is moved only when it is elsewhere, so that it keeps the focus.)
+    // Sketching, then the arrowhead at each end and the Brush (Shapes: the Fill, its colour and the Brush), and the
+    // scale under them. Length is in the title bar either way. (A key is moved only when it is elsewhere, so that it
+    // keeps the focus.)
     var exp = !!p.fold, sk = $("penSketch").parentNode, as = $("arrowStart").parentNode, ae = $("arrowEnd").parentNode, fs = $("penFill").parentNode;
-    var wk = $("penWidthKey"), ak = $("arrowKey"), len = $("showLen"), fc = $("penFillc");
+    var wk = $("penWidthKey"), ak = $("arrowKey"), fc = $("penFillc");
     $("penWidth").hidden = !exp; $("penLines").hidden = !exp;
     var used = [];
     var place = function (row, els) {
@@ -6660,14 +6697,14 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     };
     if (!shp) {
       place($("penFormRow"), [$("penShape"), exp ? sk : line]);
-      place($("penArrows"), exp ? [as, ae, brush, len] : [wk, ak, sk, brush]);
+      place($("penArrows"), exp ? [as, ae, brush] : [wk, ak, sk, brush]);
     } else {
       place($("penFormRow"), [$("penShape")]);
-      place($("penFillRow"), exp ? [fs, fc, brush, len] : [wk, line, fs, fc]);
+      place($("penFillRow"), exp ? [fs, fc, brush] : [wk, line, fs, fc]);
     }
-    [line, brush, sk, as, ae, fs, fc, wk, ak, len].forEach(function (el) { if (used.indexOf(el) < 0 && el.parentNode !== $("penSpare")) $("penSpare").appendChild(el); });
-    $("penArrows").setAttribute("aria-label", exp ? "Arrowheads, brush and length" : "Width, arrowheads, sketching and brush");
-    $("penFillRow").setAttribute("aria-label", exp ? "Fill, brush and length" : "Width, line and fill");
+    [line, brush, sk, as, ae, fs, fc, wk, ak].forEach(function (el) { if (used.indexOf(el) < 0 && el.parentNode !== $("penSpare")) $("penSpare").appendChild(el); });
+    $("penArrows").setAttribute("aria-label", exp ? "Arrowheads and brush" : "Width, arrowheads, sketching and brush");
+    $("penFillRow").setAttribute("aria-label", exp ? "Fill and brush" : "Width, line and fill");
     penRows();
     $("showLen").setAttribute("aria-pressed", String(!!state.showLen));
     kitFold($("penMore"), $("penFold"), p.fold);
@@ -8180,6 +8217,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     kitFold($("measMore"), $("measFold"), state.measFold);
     $("takeCut").hidden = mode !== "area";
     $("takeCut").setAttribute("aria-pressed", String(takeCut));
+    $("measOnly").hidden = mode !== "dim";
+    $("measOnly").setAttribute("aria-pressed", String(!!state.measOnly));
     $("dimColors").hidden = take;
     $("takeOpts").hidden = !take;
     $("totBox").hidden = !take;
@@ -8397,6 +8436,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   });
   $("takePre").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); e.stopPropagation(); e.target.blur(); canvas.focus({ preventScroll: true }); } });
   $("takeCut").addEventListener("click", function () { armCut(!takeCut); });
+  $("measOnly").addEventListener("click", function () {
+    state.measOnly = !state.measOnly; measRead = null;
+    saveSettings(); sync(); render();
+    status(state.measOnly ? "Measure only: drag to read a length. Nothing is left on the page." : "A drag leaves a dimension on the page again.");
+  });
   $("measMore").addEventListener("click", function () { state.measFold = !state.measFold; sync(); });
   $("measBold").addEventListener("click", function () { $("boldBtn").click(); });
   // the labels' italic: a setting, kept with the markup as the lettering is
@@ -9277,11 +9321,21 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (beginTool(p, drawNow, { shift: e.shiftKey, sx: e.clientX, sy: e.clientY })) canvas.setPointerCapture(e.pointerId);
   });
   // With Measure on, the left button draws a dimension from where it goes down to where it is let go.
+  // With Measure only on, the same drag only reads the length: the dimension is drawn on the screen alone (measRead),
+  // never among the strokes, so it is in no undo step, no export and no file; it stays to be read until the next
+  // press, Esc, or another tool, mode or page.
+  var measRead = null;
   function startDim(p) {
     if (p.x < 0 || p.y < 0 || p.x > state.w || p.y > state.h) return false;
-    snapshot();
     var d0 = snapAt(p.x, p.y) || [p.x, p.y];
     var s = madeBy({ dim: true, color: state.dim.color, size: state.dim.size, points: [d0, [d0[0], d0[1]]], at: Date.now() });
+    if (state.measOnly) {
+      measRead = { s: s, pg: doc ? doc.cur : 0 };
+      drag = { part: "dim", stroke: s, only: true };
+      render();
+      return true;
+    }
+    snapshot();
     state.strokes.push(s);
     drag = { part: "dim", stroke: s };
     render();
@@ -9432,13 +9486,14 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (t.kind === "area") return pts.length < 3 ? "" : (ringArea(pts) * m * m).toFixed(2) + " m²";
     return pts.length < 2 ? "" : (ringLen(pts, t.near) * m).toFixed(2) + " m";
   }
-  // the bar over the stage while an outline is drawn: what it is, its corners, what it measures; Undo corner, Done, Cancel
+  // the bar over the stage while an outline is drawn: what it is and what it measures (no count of its points: the
+  // line shows them); Undo corner, Done, Cancel
   function takeBar() {
     var t = taking;
     if ($("takeBar").hidden !== !t) $("takeBar").hidden = !t;
     if (!t) return;
-    var n = t.rect ? 4 : t.pts.length, q = takeSoFar(false), word = sketching(t) ? "point" : "corner";
-    $("takeBarText").textContent = (t.cut ? "Cut-out" : takeName(t.kind)) + " · " + n + " " + word + (n === 1 ? "" : "s") + (q ? " · " + q : "");
+    var q = takeSoFar(false), word = sketching(t) ? "point" : "corner";
+    $("takeBarText").textContent = (t.cut ? "Cut-out" : takeName(t.kind)) + (q ? " · " + q : "");
     $("takeUndo").setAttribute("aria-label", "Undo " + word); $("takeUndo").title = "Undo " + word + " (Backspace)";
   }
   // Areas and lengths need the scale: the first click says so, at the Scale field, and adds nothing
@@ -9576,7 +9631,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     snapshot();
     state.strokes.push(s);
     sync(); render();
-    var msg = what + " finished: " + pts.length + (gon ? " corners" : " points") + (s.closed && !gon ? ", closed" : "") + ".";
+    var msg = what + " finished" + (s.closed && !gon ? ", closed" : "") + ".";
     status(msg);
     return msg;
   }
@@ -10545,6 +10600,13 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       takeBar(); render();
       return;
     }
+    if (d.part === "dim" && d.only) {
+      // Measure only: read, not placed (a click, or hardly any movement, reads nothing)
+      if (cancelled === true || dimLen(d.stroke) * view.s < 4) measRead = null;
+      else status("Measured " + lengthText(dimLen(d.stroke)) + (pageRatio() ? "." : ": type the scale, such as 1:100, for real lengths.") + " Nothing is left on the page.");
+      render();
+      return;
+    }
     if (d.part === "dim") {
       var ds = d.stroke, di = state.strokes.indexOf(ds);
       if (cancelled === true || dimLen(ds) * view.s < 4) {
@@ -10970,7 +11032,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       e.preventDefault(); focusText(!freshNote(selected())); return;
     }
     if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); if (selectedPic()) deletePic(); else if (state.tool === "move" && takePicked()) deleteTake(); else deleteSel(); }
-    if (e.key === "Escape") { picSel = null; takePick = null; select(-1); takeCut = false; sync(); render(); }
+    if (e.key === "Escape") { picSel = null; takePick = null; measRead = null; select(-1); takeCut = false; sync(); render(); }
     if (doc && (e.key === "PageDown" || e.key === "PageUp")) { e.preventDefault(); showPage(doc.cur + (e.key === "PageDown" ? 1 : -1)); return; }
     if (e.key === "?") { e.preventDefault(); openKeys(true); return; }
     if (e.key === "v" || e.key === "V") setTool("move");
@@ -16559,13 +16621,13 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     inks[inkKind()] = inkCopy(state.pen);
     // the take-off groups: those not deleted
     var groups = liveGroups().map(function (g) { var o = { id: g.id, name: g.name, kind: g.kind, color: g.color }; if (g.kind === "count") { o.mark = g.mark || "circle"; if (g.pre) o.pre = g.pre; } else if (g.h > 0) o.h = g.h; if (cleanVals(g.vals)) o.vals = cleanVals(g.vals); return o; });
-    var text = JSON.stringify({ v: 6, ink: inkKind(), inks: inks, eraser: state.eraser,
+    var text = JSON.stringify({ v: 7, ink: inkKind(), inks: inks, eraser: state.eraser,
                                 title: state.title, office: { initials: state.office.initials, name: state.office.name, me: state.office.me || "" }, ownStamps: state.ownStamps,
                                 style: withUi(state.style, state.noteUi), textStyle: withUi(state.textStyle, state.textUi), font: state.font, bold: !!state.bold, italic: !!state.italic, caps: state.caps, noteNums: !!state.noteNums, dim: state.dim, unit: state.unit, showLen: !!state.showLen, ortho: !!state.ortho, snap: state.snap !== false, rulers: !!state.rulers, side: state.side === "right" ? "right" : "left",
                                 ratio: state.ratio, eraserTip: state.eraserTip, wheelErase: !!state.wheelErase, own: state.ownColor || "", strip: state.stripW || 0, stripFolded: !!state.stripFolded,
                                 pagesAt: pagesAt(), stripH: state.stripH || 0,
                                 measMode: state.measMode, groups: groups, groupSeq: state.groupSeq, tcols: tcols(), tcolSeq: state.tcolSeq, takeSel: state.takeSel, takeLab: state.takeLab, takeSlots: state.takeSlots,
-                                measFold: !!state.measFold, totScope: state.totScope === "doc" ? "doc" : "page", stampSlots: state.stampSlots, lineSlots: state.lineSlots, lineWSlots: state.lineWSlots, csv: state.csv || "" });
+                                measFold: !!state.measFold, measOnly: !!state.measOnly, totScope: state.totScope === "doc" ? "doc" : "page", stampSlots: state.stampSlots, lineSlots: state.lineSlots, lineWSlots: state.lineWSlots, csv: state.csv || "" });
     if (text === savedSettings) return;
     try { localStorage.setItem(SETTINGS_KEY, text); savedSettings = text; } catch (err) { /* not kept: fine */ }
   }
@@ -16662,8 +16724,10 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     // Show line length starts on; a choice saved before it did (version 1) is not held to
     if (d.v >= 2 && typeof d.showLen === "boolean") state.showLen = d.showLen;
     if (typeof d.ortho === "boolean") state.ortho = d.ortho;
+    if (typeof d.measOnly === "boolean") state.measOnly = d.measOnly;
     if (typeof d.snap === "boolean") state.snap = d.snap;
-    if (typeof d.rulers === "boolean") state.rulers = d.rulers;
+    // Rulers start on; off saved before they did (version 6 and before) was only the old default, so it is not held to
+    if (typeof d.rulers === "boolean" && (d.v >= 7 || d.rulers)) state.rulers = d.rulers;
     if (d.side === "left" || d.side === "right") state.side = d.side;
     // kept from version 4 on: before that it was always written as off, which was only the old default
     // Legacy controls is off to begin with; a switch saved since version 4 is kept as it was set
