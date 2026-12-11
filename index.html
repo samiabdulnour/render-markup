@@ -77,6 +77,11 @@ header h1 small { font-weight: 400; color: var(--muted); font-size: var(--fs); l
    descender line of its letters; the dots of the i and the tail of the g reach a little beyond it, and show */
 header h1 { display: flex; align-items: center; gap: 6px; }
 header h1 .logo { display: block; flex: none; height: 19px; width: auto; aspect-ratio: 5318.7 / 643; overflow: visible; }
+/* the wordmark is a link to the editor itself: a click, the wheel button or Ctrl-click opens another editor in a
+   new tab, and the drawing that is open stays where it is */
+header h1 .logoLink { display: block; flex: none; color: inherit; text-decoration: none; border-radius: 4px; cursor: pointer; }
+header h1 .logoLink:hover { opacity: 0.7; }
+header h1 .logoLink:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 button, .btn {
   font: inherit; font-weight: 400; text-transform: none; letter-spacing: normal; border: 1px solid var(--face-edge); background: var(--card);
   color: var(--ink); border-radius: 8px; padding: 7px 12px; cursor: pointer;
@@ -469,21 +474,7 @@ input.entry, .scalebox input {
 .scalebox select { flex: none; }
 .scalebox .row .u { flex: none; align-self: center; min-width: 34px; color: var(--muted); }
 .scalebox .row button { flex: 1; justify-content: center; }
-.swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 #picLineColors[hidden] { display: none; }
-.swatches.five { grid-template-columns: repeat(5, 1fr); gap: 4px; }
-.swatches.five button { padding: 6px 2px; font-size: var(--fs); }
-.swatches button { flex-direction: column; justify-content: center; padding: 6px 2px; font-size: var(--fs); gap: 4px; min-width: 0; }
-.swatches button[aria-pressed="true"] { background: var(--chosen); border-color: var(--chosen-edge); color: var(--on-chosen); }
-.swatches svg.shape { flex: none; display: block; }
-/* A colour row: solid circles, no names. The chosen one has an ink ring round it, clear of the colour. */
-.swatches.colours { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0; }
-.swatches.colours button { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: transparent; justify-content: center; }
-.swatches.colours button:hover { background: var(--chosen-tint); }
-.swatches.colours button[aria-pressed="true"] { background: transparent; box-shadow: inset 0 0 0 2px var(--ink); }
-.swatches.colours .chip { width: 20px; height: 20px; border-radius: 50%; }
-.swatches.colours .chip.own { position: relative; background: conic-gradient(#e53935, #fdd835, #43a047, #00acc1, #1e63c8, #8e24aa, #e53935); }
-.swatches.colours .chip.own::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--own, transparent); }
 #ownColor { position: fixed; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 .unseen { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .chip { width: 22px; height: 12px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent); display: inline-block; }
@@ -666,8 +657,12 @@ kbd { font-family: var(--font-mono); font-size: var(--fs); border: 1px solid var
 .menu > button[disabled] { background: transparent; }
 .menu > button .key { margin-left: auto; padding-left: 16px; color: var(--muted); font-family: var(--font-mono); font-size: var(--fs); text-transform: none; letter-spacing: normal; }
 .menu hr { border: 0; border-top: 1px solid var(--divider); margin: 4px 2px; width: auto; align-self: stretch; }
-.menu .swatches { padding: 4px 6px 2px; }
-.menu .swatches + .swatches { padding-bottom: 6px; }
+/* a note's look in its menu: the panel kit's keys and colour tiles, in rows of four as wide as the menu */
+.menu .mkit { padding: 4px 6px 6px; background: transparent; }
+.menu .mkit > * { width: auto; }
+.menu .mkit :is(.keys, .pal) { display: grid; grid-template-columns: repeat(4, 1fr); height: auto; }
+.menu .mkit :is(.key, .pc) { width: auto; height: var(--key); }
+.menu .mkit .pc .chip.own::after { inset: 8px 12px; }
 .modal {
   position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; padding: 24px;
 }
@@ -909,7 +904,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
 </head>
 <body>
 <header>
-  <h1><svg class="logo" viewBox="0 0 5318.7 643" role="img" aria-label="Drawing Editor"><title>Drawing Editor</title><path fill="currentColor" fill-rule="evenodd" d="M2720.9 692.3Q2655 692.3 2615.2 676.4Q2575.5 660.6 2557.3 631.4Q2539.1 602.2 2536.2 563.8L2650.9 563.8Q2654.9 578.5 2669.7 591.6Q2684.5 604.7 2720.9 604.7Q2769.7 604.7 2794.1 582Q2818.6 559.3 2818.6 511.5L2818.6 465.4Q2798.2 495.4 2766.3 512.2Q2734.5 529 2696.6 529Q2642.9 529 2603.3 505.7Q2563.7 482.4 2542.2 436.2Q2520.6 390.1 2520.6 321L2520.6 305.5Q2520.6 240.6 2541.7 196Q2562.8 151.4 2602.8 128.3Q2642.8 105.2 2696.7 105.2Q2746.2 105.2 2778.9 125.8Q2811.6 146.4 2826.7 172.8L2826.7 115L2931.6 115L2931.6 501.6Q2931.6 596 2880.2 644.2Q2828.9 692.3 2720.9 692.3ZM3774 536.8Q3720.2 536.8 3680.6 513Q3641 489.2 3619.5 442.1Q3598 395 3598 324.9L3598 309.3Q3598 242.5 3618.8 197.2Q3639.6 151.8 3679.4 128.5Q3719.2 105.2 3774 105.2Q3812 105.2 3843.7 122.1Q3875.5 139 3895.9 168.9L3895.9 -17.2L4008.9 -17.2L4008.9 527L3904 527L3904 469.2Q3888.8 495.6 3855.8 516.2Q3822.7 536.8 3774 536.8ZM0 527L0 100L178.5 100Q252.3 100 304.9 123.2Q357.5 146.5 385.5 191.9Q413.5 237.4 413.5 304.4L413.5 316.5Q413.5 384.9 384.8 431.8Q356 478.8 301.6 502.9Q247.3 527 171.5 527ZM1299.5 527L1184.5 115L1306.2 115L1367.1 375.6L1443.8 115L1549 115L1630.6 374.1L1697.2 115L1808 115L1693 527L1579.8 527L1495.2 251.7L1412.7 527ZM4799.9 536.8Q4743 536.8 4695.4 514Q4647.8 491.3 4619.8 443.8Q4591.8 396.4 4591.8 324.9L4591.8 309.3Q4591.8 242.2 4619.8 196.9Q4647.8 151.5 4695.4 128.4Q4743 105.2 4799.9 105.2Q4857.5 105.2 4904.7 128.4Q4952 151.5 4980 196.9Q5008 242.2 5008 309.3L5008 324.9Q5008 395.2 4980 442.4Q4952 489.5 4904.7 513.2Q4857.5 536.8 4799.9 536.8ZM902.3 536.8Q858.3 536.8 827.1 519.9Q795.9 502.9 779.6 473Q763.3 443.2 763.3 406.5Q763.3 345 800.5 312.9Q837.6 280.9 913.1 280.9L1032.2 280.9L1032.2 262.7Q1032.2 224 1014.3 209.1Q996.3 194.3 961.8 194.3Q930.5 194.3 915.9 204.5Q901.3 214.8 899.6 233.7L786.6 233.7Q788.9 197.4 809.9 168.3Q830.9 139.1 870.3 122.1Q909.7 105.2 965.7 105.2Q1020 105.2 1060.3 121.3Q1100.7 137.4 1123.3 172.9Q1145.8 208.3 1145.8 268.1L1145.8 422.1Q1145.8 454.7 1147.3 479.2Q1148.7 503.7 1151.8 527L1044.7 527Q1042.7 512.1 1041.8 502.4Q1040.9 492.7 1040.9 477Q1023.3 502.2 989.7 519.5Q956.1 536.8 902.3 536.8ZM2069.3 527L2069.3 115L2173.5 115L2173.5 172.8Q2189 144.9 2221.8 125.1Q2254.6 105.2 2310.7 105.2Q2385 105.2 2422.3 145.2Q2459.5 185.2 2459.5 260.6L2459.5 527L2346.4 527L2346.4 286Q2346.4 243.2 2328.4 221.7Q2310.4 200.1 2268.2 200.1Q2238.2 200.1 2219.2 212Q2200.1 223.9 2191.2 243.3Q2182.3 262.7 2182.3 286L2182.3 527ZM3194.7 527L3194.7 100L3545.1 100L3545.1 180.2L3310.5 180.2L3310.5 269.2L3524.1 269.2L3524.1 345.6L3310.5 345.6L3310.5 446.8L3545.1 446.8L3545.1 527ZM4473.1 531.5Q4423.2 531.5 4391 518Q4358.9 504.5 4343.7 473.4Q4328.5 442.4 4328.5 390.2L4328.5 208.3L4276.7 208.3L4276.7 115L4328.5 115L4328.5 21.7L4441.5 21.7L4441.5 115L4537.4 115L4537.4 208.3L4441.5 208.3L4441.5 372Q4441.5 407.3 4453.3 422.2Q4465 437.1 4498.5 437.1Q4521.8 437.1 4545.1 434.8L4545.1 527.4Q4530.4 529.2 4514.3 530.3Q4498.3 531.5 4473.1 531.5ZM486.8 527L486.8 115L590.9 115L590.9 172.7Q597.7 157.3 612.5 141.7Q627.4 126.2 648.8 115.7Q670.3 105.2 696.1 105.2Q709.4 105.2 718.3 106.7Q727.2 108.3 732.4 109.5L732.4 208.6Q727 205.8 713.7 203Q700.4 200.1 681.6 200.1Q652.7 200.1 634.6 211.9Q616.6 223.6 608.2 243.3Q599.8 262.9 599.8 286.6L599.8 527ZM5073.1 527L5073.1 115L5177.2 115L5177.2 172.7Q5184 157.3 5198.9 141.7Q5213.7 126.2 5235.2 115.7Q5256.6 105.2 5282.4 105.2Q5295.8 105.2 5304.7 106.7Q5313.6 108.3 5318.7 109.5L5318.7 208.6Q5313.4 205.8 5300 203Q5286.7 200.1 5267.9 200.1Q5239.1 200.1 5221 211.9Q5202.9 223.6 5194.5 243.3Q5186.1 262.9 5186.1 286.6L5186.1 527ZM1866.7 527L1866.7 115L1979.7 115L1979.7 527ZM4098.7 527L4098.7 115L4211.7 115L4211.7 527ZM115.6 443.8L164.5 443.8Q199.6 443.8 228.7 431.6Q257.7 419.5 275.7 391.5Q293.8 363.5 293.8 316.5L293.8 304.4Q293.8 259.8 277.4 233.1Q261.1 206.3 233.1 194.8Q205.2 183.2 171.5 183.2L115.6 183.2ZM4799.9 441.9Q4828.3 441.9 4849.1 428.3Q4869.9 414.7 4881.4 388.3Q4893 361.8 4893 324.9L4893 309.3Q4893 275.7 4881.4 251.3Q4869.9 226.8 4849.1 213.4Q4828.3 200.1 4799.9 200.1Q4771.3 200.1 4750.6 213.4Q4729.9 226.8 4718.4 251.3Q4706.9 275.7 4706.9 309.3L4706.9 324.9Q4706.9 362.9 4718.4 389Q4729.9 415.2 4750.6 428.6Q4771.3 441.9 4799.9 441.9ZM3801 442.6Q3828.7 442.6 3850 430.7Q3871.4 418.9 3883.6 395.4Q3895.9 371.9 3895.9 338.4L3895.9 296Q3895.9 263.7 3883.3 242.3Q3870.7 220.9 3849.3 210.2Q3827.9 199.4 3801 199.4Q3762 199.4 3737.7 226.8Q3713.5 254.1 3713.5 309.3L3713.5 324.9Q3713.5 383.5 3738.5 413Q3763.6 442.6 3801 442.6ZM2723.6 434.8Q2751.4 434.8 2772.7 423.1Q2794 411.5 2806.3 388.7Q2818.6 366 2818.6 334L2818.6 292.1Q2818.6 261.9 2806 241.4Q2793.4 220.9 2772 210.2Q2750.6 199.4 2723.6 199.4Q2684.7 199.4 2660.4 225.9Q2636.1 252.3 2636.1 305.5L2636.1 321Q2636.1 377 2661.2 405.9Q2686.2 434.8 2723.6 434.8ZM4155.4 76Q4124.2 76 4106.2 58.6Q4088.3 41.2 4088.3 14Q4088.3 -13.1 4106.2 -30.6Q4124.1 -48.1 4155.1 -48.1Q4186.4 -48.1 4204.2 -30.7Q4222.1 -13.3 4222.1 13.8Q4222.1 41 4204.3 58.5Q4186.5 76 4155.4 76ZM1923.4 76Q1892.3 76 1874.3 58.6Q1856.3 41.2 1856.3 14Q1856.3 -13.1 1874.2 -30.6Q1892.1 -48.1 1923.1 -48.1Q1954.4 -48.1 1972.3 -30.7Q1990.1 -13.3 1990.1 13.8Q1990.1 41 1972.3 58.5Q1954.6 76 1923.4 76ZM938.5 454.3Q964 454.3 985.5 445.1Q1007 435.8 1019.6 416.9Q1032.2 398 1032.2 371.5L1032.2 353.4L934.6 353.4Q907.3 353.4 892.8 367.2Q878.3 381.1 878.3 401.4Q878.3 425.1 892.9 439.7Q907.6 454.3 938.5 454.3Z"/></svg><small id="docname">No image open</small></h1>
+  <h1><a class="logoLink" id="logoLink" href="./" target="_blank" rel="noopener" aria-label="Drawing Editor: open another editor in a new tab" title="Open another editor in a new tab"><svg class="logo" viewBox="0 0 5318.7 643" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M2720.9 692.3Q2655 692.3 2615.2 676.4Q2575.5 660.6 2557.3 631.4Q2539.1 602.2 2536.2 563.8L2650.9 563.8Q2654.9 578.5 2669.7 591.6Q2684.5 604.7 2720.9 604.7Q2769.7 604.7 2794.1 582Q2818.6 559.3 2818.6 511.5L2818.6 465.4Q2798.2 495.4 2766.3 512.2Q2734.5 529 2696.6 529Q2642.9 529 2603.3 505.7Q2563.7 482.4 2542.2 436.2Q2520.6 390.1 2520.6 321L2520.6 305.5Q2520.6 240.6 2541.7 196Q2562.8 151.4 2602.8 128.3Q2642.8 105.2 2696.7 105.2Q2746.2 105.2 2778.9 125.8Q2811.6 146.4 2826.7 172.8L2826.7 115L2931.6 115L2931.6 501.6Q2931.6 596 2880.2 644.2Q2828.9 692.3 2720.9 692.3ZM3774 536.8Q3720.2 536.8 3680.6 513Q3641 489.2 3619.5 442.1Q3598 395 3598 324.9L3598 309.3Q3598 242.5 3618.8 197.2Q3639.6 151.8 3679.4 128.5Q3719.2 105.2 3774 105.2Q3812 105.2 3843.7 122.1Q3875.5 139 3895.9 168.9L3895.9 -17.2L4008.9 -17.2L4008.9 527L3904 527L3904 469.2Q3888.8 495.6 3855.8 516.2Q3822.7 536.8 3774 536.8ZM0 527L0 100L178.5 100Q252.3 100 304.9 123.2Q357.5 146.5 385.5 191.9Q413.5 237.4 413.5 304.4L413.5 316.5Q413.5 384.9 384.8 431.8Q356 478.8 301.6 502.9Q247.3 527 171.5 527ZM1299.5 527L1184.5 115L1306.2 115L1367.1 375.6L1443.8 115L1549 115L1630.6 374.1L1697.2 115L1808 115L1693 527L1579.8 527L1495.2 251.7L1412.7 527ZM4799.9 536.8Q4743 536.8 4695.4 514Q4647.8 491.3 4619.8 443.8Q4591.8 396.4 4591.8 324.9L4591.8 309.3Q4591.8 242.2 4619.8 196.9Q4647.8 151.5 4695.4 128.4Q4743 105.2 4799.9 105.2Q4857.5 105.2 4904.7 128.4Q4952 151.5 4980 196.9Q5008 242.2 5008 309.3L5008 324.9Q5008 395.2 4980 442.4Q4952 489.5 4904.7 513.2Q4857.5 536.8 4799.9 536.8ZM902.3 536.8Q858.3 536.8 827.1 519.9Q795.9 502.9 779.6 473Q763.3 443.2 763.3 406.5Q763.3 345 800.5 312.9Q837.6 280.9 913.1 280.9L1032.2 280.9L1032.2 262.7Q1032.2 224 1014.3 209.1Q996.3 194.3 961.8 194.3Q930.5 194.3 915.9 204.5Q901.3 214.8 899.6 233.7L786.6 233.7Q788.9 197.4 809.9 168.3Q830.9 139.1 870.3 122.1Q909.7 105.2 965.7 105.2Q1020 105.2 1060.3 121.3Q1100.7 137.4 1123.3 172.9Q1145.8 208.3 1145.8 268.1L1145.8 422.1Q1145.8 454.7 1147.3 479.2Q1148.7 503.7 1151.8 527L1044.7 527Q1042.7 512.1 1041.8 502.4Q1040.9 492.7 1040.9 477Q1023.3 502.2 989.7 519.5Q956.1 536.8 902.3 536.8ZM2069.3 527L2069.3 115L2173.5 115L2173.5 172.8Q2189 144.9 2221.8 125.1Q2254.6 105.2 2310.7 105.2Q2385 105.2 2422.3 145.2Q2459.5 185.2 2459.5 260.6L2459.5 527L2346.4 527L2346.4 286Q2346.4 243.2 2328.4 221.7Q2310.4 200.1 2268.2 200.1Q2238.2 200.1 2219.2 212Q2200.1 223.9 2191.2 243.3Q2182.3 262.7 2182.3 286L2182.3 527ZM3194.7 527L3194.7 100L3545.1 100L3545.1 180.2L3310.5 180.2L3310.5 269.2L3524.1 269.2L3524.1 345.6L3310.5 345.6L3310.5 446.8L3545.1 446.8L3545.1 527ZM4473.1 531.5Q4423.2 531.5 4391 518Q4358.9 504.5 4343.7 473.4Q4328.5 442.4 4328.5 390.2L4328.5 208.3L4276.7 208.3L4276.7 115L4328.5 115L4328.5 21.7L4441.5 21.7L4441.5 115L4537.4 115L4537.4 208.3L4441.5 208.3L4441.5 372Q4441.5 407.3 4453.3 422.2Q4465 437.1 4498.5 437.1Q4521.8 437.1 4545.1 434.8L4545.1 527.4Q4530.4 529.2 4514.3 530.3Q4498.3 531.5 4473.1 531.5ZM486.8 527L486.8 115L590.9 115L590.9 172.7Q597.7 157.3 612.5 141.7Q627.4 126.2 648.8 115.7Q670.3 105.2 696.1 105.2Q709.4 105.2 718.3 106.7Q727.2 108.3 732.4 109.5L732.4 208.6Q727 205.8 713.7 203Q700.4 200.1 681.6 200.1Q652.7 200.1 634.6 211.9Q616.6 223.6 608.2 243.3Q599.8 262.9 599.8 286.6L599.8 527ZM5073.1 527L5073.1 115L5177.2 115L5177.2 172.7Q5184 157.3 5198.9 141.7Q5213.7 126.2 5235.2 115.7Q5256.6 105.2 5282.4 105.2Q5295.8 105.2 5304.7 106.7Q5313.6 108.3 5318.7 109.5L5318.7 208.6Q5313.4 205.8 5300 203Q5286.7 200.1 5267.9 200.1Q5239.1 200.1 5221 211.9Q5202.9 223.6 5194.5 243.3Q5186.1 262.9 5186.1 286.6L5186.1 527ZM1866.7 527L1866.7 115L1979.7 115L1979.7 527ZM4098.7 527L4098.7 115L4211.7 115L4211.7 527ZM115.6 443.8L164.5 443.8Q199.6 443.8 228.7 431.6Q257.7 419.5 275.7 391.5Q293.8 363.5 293.8 316.5L293.8 304.4Q293.8 259.8 277.4 233.1Q261.1 206.3 233.1 194.8Q205.2 183.2 171.5 183.2L115.6 183.2ZM4799.9 441.9Q4828.3 441.9 4849.1 428.3Q4869.9 414.7 4881.4 388.3Q4893 361.8 4893 324.9L4893 309.3Q4893 275.7 4881.4 251.3Q4869.9 226.8 4849.1 213.4Q4828.3 200.1 4799.9 200.1Q4771.3 200.1 4750.6 213.4Q4729.9 226.8 4718.4 251.3Q4706.9 275.7 4706.9 309.3L4706.9 324.9Q4706.9 362.9 4718.4 389Q4729.9 415.2 4750.6 428.6Q4771.3 441.9 4799.9 441.9ZM3801 442.6Q3828.7 442.6 3850 430.7Q3871.4 418.9 3883.6 395.4Q3895.9 371.9 3895.9 338.4L3895.9 296Q3895.9 263.7 3883.3 242.3Q3870.7 220.9 3849.3 210.2Q3827.9 199.4 3801 199.4Q3762 199.4 3737.7 226.8Q3713.5 254.1 3713.5 309.3L3713.5 324.9Q3713.5 383.5 3738.5 413Q3763.6 442.6 3801 442.6ZM2723.6 434.8Q2751.4 434.8 2772.7 423.1Q2794 411.5 2806.3 388.7Q2818.6 366 2818.6 334L2818.6 292.1Q2818.6 261.9 2806 241.4Q2793.4 220.9 2772 210.2Q2750.6 199.4 2723.6 199.4Q2684.7 199.4 2660.4 225.9Q2636.1 252.3 2636.1 305.5L2636.1 321Q2636.1 377 2661.2 405.9Q2686.2 434.8 2723.6 434.8ZM4155.4 76Q4124.2 76 4106.2 58.6Q4088.3 41.2 4088.3 14Q4088.3 -13.1 4106.2 -30.6Q4124.1 -48.1 4155.1 -48.1Q4186.4 -48.1 4204.2 -30.7Q4222.1 -13.3 4222.1 13.8Q4222.1 41 4204.3 58.5Q4186.5 76 4155.4 76ZM1923.4 76Q1892.3 76 1874.3 58.6Q1856.3 41.2 1856.3 14Q1856.3 -13.1 1874.2 -30.6Q1892.1 -48.1 1923.1 -48.1Q1954.4 -48.1 1972.3 -30.7Q1990.1 -13.3 1990.1 13.8Q1990.1 41 1972.3 58.5Q1954.6 76 1923.4 76ZM938.5 454.3Q964 454.3 985.5 445.1Q1007 435.8 1019.6 416.9Q1032.2 398 1032.2 371.5L1032.2 353.4L934.6 353.4Q907.3 353.4 892.8 367.2Q878.3 381.1 878.3 401.4Q878.3 425.1 892.9 439.7Q907.6 454.3 938.5 454.3Z"/></svg></a><small id="docname">No image open</small></h1>
   <button id="updateBtn" hidden title="A newer version of Drawing Editor is out: load it (if there is markup not saved, it asks first)">Update</button>
   <button id="installBtn" hidden title="Install Drawing Editor as an app: a window and an icon of its own, PDFs and pictures on your computer open with it, and it works with no connection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11"/><path d="M7.5 10l4.5 4.5 4.5-4.5"/><path d="M4 15.5v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Install app</button>
   <button id="newBtn" title="Start a new markup on a fresh blank canvas. If there is markup now, it asks first.">New</button>
@@ -1234,6 +1229,10 @@ body.side-right.rulers #cmtPanel { left: 32px; }
           </div>
           <div class="pal" id="picLineColors" role="group" aria-label="Outline colour" hidden></div>
           <div class="keys" id="picLineWidths" role="group" aria-label="Outline width" hidden></div>
+          <!-- its arrow: a switch (a leader from the picture to a spot, as a note's), its menu the ends a note's has -->
+          <div class="keys" id="picTipRow" role="group" aria-label="Arrow">
+            <span class="slot"><button type="button" class="key" id="picTip" aria-pressed="false" aria-label="Arrow" title="Arrow"></button><button type="button" class="tri" id="picTipMenu" aria-haspopup="true" aria-expanded="false" aria-label="Arrow end" title="Arrow end"></button></span>
+          </div>
           <div id="picRoundHome" hidden><div class="ftail" id="picRoundBox">
             <label class="disp" for="picRadius" id="picRadiusWrap" title="How round its corners are: the radius, from square corners to half its shorter side (a square picture is then a circle)"><span class="w">Round</span><input id="picRadius" type="range" min="0" max="50" step="1" aria-label="How round its corners are"><span class="u" id="picRadiusSay">0 %</span></label>
           </div></div>
@@ -4401,6 +4400,69 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   }
   // A picture's outline: a multiple of the thin line (thick three times it), in one of the colours; centred on its edge.
   function picLineWidth(q) { var t = Math.max(2, refMin() * 0.0025); return Math.max(1, t * outlineK(q.line)); }
+  // A picture's arrow: a leader from its edge to a spot on the page, as a note has, so a picture can point at what it
+  // shows. q.tip { x, y, end, c }: the spot (image px), its end (one of a note's leader ends: an arrow to begin with)
+  // and its colour, which is the outline's while the picture has one. The line is as wide as the outline (thin with
+  // none) and leaves the picture on the way from its middle to the spot; a spot on the picture itself shows no arrow.
+  // The spot stays where it is as the picture is moved, resized or turned: it is dragged by its own handle (Move on,
+  // the picture picked), and dragged onto the picture it comes off.
+  function picTipEnd(q) { return q && q.tip ? noteEnd(q.tip.end) : ""; }
+  function picTipColor(q) { return q.line ? q.line.c : (q.tip && q.tip.c) || "red"; }
+  function picTipFrom(q) {
+    var t = q.tip; if (!t) return null;
+    var l = toPicLocal(q, t), mx = q.x + q.w / 2, my = q.y + q.h / 2, dx = l.x - mx, dy = l.y - my;
+    var k = Math.min(dx ? q.w / 2 / Math.abs(dx) : Infinity, dy ? q.h / 2 / Math.abs(dy) : Infinity);
+    if (!(k < 1)) return null;
+    var ex = dx * k, ey = dy * k, r = rotOf(q), co = Math.cos(r), sn = Math.sin(r);
+    return { x: mx + ex * co - ey * sn, y: my + ex * sn + ey * co };
+  }
+  function drawPicTip(c, q) {
+    var a = picTipFrom(q); if (!a) return;
+    var t = q.tip, thin = Math.max(2, refMin() * 0.0025), lw = q.line ? picLineWidth(q) : thin, base = Math.max(lw, thin);
+    var lx = t.x - a.x, ly = t.y - a.y, ll = Math.hypot(lx, ly) || 1, ux = lx / ll, uy = ly / ll;
+    var end = picTipEnd(q), dot = base * 2.6, hl = Math.min(ll, base * 6.5), hw = hl * 0.38, cut = leadEndCut(end, hl, lw, dot);
+    c.save();
+    if (q.alpha != null && q.alpha < 1) c.globalAlpha = q.alpha;
+    c.lineCap = "round"; c.lineJoin = "round"; c.lineWidth = lw;
+    c.strokeStyle = c.fillStyle = colorDef(picTipColor(q), "red").fill;
+    c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(t.x - ux * cut, t.y - uy * cut); c.stroke();
+    leadEnd(c, end, t.x, t.y, ux, uy, hl, hw, lw, dot);
+    c.restore();
+  }
+  function onPicTip(q, p, touch) { return !!(q && q.tip) && Math.hypot(p.x - q.tip.x, p.y - q.tip.y) <= (touch ? 18 : 9) / view.s; }
+  // a first spot for it: off a corner of the picture, down and to the left where the page has room for a line worth
+  // the name, then off its sides
+  function givePicTip(q) {
+    var mx = q.x + q.w / 2, my = q.y + q.h / 2, m = Math.min(state.w, state.h) * 0.09, gx = q.w / 2 + m, gy = q.h / 2 + m, was = q.tip;
+    var tries = [[-1, 1], [1, 1], [-1, -1], [1, -1], [-1, 0], [1, 0], [0, 1], [0, -1]], best = null, bestLen = 0;
+    for (var i = 0; i < tries.length; i++) {
+      q.tip = { x: clamp(mx + tries[i][0] * gx, 0, state.w), y: clamp(my + tries[i][1] * gy, 0, state.h), end: "arrow" };
+      var a = picTipFrom(q), len = a ? Math.hypot(q.tip.x - a.x, q.tip.y - a.y) : 0;
+      if (len > bestLen) { best = q.tip; bestLen = len; }
+      if (len >= m * 0.7) break;
+    }
+    if (!best) { if (was) q.tip = was; else delete q.tip; return false; }
+    q.tip = best;
+    if (!q.line) q.tip.c = validColor((state.style || {}).color, "red");
+    return true;
+  }
+  function togglePicTip(q) {
+    q = q || selectedPic(); if (!q || q.kind === "legend") return;
+    snapshot();
+    if (q.tip) { delete q.tip; sync(); render(); status("Arrow taken off. Undo brings it back."); return; }
+    if (!givePicTip(q)) { history.pop(); setUndoButtons(); status("No room for an arrow: the picture covers the page."); return; }
+    if (q.id !== picSel && state.tool === "move") selectPic(q);
+    sync(); render();
+    status(state.tool === "move" ? "Arrow added: drag its end to the spot. Dragged onto the picture, it comes off." : "Arrow added: with Move on, drag its end to the spot.");
+  }
+  function setPicTipEnd(v) {
+    var q = selectedPic(); if (!q || q.kind === "legend") return;
+    if (q.tip && picTipEnd(q) === noteEnd(v)) return;
+    snapshot();
+    if (!q.tip && !givePicTip(q)) { history.pop(); setUndoButtons(); status("No room for an arrow: the picture covers the page."); return; }
+    q.tip.end = noteEnd(v);
+    sync(); render();
+  }
   // the outline round picture q, the canvas moved and turned to its middle: solid, a rectangle with square corners; a
   // dashed one, its dashes fitted to each side (outlineDashes); double, two lines as wide as the width with half as
   // much again between them, about its edge
@@ -4492,6 +4554,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     state.pics.forEach(function (q) {
       var im = q.kind ? null : picStore[q.id], r = rotOf(q);
       if (!q.kind && (!im || !im.complete)) return;
+      if (q.tip) drawPicTip(c, q);         // its arrow, from under its edge
       c.save(); c.translate(q.x + q.w / 2, q.y + q.h / 2); c.rotate(r);
       if (q.alpha != null && q.alpha < 1) c.globalAlpha = q.alpha;     // see-through: the page shows through it, outline and all
       if (q.kind) drawKindPic(c, q);
@@ -5131,6 +5194,12 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     c.beginPath(); c.moveTo(mx, q.y - hs); c.lineTo(mx, q.y - (KNOB - 6) * t); c.stroke();
     c.beginPath(); c.arc(mx, q.y - KNOB * t, 6 * t, 0, Math.PI * 2); c.fill(); c.stroke();
     c.restore();
+    // its arrow's end: a ring to drag it by (in the page's own axes, not the picture's)
+    if (q.tip && state.tool === "move") {
+      c.save(); c.strokeStyle = accent(); c.lineWidth = 2 * t;
+      c.beginPath(); c.arc(q.tip.x, q.tip.y, 8 * t, 0, Math.PI * 2); c.stroke();
+      c.restore();
+    }
   }
   // Put a picture file on the page: in the middle of what is on screen, at most half the page across or down.
   function addPicture(file) {
@@ -7648,35 +7717,6 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", paintEd);
 
   // ---------- sidebar ----------
-  function swatchRow(el, current, onPick, palette) {
-    palette = palette || COLORS;
-    el.innerHTML = "";
-    el.classList.add("colours");
-    Object.keys(palette).forEach(function (k) {
-      var b = document.createElement("button");
-      b.type = "button";
-      b.setAttribute("aria-pressed", String(k === current));
-      // just the colour, as a solid circle; its name is the tooltip and what a screen reader says
-      b.title = palette[k].name;
-      var chip = document.createElement("span"); chip.className = "chip"; chip.style.background = palette[k].fill;
-      var name = document.createElement("span"); name.className = "unseen"; name.textContent = palette[k].name;
-      b.appendChild(chip); b.appendChild(name);
-      b.addEventListener("click", function () { onPick(k); });
-      el.appendChild(b);
-    });
-    // the last one: your own colour, from the browser's colour picker. It shows a ring of colours, with the colour
-    // in use (or the one picked last) in its middle.
-    var mine = isHex(current), ob = document.createElement("button");
-    ob.type = "button"; ob.className = "own";
-    ob.setAttribute("aria-pressed", String(mine));
-    ob.title = mine ? "Your colour (" + current + "): click to change it" : "Your own colour: pick any colour";
-    var oc = document.createElement("span"); oc.className = "chip own";
-    if (mine || state.ownColor) oc.style.setProperty("--own", mine ? current : state.ownColor);
-    var on = document.createElement("span"); on.className = "unseen"; on.textContent = "Your colour";
-    ob.appendChild(oc); ob.appendChild(on);
-    ob.addEventListener("click", function () { pickOwn(ob, mine ? current : state.ownColor || "#ff7a00", onPick); });
-    el.appendChild(ob);
-  }
   // The browser's colour picker, for your own colour. It applies as it changes; all of that is one step to undo.
   var ownPick = null, ownApplying = null;
   function pickOwn(btn, start, onPick) {
@@ -7693,20 +7733,6 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     try { p.onPick(state.ownColor); } finally { ownApplying = null; }
     if (last) ownPick = null;
     saveSettings();
-  }
-
-  function shapeRow(el, current, onPick, noText) {
-    el.innerHTML = "";
-    Object.keys(SHAPES).forEach(function (k) {
-      if (noText && k === "text") return;
-      var b = document.createElement("button");
-      b.type = "button"; b.title = SHAPES[k].title;
-      b.setAttribute("aria-pressed", String(k === current));
-      b.innerHTML = '<svg class="shape" viewBox="0 0 22 12" width="22" height="12" fill="currentColor" aria-hidden="true">' + SHAPES[k].icon + "</svg>";
-      var nm = document.createElement("span"); nm.className = "unseen"; nm.textContent = SHAPES[k].name; b.appendChild(nm);
-      b.addEventListener("click", function () { onPick(k); });
-      el.appendChild(b);
-    });
   }
 
   function sync() {
@@ -7821,6 +7847,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     kitMenuKey($("picSee"), { value: pa, title: picSeeItem(pa).title, options: PIC_SEES, flyLabel: "See-through", tail: $("picSeeBox"),
       item: picSeeItem, ids: { 1: "picSeeSolid", 0.75: "picSee75", 0.5: "picSee50", 0.25: "picSee25" },
       pick: function (v) { setPicAlpha(v); } });
+    var tipOn = !!(spic && spic.tip), tipEnd = tipOn ? picTipEnd(spic) : "arrow";
+    kitSwitch($("picTip"), { on: tipOn, value: tipEnd, options: NOTE_ENDS, flyLabel: "Arrow end",
+      item: function (v) { return { name: NOTE_END[v].name, title: "Arrow end · " + NOTE_END[v].name, svg: kitSvg(NOTE_END[v].svg, true) }; },
+      title: tipOn ? "Arrow · " + NOTE_END[tipEnd].name + " · drag its end to the spot · a click takes it off" : "Arrow: a line from the picture to a spot, with an arrowhead, as a note has",
+      toggle: function () { togglePicTip(selectedPic()); }, pick: setPicTipEnd });
     if (document.activeElement !== $("picAlpha")) $("picAlpha").value = String(Math.round(pa * 100));
     $("picAlphaSay").textContent = Math.round(pa * 100) + " %";
     $("picAlpha").setAttribute("aria-valuetext", Math.round(pa * 100) + " %");
@@ -7829,13 +7860,22 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     $("picCrop").title = croppable(spic) ? "Crop: drag its edges in, or inside it to slide what shows · Enter keeps it, Esc goes back"
       : "Crop: for photos and scans (a stamp or a title block is drawn to fit its box)";
     $("picCrop").setAttribute("aria-pressed", String(!!picCropping && picCropping.pic === spic));
-    $("picLineColors").hidden = !pl;
-    if (pl) {
+    // the colour row: the outline's, and its arrow's with it (the arrow's alone while there is no outline)
+    var plc = pl ? pl.c : spic && spic.tip ? picTipColor(spic) : null;
+    $("picLineColors").hidden = !plc;
+    $("picLineColors").setAttribute("aria-label", pl ? "Outline colour" : "Arrow colour");
+    if (plc) {
       var ls = state.lineSlots;
-      if (LINE_COL_FIXED.indexOf(pl.c) < 0 && ls.indexOf(pl.c) < 0) ls[0] = pl.c;
-      kitRow($("picLineColors"), { sig: ls.join(), kind: "colour", fixed: LINE_COL_FIXED, slots: ls, options: Object.keys(COLORS), value: pl.c,
+      if (LINE_COL_FIXED.indexOf(plc) < 0 && ls.indexOf(plc) < 0) ls[0] = plc;
+      kitRow($("picLineColors"), { sig: ls.join(), kind: "colour", fixed: LINE_COL_FIXED, slots: ls, options: Object.keys(COLORS), value: plc,
         other: "Other colour", flyLabel: "Colour for this slot", own: true,
-        pick: function (k) { var q = selectedPic(); if (!q || !q.line || q.line.c === k) return; snapshot(); q.line = outlineOf(k, outlineK(q.line), outlineDash(q.line)); sync(); render(); },
+        pick: function (k) {
+          var q = selectedPic(); if (!q || !(q.line || q.tip) || (q.line ? q.line.c : picTipColor(q)) === k) return;
+          snapshot();
+          if (q.line) q.line = outlineOf(k, outlineK(q.line), outlineDash(q.line));
+          if (q.tip) q.tip.c = k;
+          sync(); render();
+        },
         fill: function (k, c) { state.lineSlots[k] = c; } });
     }
     // its width: four keys, each with a menu of the twelve widths (a click on the key lit opens it too)
@@ -9223,6 +9263,13 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var measTab = state.tool === "measure" && e.button === 0 && !rightBtn && !taking && !isSizeKey(e) && tableUnder(p);
     if ((state.tool === "move" || measTab) && e.button === 0 && !rightBtn && (!isSizeKey(e) || (copyKey && picAt(p)))) {
       var sp = selectedPic(), knob = !!sp && onKnob(sp, p), corner = sp && !knob ? picHandle(sp, p) : -1, mq = knob || corner >= 0 ? sp : null;
+      // the end of the picked picture's arrow: dragged to the spot
+      if (!measTab && sp && !knob && corner < 0 && !copyKey && onPicTip(sp, p, e.pointerType === "touch")) {
+        snapshot();
+        drag = { part: "picTip", pic: sp, sx: p.x, sy: p.y, moved: false };
+        canvas.setPointerCapture(e.pointerId);
+        return;
+      }
       if (!measTab && !mq && hit(p)) { if (beginTool(p, true, { shift: e.shiftKey, sx: e.clientX, sy: e.clientY })) canvas.setPointerCapture(e.pointerId); return; }
       if (!measTab && !mq && takePress(e, p, !!picAt(p))) { canvas.setPointerCapture(e.pointerId); return; }
       mq = mq || picAt(p);
@@ -10202,6 +10249,15 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       render();
       return;
     }
+    if (drag.part === "picTip") {
+      if (!drag.moved && Math.hypot(p.x - drag.sx, p.y - drag.sy) * view.s < 3) return;
+      drag.moved = true;
+      var tq = drag.pic, ts = snapAt(clamp(p.x, 0, state.w), clamp(p.y, 0, state.h));
+      drag.snapAt = ts;
+      tq.tip.x = ts ? ts[0] : clamp(p.x, 0, state.w); tq.tip.y = ts ? ts[1] : clamp(p.y, 0, state.h);
+      render();
+      return;
+    }
     if (drag.part === "picMove" || drag.part === "picSize" || drag.part === "picTurn") {
       var f0 = drag.from, q = drag.pic;
       if (!drag.moved && Math.hypot(p.x - drag.sx, p.y - drag.sy) * view.s < 3) return;
@@ -10563,6 +10619,13 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       return;
     }
     if (d.part === "picCrop") { sync(); render(); return; }
+    if (d.part === "picTip") {
+      // let go on its own picture: the arrow comes off, as a note's does
+      if (!d.moved) history.pop();
+      else if (d.pic.tip && !picTipFrom(d.pic)) { delete d.pic.tip; status("Arrow taken off. Undo brings it back."); }
+      sync(); render(); setUndoButtons();
+      return;
+    }
     if (d.part === "picMove" || d.part === "picSize" || d.part === "picTurn") {
       if (d.copied) {
         canvas.style.cursor = "";
@@ -10793,28 +10856,53 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       showPanel(panelOf(state.notes[h.i]));
       sync(); render();
       var n = state.notes[h.i], many = state.picks.length > 1;
+      var asText = shapeOf(n) === "text", noLead = asText || bare(n);
       if (!many) add(menuItem("Edit text", "", focusText));
-      var sw = document.createElement("div"); sw.className = "swatches five"; sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Pill colour");
-      swatchRow(sw, n.color || (n.dark === false ? "white" : "black"), function (k) {
-        closeMenu(); snapshot(); picked().forEach(function (x) { x.color = k; delete x.dark; }); sync(); render();
+      // its look, as its panel has it (the panel kit's keys): the colours, eight tiles in two rows of four, the last
+      // Own colour; for a note its four shapes, then Vertical, Hollow and Angled leader, then four leader ends. Each
+      // sets all the notes picked, one step to undo, and closes the menu.
+      var kit = document.createElement("div"); kit.className = "panel mkit";
+      var mrow = function (label, cls) { var r = document.createElement("div"); r.className = cls || "keys"; r.setAttribute("role", "group"); r.setAttribute("aria-label", label); kit.appendChild(r); return r; };
+      var setAll = function (fn) { closeMenu(); snapshot(); picked().forEach(fn); sync(); render(); };
+      var mkey = function (r, name, svg, on, fn, title, off) {
+        var k = kitKey(name, svg, { title: title || name, pressed: on, onClick: fn });
+        if (off) k.disabled = true;
+        r.appendChild(k); return k;
+      };
+      var cur = n.color || (n.dark === false ? "white" : "black"), setCol = function (k) { setAll(function (x) { x.color = k; delete x.dark; }); };
+      var pal = mrow("Colour", "pal");
+      Object.keys(COLORS).forEach(function (k) {
+        var t = kitChip(k, { onClick: function () { setCol(k); } });
+        t.setAttribute("aria-pressed", String(k === cur)); pal.appendChild(t);
       });
-      add(sw);
-      var sh = document.createElement("div"); sh.className = "swatches"; sh.setAttribute("role", "group"); sh.setAttribute("aria-label", "Shape");
-      shapeRow(sh, shapeOf(n), function (k) {
-        closeMenu(); snapshot(); picked().forEach(function (x) { x.shape = k; }); sync(); render();
-      });
-      add(sh);
-      // a text is turned with its knob, as a picture is
-      if (shapeOf(n) !== "text") add(menuItem(n.vertical ? "Make horizontal" : "Make vertical", "", function () {
-        var v = !n.vertical; snapshot(); picked().forEach(function (x) { x.vertical = v; }); sync(); render();
-      }));
-      if (!bare(n)) add(menuItem(noteEnd(n.end) ? "Dot end" : "Arrow end", "", function () {
-        var ar = !noteEnd(n.end); snapshot(); picked().forEach(function (x) { if (ar) x.end = "arrow"; else delete x.end; }); sync(); render();
-      }));
-      if (!bare(n)) add(menuItem(angledLead(n) ? "Straight leader" : "Angled leader", "", function () {
-        var an = !angledLead(n); snapshot(); picked().forEach(function (x) { if (an) x.leader = "angled"; else { delete x.leader; delete x.shoulder; } }); sync(); render();
-      }));
-      add(menuItem(n.outline ? "Make filled" : "Make outline", "", function () {
+      var mine = isHex(cur), own = kitChip(mine ? cur : state.ownColor || "#ff7a00", { own: true, ownNow: mine ? cur : state.ownColor, title: mine ? "Own colour (" + cur + "): click to change it" : "Own colour: pick any colour" });
+      own.setAttribute("aria-pressed", String(mine)); own.removeAttribute("data-v");
+      own.addEventListener("click", function () { pickOwn(own, mine ? cur : state.ownColor || "#ff7a00", setCol); });
+      pal.appendChild(own);
+      if (!asText) {
+        var shr = mrow("Shape");
+        NOTE_SHAPE_KEYS.forEach(function (k) {
+          mkey(shr, NOTE_SHAPES[k].name, kitSvg(NOTE_SHAPES[k].svg, true), shapeOf(n) === k, function () { setAll(function (x) { x.shape = k; }); });
+        });
+        var fr = mrow("Form"), ang = angledLead(n);
+        mkey(fr, "Vertical", kitSvg('<rect x="9" y="1" width="14" height="22" rx="7" fill="currentColor" fill-opacity=".12"/><path d="M14 7v10M18 10v7"/>', true), !!n.vertical,
+          function () { var v = !n.vertical; setAll(function (x) { x.vertical = v; }); }, "Vertical · the words read upwards");
+        mkey(fr, "Hollow", kitSvg('<rect x="5" y="5" width="22" height="14" rx="7" fill="#ffffff"/><path d="M11 10h10M11 14h7"/>', true), !!n.outline,
+          function () { var o = !n.outline; setAll(function (x) { if (o) x.outline = true; else delete x.outline; }); }, "Hollow · an outline in the colour, white inside");
+        mkey(fr, "Angled leader", kitSvg('<path d="M28 6H18L5 18"/>', true), ang,
+          function () { setAll(function (x) { if (!ang) x.leader = "angled"; else { delete x.leader; delete x.shoulder; } }); },
+          noLead ? "Angled leader · for a note with a leader" : "Angled leader · it leaves the note level, then bends to the spot", noLead);
+        var er = mrow("Leader end"), endNow = noteEnd(n.end);
+        ["", "arrow", "open", "none"].forEach(function (v) {
+          mkey(er, NOTE_END[v].name, kitSvg(NOTE_END[v].svg, true), !noLead && endNow === v,
+            function () { setAll(function (x) { if (v) x.end = v; else delete x.end; }); }, "Leader end · " + NOTE_END[v].name, noLead);
+        });
+      }
+      add(kit);
+      // a note into a text (the words alone) and back, as the menu's shapes did before
+      add(menuItem(asText ? "Turn into a note" : "Turn into a text", "", function () { setAll(function (x) { x.shape = asText ? "pill" : "text"; }); }));
+      // a text's own: outlined or filled
+      if (asText) add(menuItem(n.outline ? "Make filled" : "Make outline", "", function () {
         var o = !n.outline; snapshot(); picked().forEach(function (x) { if (o) x.outline = true; else delete x.outline; }); sync(); render();
       }));
       // another arrow (as the + on the note gives); notes whose dot was dragged under them get that back
@@ -10838,6 +10926,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         add(menuItem("Bring forward", "Ctrl+]", function () { movePicTo(pq, state.pics.indexOf(pq) + 1); }, { disabled: state.pics.indexOf(pq) === state.pics.length - 1 }));
         add(menuItem("Send backward", "Ctrl+[", function () { movePicTo(pq, state.pics.indexOf(pq) - 1); }, { disabled: state.pics.indexOf(pq) === 0 }));
         if (croppable(pq)) add(menuItem("Crop picture", "", function () { startPicCrop(pq); }));
+        if (pq.kind !== "legend") add(menuItem(pq.tip ? "Remove arrow" : "Add arrow", "", function () { togglePicTip(pq); }));
         if (pq.crop) add(menuItem("Uncrop", "", function () { uncropPic(pq); }));
         add(menuItem(delWord(pq), pq.id === picSel ? "Del" : "", function () { deletePic(pq); }, { danger: true }));
         var pqn = inSets(pq) ? setCount(setKey(pq)) : 0;
@@ -10968,8 +11057,25 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       var at = items.indexOf(document.activeElement);
       if (e.key === "Escape") { e.preventDefault(); closeMenu(); }
       else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        // to the row below or above, the item nearest across (a row of keys under a row of words); round at the ends
         e.preventDefault();
-        if (items.length) items[(at + (e.key === "ArrowDown" ? 1 : items.length - 1) + (at < 0 && e.key === "ArrowUp" ? 1 : 0)) % items.length].focus();
+        var down = e.key === "ArrowDown", go = null;
+        if (at >= 0) {
+          var cr = items[at].getBoundingClientRect(), cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2, best = Infinity;
+          items.forEach(function (it) {
+            var r = it.getBoundingClientRect(), dy = down ? r.top + r.height / 2 - cy : cy - (r.top + r.height / 2);
+            if (dy < 4) return;
+            var dx = cx < r.left ? r.left - cx : cx > r.right ? cx - r.right : 0, d = dy * 1000 + dx;
+            if (d < best) { best = d; go = it; }
+          });
+        }
+        if (!go && items.length) go = items[down ? 0 : items.length - 1];
+        if (go) go.focus();
+      } else if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && at >= 0 && items[at].parentNode !== menu) {
+        // along a row of keys
+        e.preventDefault();
+        var sibs = items.filter(function (it) { return it.parentNode === items[at].parentNode; }), si2 = sibs.indexOf(items[at]);
+        sibs[clamp(si2 + (e.key === "ArrowRight" ? 1 : -1), 0, sibs.length - 1)].focus();
       } else if (e.key === "Tab") { e.preventDefault(); closeMenu(); }
       return;
     }
@@ -11523,6 +11629,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     });
     (o.pics || []).forEach(function (q) {
       var c = fn(q.x + q.w / 2, q.y + q.h / 2); q.x = c[0] - q.w / 2; q.y = c[1] - q.h / 2;
+      if (q.tip) { var tp = fn(q.tip.x, q.tip.y); q.tip.x = tp[0]; q.tip.y = tp[1]; }
       if (turn) { var d = Math.round(((q.rot || 0) + turn) * 180 / Math.PI); q.rot = ((d % 360 + 540) % 360 - 180) * Math.PI / 180; }
     });
   }
@@ -14170,7 +14277,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var q = selectedPic(); if (!q) return;
     if ((q.line ? outlineDash(q.line) || "solid" : "") === v) return;
     snapshot();
-    if (!v) delete q.line; else q.line = outlineOf(q.line ? q.line.c : "black", q.line ? outlineK(q.line) : 1, v === "solid" ? "" : v);
+    // a picture with an arrow: the two are one colour, the arrow's to begin with, and the arrow keeps it without the outline
+    if (!v) { if (q.tip) q.tip.c = q.line.c; delete q.line; }
+    else q.line = outlineOf(q.line ? q.line.c : (q.tip && q.tip.c) || "black", q.line ? outlineK(q.line) : 1, v === "solid" ? "" : v);
     sync(); render();
   }
   // its width, one of OUTLINE_WIDTHS
@@ -14218,6 +14327,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     cp.n = state.pics.reduce(function (m, x) { return Math.max(m, x.n || 0); }, 0) + 1;
     cp.x = q.x + (q.x + q.w + off <= state.w ? off : -off);
     cp.y = q.y + (q.y + q.h + off <= state.h ? off : -off);
+    // its arrow goes with it, so the two do not end on one spot
+    if (cp.tip) { cp.tip.x = clamp(cp.tip.x + cp.x - q.x, 0, state.w); cp.tip.y = clamp(cp.tip.y + cp.y - q.y, 0, state.h); }
     state.pics.splice(state.pics.indexOf(q) + 1, 0, cp);
     selectPic(cp); sync(); render();
     status((q.kind === "stamp" ? "Stamp" : q.kind === "title" ? "Title block" : q.kind ? "Table" : "Picture") + " duplicated: the copy is picked.");
@@ -14517,6 +14628,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       var k = 25.4 / 72 / pg.k, s = Math.min(1, 0.9 * pg.w * k / (vw * mm), 0.9 * pg.h * k / (vh * mm)), o = JSON.parse(JSON.stringify(q));
       var hw = vw * mm / k * s / 2, hh = vh * mm / k * s / 2;
       o.id = picId(); o.at = Date.now(); o.set = key;
+      delete o.tip;       // an arrow is to a spot on this page: the copies on the others have none
       if (tb) o.f = { drawing: "", no: "", rev: "", scale: "" };
       delete o.sheet;
       o.n = (pg.pics || []).reduce(function (m, x) { return Math.max(m, x.n || 0); }, 0) + 1;
@@ -15298,6 +15410,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var t = (unsaved ? "• " : "") + (name ? name + " – " : "") + "Drawing Editor";
     if (document.title !== t) document.title = t;
   }
+  // the wordmark's link: this very page, without what it was opened with (a folder's own address, off a disk, lists the folder)
+  $("logoLink").href = location.href.split("#")[0].split("?")[0];
   savedSig = docSig();          // the blank canvas the page starts on
   var updating = false;         // Update asked already, and was told to go ahead
   window.addEventListener("beforeunload", function (e) {
@@ -15633,6 +15747,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         if (q.alpha != null && q.alpha < 1) o.alpha = q.alpha;
         if (q.crop && !q.kind) o.crop = q.crop.slice();
         if (picRoundOf(q)) o.rc = picRoundOf(q);
+        if (q.tip && q.kind !== "legend" && !shot) { o.tip = { x: q.tip.x, y: q.tip.y, end: picTipEnd(q) }; if (q.tip.c) o.tip.c = q.tip.c; }
         if (q.at != null) o.at = q.at; if (q.by != null) o.by = q.by; if (q.who != null) o.who = q.who;
         return o;
       });
@@ -16016,6 +16131,12 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       if (has(q, "alpha")) { o.alpha = num(q.alpha, 0.1, 1); if (o.alpha >= 1) delete o.alpha; }
       // how round its corners are (a part of its shorter side, up to a half); none on one drawn by code
       if (has(q, "rc") && typeof q.rc === "number" && isFinite(q.rc) && q.rc > 0 && !o.kind) o.rc = Math.min(q.rc, 0.5);
+      // its arrow: the spot it points at, its end (a dot when it names none) and its own colour
+      if (has(q, "tip") && o.kind !== "legend") {
+        var tp = obj(q.tip);
+        o.tip = { x: num(tp.x, -C, C), y: num(tp.y, -C, C), end: has(tp, "end") ? oneOf(tp.end, NOTE_ENDS) : "" };
+        if (has(tp, "c")) o.tip.c = color(tp.c);
+      }
       // the part of its image a picture shows: four fractions, left and top under right and bottom (not a code-drawn one's)
       if (has(q, "crop")) {
         if (o.kind || !Array.isArray(q.crop) || q.crop.length !== 4) bad();
@@ -16220,6 +16341,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       if (q.n != null) o.n = q.n; if (q.rot != null) o.rot = q.rot; if (q.line) o.line = q.line; if (q.alpha != null) o.alpha = q.alpha;
       if (q.crop && !q.kind) o.crop = q.crop.slice();
       if (q.rc != null && !q.kind) o.rc = q.rc;
+      if (q.tip) { o.tip = { x: q.tip.x * s, y: q.tip.y * s, end: q.tip.end }; if (q.tip.c) o.tip.c = q.tip.c; }
       if (q.at != null) o.at = q.at; if (q.by != null) o.by = q.by; if (q.who != null) o.who = q.who;
       return o;
     });
