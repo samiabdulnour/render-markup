@@ -900,6 +900,25 @@ body.side-right.rulers #cmtPanel { left: 32px; }
 @media (max-width: 760px) {
   #cmtPanel, body.side-right #cmtPanel, body.rulers #cmtPanel { left: 8px; right: 8px; width: auto; top: 48px; max-height: calc(100% - 56px); }
 }
+/* The phone: the tools in a row across the top of the drawing (the zoom read-out under them), no rulers, and the
+   settings under the drawing in rows of eight: the keys a little smaller where eight of them need it, two rows of four
+   side by side (the colours beside the shapes, say), and whatever is not a row of keys the width of the eight. */
+@media (max-width: 760px) {
+  :root { --key: min(44px, calc((100vw - 24px - 7 * var(--gap)) / 8)); --grid2: calc(8 * var(--key) + 7 * var(--gap)); }
+  #tools, body.rulers #tools { top: 8px; left: 8px; right: auto; flex-direction: row; }
+  #zoom, body.rulers #zoom, body.side-right #zoom { top: 60px; right: 8px; left: auto; }
+  .ruler, .ruler:not([hidden]) { display: none; }
+  .panel .pg.sz { width: var(--key); height: var(--key); }
+  aside > .panel { flex-flow: row wrap; column-gap: var(--gap); }
+  aside > .panel .pcard > *, aside > .panel > :not(.pcard) { width: var(--grid2); }
+  aside > .panel :is(.fold, .blk, #editor, #editor > #textType:not([hidden])) { flex-flow: row wrap; column-gap: var(--gap); }
+  aside > .panel :is(.fold, .blk, #editor, #textType) > * { width: var(--grid2); }
+  aside > .panel .pcard > :is(.keys, .pal), aside > .panel :is(.fold, .blk, #editor, #textType) > :is(.keys, .pal) { width: var(--grid); }
+  aside > .panel .blk + .blk { margin-top: 4px; }
+  #editor > #textType > * { width: var(--grid2); }
+  #editor > #textType > :is(.keys, .pal, .row) { width: var(--grid); }
+  #tools button { width: min(36px, calc((100vw - 54px) / 8)); }
+}
 </style>
 </head>
 <body>
@@ -5392,14 +5411,20 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   function padL() {
     var sr = $("stage").getBoundingClientRect(), right = -Infinity;
     [document.querySelector("aside"), $("tools")].forEach(function (el) {
-      if (!el || !el.offsetWidth || getComputedStyle(el).position !== "absolute") return;
+      if (!el || !el.offsetWidth || getComputedStyle(el).position !== "absolute" || toolsAcross(el)) return;
       var r = el.getBoundingClientRect();
       if (r.left + r.width / 2 < sr.left + sr.width / 2) right = Math.max(right, r.right);
     });
     return Math.max(PAD + rulerRoom(), right === -Infinity ? 0 : right - sr.left + 12);
   }
   // the room at the top: the margin, and the ruler when it is on
-  function padT() { return PAD + rulerRoom(); }
+  // (on a phone the tools run across the top: the drawing is fitted under them)
+  function toolsAcross(el) { return el === $("tools") && getComputedStyle(el).flexDirection === "row"; }
+  function padT() {
+    var t = $("tools");
+    if (t && t.offsetWidth && toolsAcross(t)) return Math.max(PAD + rulerRoom(), t.getBoundingClientRect().bottom - $("stage").getBoundingClientRect().top + 8);
+    return PAD + rulerRoom();
+  }
   function midY(r) { return (r.height + padT() - PAD) / 2; }
   // the room the floating settings take at the right of the stage (or the usual margin, where they are not over it)
   // Each panel as cards (see .pcard): its settings, then each list in a card of its own, and what follows a list in
@@ -5426,7 +5451,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   function padR() {
     var st = $("stage"), sr = st.getBoundingClientRect(), left = Infinity;
     [document.querySelector("aside"), $("tools"), $("dock")].forEach(function (el) {
-      if (!el || !el.offsetWidth || getComputedStyle(el).position !== "absolute") return;
+      if (!el || !el.offsetWidth || getComputedStyle(el).position !== "absolute" || toolsAcross(el)) return;
       var r = el.getBoundingClientRect();
       if (r.left + r.width / 2 > sr.left + sr.width / 2) left = Math.min(left, r.left);
     });
@@ -6859,7 +6884,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // its page has a scale, in image pixels before; the numbers far enough apart to read at any zoom, the stretch of
   // the page itself white and the rest grey.
   var RULER = 20;
-  function rulerRoom() { return state.rulers ? RULER : 0; }
+  // (never on a phone: the stage is too narrow to give them room)
+  function rulersOn() { return !!state.rulers && !(window.matchMedia && window.matchMedia("(max-width: 760px)").matches); }
+  function rulerRoom() { return rulersOn() ? RULER : 0; }
   $("rulers").addEventListener("change", function (e) {
     state.rulers = e.target.checked; saveSettings(); render();
     status(state.rulers ? "Rulers on." : "Rulers off.");
@@ -6906,7 +6933,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     });
   });
   function drawRulers() {
-    var on = !!state.rulers && !!state.img;
+    var on = rulersOn() && !!state.img;
     document.body.classList.toggle("rulers", on);
     ["rulerX", "rulerY", "rulerCorner"].forEach(function (id) { if ($(id).hidden !== !on) $(id).hidden = !on; });
     if (!on) return;
