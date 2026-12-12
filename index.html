@@ -919,8 +919,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   #tools button, #menuBtn { width: min(36px, calc((100vw - 60px) / 9)); }
   #tools #menuBtn { display: flex; height: 36px; padding: 0; justify-content: center; border-color: transparent; background: transparent; }
   #tools #menuBtn[aria-expanded="true"] { background: var(--chosen-tint); }
-  #zoom, body.rulers #zoom, body.side-right #zoom { top: 60px; left: 8px; right: auto; }
-  #dock, body.rulers #dock { top: 56px; right: 8px; left: auto; bottom: auto; }
+  #zoom, body.rulers #zoom, body.side-right #zoom { top: 60px; right: 8px; left: auto; }
+  header #dock { position: static; order: 3; justify-content: space-between; border: 0; border-top: 1px solid var(--divider); border-radius: 0; padding: 6px 0 0; background: transparent; }
   .ruler, .ruler:not([hidden]) { display: none; }
   aside, aside:has(> .panel:not([hidden])) { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 6; max-height: 60%; overflow: visible; padding: 0;
     background: var(--card); border: 1px solid var(--divider); border-radius: 12px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12); }
@@ -936,6 +936,10 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   /* (Move: a card only while a picture or a take-off is picked) */
   aside:has(> #movePanel:not([hidden])):not(:has(#picEditor:not([hidden]), #takeSelBox:not([hidden]))) { display: none; }
   aside > .panel .tbar { height: 28px; }
+  /* (a title bar with nothing but the name, or a switch, is left out: Measure only and Cut-out with it) */
+  aside > .panel .tbar:not(:has(> .cmd:not([hidden]):not(.more))) { display: none !important; }
+  #dock #showLen .pg { width: 19px; height: 19px; }
+  aside > .panel .rule { display: none; }
   .panel .pg.sz { width: var(--key); height: var(--key); }
   .panel .pc.opens::after { content: ""; position: absolute; right: 3px; bottom: 4px; border-bottom: 5px solid #ffffff; border-left: 5px solid transparent; pointer-events: none; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6)); }
 }
@@ -5467,13 +5471,18 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     });
   });
   // Ortho, Snap and Options: on a computer the last card of the settings' column, right under the settings open; on a
-  // phone, where the settings are under the drawing, over the drawing at its foot
+  // phone in the menu's card, under New, Open, Edit, Undo and Export
   var dockWide = window.matchMedia("(min-width: 761px)");
   // (a phone: the drawing the whole screen, the short panels; see kitOne and the phone's CSS)
   var PHONE = window.matchMedia ? window.matchMedia("(max-width: 760px)") : { matches: false };
   function placeDock() {
-    var d = $("dock"), a = document.querySelector("aside");
+    var d = $("dock"), a = document.querySelector("aside"), len = $("showLen");
+    // (Length goes with them on a phone, beside Ortho; on a computer it is in the title bar of the Pen, Shapes and the
+    // Highlighter)
+    if (PHONE.matches) { if (len.parentNode !== d) d.insertBefore(len, $("snapBtn")); }
+    else if (len.parentNode !== $("penMore").parentNode) $("penMore").parentNode.insertBefore(len, $("penMore"));
     if (dockWide.matches) { if (d.parentNode !== a) a.appendChild(d); }
+    else if (PHONE.matches) { if (d.parentNode !== document.querySelector("header")) document.querySelector("header").appendChild(d); }   // (in the menu's card)
     else if (d.parentNode !== stage) stage.insertBefore(d, $("editBar"));
   }
   if (dockWide.addEventListener) dockWide.addEventListener("change", placeDock); else dockWide.addListener(placeDock);
@@ -5490,11 +5499,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     h.classList.toggle("menu-open", on); $("menuBtn").setAttribute("aria-expanded", String(on));
   });
   // (a pick in it closes it)
-  ["newBtn", "export", "undo"].forEach(function (id) { $(id).addEventListener("click", function () { document.querySelector("header").classList.remove("menu-open"); $("menuBtn").setAttribute("aria-expanded", "false"); }); });
+  ["newBtn", "export", "undo", "setBtn", "clearDraw"].forEach(function (id) { $(id).addEventListener("click", function () { document.querySelector("header").classList.remove("menu-open"); $("menuBtn").setAttribute("aria-expanded", "false"); }); });
   $("file").addEventListener("change", function () { document.querySelector("header").classList.remove("menu-open"); $("menuBtn").setAttribute("aria-expanded", "false"); });
   $("view").addEventListener("pointerdown", function () { document.querySelector("header").classList.remove("menu-open"); $("menuBtn").setAttribute("aria-expanded", "false"); });
   // (a phone's short panels, and its top bar: made again when the window crosses the line)
-  var phoneTurn = function () { placeTools(); sync(); fitView(); };
+  var phoneTurn = function () { placeTools(); placeDock(); sync(); fitView(); };
   if (PHONE.addEventListener) PHONE.addEventListener("change", phoneTurn); else if (PHONE.addListener) PHONE.addListener(phoneTurn);
   placeDock();
   // (the settings and the tools over them, where they are over the stage's right side; the card at the foot on a phone)
