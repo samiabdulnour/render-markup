@@ -7371,6 +7371,13 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var put = function (m) { if (!v || String(v).toLowerCase() === noteWordsAs(m)) delete m.inkc; else m.inkc = v; };
     setPicked(put, put);
   }
+  // what the four size keys hold: kept in the panel's ui (sizes), each one of the presets; at first the three keys
+  // there were and what the slot held (sizeSlot, from before every key had its menu)
+  function edSizes(ui, presets) {
+    var d = SIZE_KEYS.map(function (k) { return presets[k]; }).concat([presets.indexOf(ui.sizeSlot) >= 0 ? ui.sizeSlot : presets[SIZE_SLOT]]);
+    var a = Array.isArray(ui.sizes) && ui.sizes.length === 4 ? ui.sizes : d;
+    return a.map(function (v, k) { return presets.indexOf(v) >= 0 ? v : d[k]; });
+  }
   function syncEditor(look, asText, n, many) {
     var ui = edUi(asText), kind = asText ? "text" : "note", sizes = asText ? TEXT_SIZES : NOTE_SIZES, presets = sizes.map(function (a) { return a[0]; });
     edLook = look; edText = asText;
@@ -7383,14 +7390,15 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       other: "Other colour", flyLabel: "Colour for this slot", own: true,
       pick: setNoteColour, fill: function (k, c) { edUi(edText).slots[k] = c; },
       preview: function (c) { edPreview(c ? { color: c } : null); } });
-    // a size that is not a key goes into the slot, as a colour does; the slot shows what it held last
-    var keyed = SIZE_KEYS.map(function (k) { return presets[k]; }), inSlot = function (v) { return presets.indexOf(v) >= 0 && keyed.indexOf(v) < 0; };
+    // four keys, each with its corner menu of every size (and the slider under them) to choose what it holds, as the
+    // Pen's widths are; a size that is no key's goes into the last, as a colour does, and it shows what it held last
+    var held = edSizes(ui, presets);
     // (not while the menu is open: the row would be made again, and the menu with the slider in it would close)
-    if (inSlot(look.size) && !(kitFlyNow && $("noteSize").contains(kitFlyNow.el))) ui.sizeSlot = look.size;
-    var sslot = inSlot(ui.sizeSlot) ? ui.sizeSlot : presets[SIZE_SLOT];
-    kitRow($("noteSize"), { sig: kind + "|" + sslot, kind: "key", fixed: keyed, slots: [sslot], slotOptions: [presets], others: ["Other size"], flyLabel: "Size", value: look.size,
+    if (presets.indexOf(look.size) >= 0 && held.indexOf(look.size) < 0 && !(kitFlyNow && $("noteSize").contains(kitFlyNow.el))) held[3] = look.size;
+    ui.sizes = held; ui.sizeSlot = held[3];
+    kitRow($("noteSize"), { sig: kind + "|" + held.join(), kind: "key", fixed: [], slots: held, options: presets, other: "Choose this key's size", flyLabel: "Size for this key", value: look.size,
       item: function (v) { var k = presets.indexOf(v); return { name: sizes[k][1], title: "Size · " + sizes[k][1], svg: kitSizeSvg(LADDER_PX[k]) }; },
-      fill: function (k, v) { edUi(edText).sizeSlot = v; }, tail: function () { return $("sizeTail"); },
+      fill: function (k, v) { var u = edUi(edText); u.sizes = edSizes(u, presets); u.sizes[k] = v; if (k === 3) u.sizeSlot = v; }, tail: function () { return $("sizeTail"); },
       pick: setNoteSize, preview: function (v) { edPreview(v != null ? { size: +v } : null); } });
     // the slider: Tiny at its left, Giant at its right, each step about 1.9% bigger than the last (sizeAt)
     var szr = $("noteSz"), lo = presets[0], hi = presets[presets.length - 1];
@@ -16761,6 +16769,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (look) for (var k in look) o[k] = look[k];
     o.slots = ui.slots.slice(); o.fold = !!ui.fold;
     if (typeof ui.sizeSlot === "number") o.sizeSlot = ui.sizeSlot;
+    if (Array.isArray(ui.sizes)) o.sizes = ui.sizes.slice();
     if (ui.last) o.last = ui.last;
     return o;
   }
@@ -16826,7 +16835,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     state.eraser = num(d.eraser, 3, 100, state.eraser);
     var st = d.style;
     // each panel's colour slots and its More, kept with the look (since the panels were made of the kit)
-    var ui = function (o) { o = o && typeof o === "object" ? o : {}; var sl = Array.isArray(o.slots) ? o.slots : []; return { slots: [validColor(sl[0], "blue"), validColor(sl[1], "green")], fold: o.fold === true, sizeSlot: typeof o.sizeSlot === "number" && isFinite(o.sizeSlot) ? o.sizeSlot : null }; };
+    var ui = function (o) { o = o && typeof o === "object" ? o : {}; var sl = Array.isArray(o.slots) ? o.slots : []; return { slots: [validColor(sl[0], "blue"), validColor(sl[1], "green")], fold: o.fold === true, sizeSlot: typeof o.sizeSlot === "number" && isFinite(o.sizeSlot) ? o.sizeSlot : null,
+      sizes: Array.isArray(o.sizes) && o.sizes.length === 4 && o.sizes.every(function (v) { return typeof v === "number" && isFinite(v); }) ? o.sizes.slice() : null }; };
     state.noteUi = ui(st); state.textUi = ui(d.textStyle);
     if (d.textStyle && d.textStyle.last && typeof d.textStyle.last === "object") { state.textUi.last = d.textStyle.last; state.textUi.last = textLast(); }
     if (st && typeof st === "object" && validColor(st.color, "")) {
