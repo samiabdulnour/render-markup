@@ -940,7 +940,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
          drawing at its foot on a phone -->
     <div id="dock" role="toolbar" aria-label="Drawing aids">
       <button id="orthoBtn" aria-pressed="false" aria-label="Ortho" title="Ortho (F8): lines, curves' and outlines' points, dimensions and leaders drawn near level or upright go onto it, and onto 45° from within half a degree (Shift: always)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v15h15"/><path d="M5 19 16 8"/><path d="M5 15h4v4"/></svg></button>
-      <button id="snapBtn" aria-pressed="true" aria-label="Snap" title="Snap (F3): the ends of lines, the corners of shapes, take-offs and dimensions pull a point drawn close to them onto them"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v9a6 6 0 0 0 12 0V3"/><path d="M6 7.5h3.5M14.5 7.5H18"/></svg></button>
+      <button id="snapBtn" aria-pressed="true" aria-label="Snap" title="Snap (F3): the ends of lines, the corners of shapes, take-offs and dimensions pull a point drawn close to them onto them, and a straight line drawn within a hair of level or upright goes onto it"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v9a6 6 0 0 0 12 0V3"/><path d="M6 7.5h3.5M14.5 7.5H18"/></svg></button>
       <button id="setBtn" aria-label="Options" title="Options: how the mouse works, and the shortcuts (?)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
       <button id="clearDraw" aria-label="Delete all lines and take-offs" title="Delete all lines and take-offs on this page · Undo brings them back"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16M9.5 6.5V4h5v2.5M6 6.5l1 14h10l1-14M10 10.5V17M14 10.5V17"/></svg></button>
     </div>
@@ -6812,10 +6812,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   }
   $("orthoBtn").addEventListener("click", function () { setOrtho(!state.ortho); });
   // Snap, for every tool: on, a point drawn close to the end of a line, the corner of a shape, a take-off or the end
-  // of a dimension goes onto it (see cornerNear); off, every point goes where it is put
+  // of a dimension goes onto it (see cornerNear), and a straight line drawn a hair off level or upright goes onto
+  // it (see snapLine); off, every point goes where it is put
   function setSnap(on) {
     state.snap = !!on; sync(); saveSettings(); render();
-    status(state.snap ? "Snap on: points go onto the ends and corners of what is drawn, close by." : "Snap off: points go where they are put.");
+    status(state.snap ? "Snap on: points go onto the ends and corners of what is drawn, close by, and lines a hair off level go level." : "Snap off: points go where they are put.");
   }
   $("snapBtn").addEventListener("click", function () { setSnap(!state.snap); });
   // the snap point near (x, y), or null: with Snap on, and not the line being drawn (but)
@@ -8698,13 +8699,16 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var a = layout(state.notes[h.i], ctx).ang;
     return Math.abs(Math.cos(a)) >= Math.abs(Math.sin(a)) ? "ew-resize" : "ns-resize";
   }
-  // the gentle snap (a dimension's, a take-off's corner, a straight line without Ortho): within 4° of level or upright
-  // it goes onto it; onto 45° only from within half a degree, so a line meant at 44° or 46° stays there
+  // the gentle snap (a dimension's, a take-off's corner, a straight line without Ortho), with Snap on: an end within
+  // LEVEL_PX on the screen of level or upright (and within LEVEL_ANG of it) goes onto it; onto 45° only from within half
+  // a degree as well, so a line meant at 44° or 46° stays there. Measured on the screen, not in degrees, so a long line
+  // snaps only when its end is that close: pushed further off, it keeps the slight slope it is drawn at.
+  var LEVEL_PX = 5, LEVEL_ANG = 3 * Math.PI / 180;
   function snapLine(a, p) {
     var dx = p.x - a[0], dy = p.y - a[1], len = Math.hypot(dx, dy);
-    if (!len) return [p.x, p.y];
-    var ang = Math.atan2(dy, dx), step = Math.PI / 4, k = Math.round(ang / step), near = k * step;
-    if (Math.abs(ang - near) < (k % 2 ? ORTHO_DIAG : 0.07)) ang = near;
+    if (!len || !state.snap) return [p.x, p.y];
+    var ang = Math.atan2(dy, dx), step = Math.PI / 4, k = Math.round(ang / step), near = k * step, off = Math.abs(ang - near);
+    if (off < (k % 2 ? ORTHO_DIAG : LEVEL_ANG) && len * Math.sin(off) * view.s <= LEVEL_PX) ang = near;
     return [a[0] + Math.cos(ang) * len, a[1] + Math.sin(ang) * len];
   }
   // Shift while placing or moving a note keeps its leader straight: the end being moved stays on the nearest of
