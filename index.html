@@ -921,6 +921,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   #tools #menuBtn { display: flex; height: 36px; padding: 0; justify-content: center; border-color: transparent; background: transparent; }
   #tools #menuBtn[aria-expanded="true"] { background: var(--chosen-tint); }
   #zoom, body.rulers #zoom, body.side-right #zoom { top: 60px; right: 8px; left: auto; }
+  /* the page's messages (Measured 8672 mm, Saved...) under the tools and the zoom, not behind the settings card */
+  #status { top: 100px; bottom: auto; z-index: 7; max-width: calc(100% - 32px); transform: translate(-50%, -6px); }
   header #dock { position: static; order: 3; justify-content: space-between; border: 0; border-top: 1px solid var(--divider); border-radius: 0; padding: 6px 0 0; background: transparent; }
   .ruler, .ruler:not([hidden]) { display: none; }
   aside, aside:has(> .panel:not([hidden])) { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 6; max-height: 60%; overflow: visible; padding: 0;
