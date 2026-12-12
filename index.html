@@ -5681,7 +5681,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     drawGuides(ctx);
     drawCommentMarks(ctx);
     if (drag && drag.part === "stroke" && drag.from) drawFromMark(ctx);
-    // a length read with Measure only: on the screen until something else is in hand
+    // a length read with Measure only: on the screen while it is being dragged out
     if (measRead) { if (state.tool !== "measure" || state.measMode !== "dim" || !state.measOnly || measRead.pg !== (doc ? doc.cur : 0)) measRead = null; else drawDim(ctx, measRead.s); }
     if (drag && drag.snapAt) drawSnapMark(ctx, drag.snapAt);
     if (cellEd) { if (state.pics.indexOf(cellEd.q) < 0 || (state.tool !== "move" && state.tool !== "text" && state.tool !== "measure")) closeCell(true); else placeCell(); }
@@ -8990,7 +8990,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (g && !g.typing && document.activeElement === $("noteText")) $("noteText").blur();
     var d = drag; drag = null;
     if (d && d.sizing) freePointer();
-    hoverAt = null;
+    hoverAt = null; measRead = null;                          // a Measure only length being dragged out goes too
     if (g && g.before) { var at = history.lastIndexOf(g.before); if (at >= 0) history.length = at; restore(g.before); }
     if (g) future = g.future;
     cancelActs(g);
@@ -9369,8 +9369,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   });
   // With Measure on, the left button draws a dimension from where it goes down to where it is let go.
   // With Measure only on, the same drag only reads the length: the dimension is drawn on the screen alone (measRead),
-  // never among the strokes, so it is in no undo step, no export and no file; it stays to be read until the next
-  // press, Esc, or another tool, mode or page.
+  // never among the strokes, so it is in no undo step, no export and no file; it shows only while the button, finger
+  // or pen is down, and the length is left in the message when it is let go.
   var measRead = null;
   function startDim(p) {
     if (p.x < 0 || p.y < 0 || p.x > state.w || p.y > state.h) return false;
@@ -10665,8 +10665,10 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     }
     if (d.part === "dim" && d.only) {
       // Measure only: read, not placed (a click, or hardly any movement, reads nothing)
-      if (cancelled === true || dimLen(d.stroke) * view.s < 4) measRead = null;
-      else status("Measured " + lengthText(dimLen(d.stroke)) + (pageRatio() ? "." : ": type the scale, such as 1:100, for real lengths.") + " Nothing is left on the page.");
+      // the length goes into the message below; the dimension itself goes from the screen as the button is let go
+      var readLen = cancelled === true ? 0 : dimLen(d.stroke) * view.s;
+      measRead = null;
+      if (readLen >= 4) status("Measured " + lengthText(dimLen(d.stroke)) + (pageRatio() ? "." : ": type the scale, such as 1:100, for real lengths.") + " Nothing is left on the page.");
       render();
       return;
     }
