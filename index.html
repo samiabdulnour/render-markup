@@ -15,6 +15,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#efefef">
 <link rel="stylesheet" href="fonts/fonts.css">
+<!-- Opened by Site Analyst's EDIT (./?handoff=1): the turning sun shows from the first paint, before the drawing arrives -->
+<script>if (/[?&]handoff=1(&|$)/.test(location.search)) document.documentElement.classList.add("handoff");</script>
 <style>
 /* Layout idea: a working stage on the left, a narrow control rail on the right; the render is the hero, the UI stays quiet.
 
@@ -136,6 +138,21 @@ main { flex: 1; display: grid; grid-template-columns: 1fr var(--panel-w); min-he
   border: 2px dashed #c8c8c8; border-radius: 12px; color: #000000;
 }
 #empty[hidden], #stage.dragging #empty { display: none; }
+/* While a drawing handed over by Site Analyst's EDIT arrives and opens: Site Analyst's own sun (its pointer while a
+   drawing is made, Flamingo's sun: eight tapered rays round a disc, its yellow with a black hairline), large in the
+   middle of the stage and turning slowly, with what is happening under it in Site Analyst's Arial. It covers the
+   blank canvas and its drop placeholder, so the page reads as opening rather than empty. */
+#opening {
+  position: absolute; inset: 0; z-index: 4; display: none; flex-direction: column; align-items: center;
+  justify-content: center; gap: 22px; background: var(--stage); pointer-events: none; text-align: center; padding: 16px;
+}
+html.handoff #opening { display: flex; }
+#opening svg { display: block; width: 96px; height: 96px; overflow: visible; animation: sun-turn 2.4s linear infinite; }
+#opening path { fill: #ffff7a; stroke: #000000; stroke-width: 1px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+#opening .say { font-family: Arial, Helvetica, sans-serif; font-size: 18px; color: #000000; margin: 0; }
+#opening .more { font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #000000; margin: -14px 0 0; min-height: 1.4em; font-variant-numeric: tabular-nums; }
+@keyframes sun-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #opening svg { animation-duration: 12s; } }
 #empty .ico { color: #000000; flex: none; }
 /* the drop placeholder keeps its own sizes: a 30px headline, an 18px button and small 12px notes */
 #empty .big { font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1.083; margin: 0; text-wrap: balance; }
@@ -966,6 +983,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     </section>
     <div id="cmtTip" role="tooltip" hidden></div>
     <div id="drop">Drop the file to open it</div>
+    <div id="opening" role="status" aria-live="polite"><svg viewBox="-1.05 -1.05 2.1 2.1" aria-hidden="true"><path d="M0.226,1.000L-0.193,1.000L-0.096,0.463L0.096,0.463L0.226,1.000M-0.567,0.847L-0.867,0.548L-0.395,0.259L-0.259,0.395L-0.567,0.847M0.571,0.844L0.259,0.395L0.395,0.259L0.867,0.548L0.571,0.844M0.002,0.301C-0.015,0.301 -0.031,0.300 -0.048,0.297C-0.174,0.277 -0.277,0.174 -0.297,0.048C-0.326,-0.140 -0.184,-0.301 0.002,-0.301C0.005,-0.301 0.009,-0.301 0.012,-0.301C0.166,-0.295 0.295,-0.166 0.301,-0.012C0.306,0.162 0.171,0.301 0.002,0.301M1.000,0.197L0.463,0.096L0.463,-0.096L1.000,-0.226L1.000,0.197M-1.000,0.197L-1.000,-0.226L-0.463,-0.096L-0.463,0.096L-1.000,0.197M0.395,-0.259L0.259,-0.395L0.548,-0.867L0.847,-0.567L0.395,-0.259M-0.395,-0.259L-0.844,-0.571L-0.548,-0.867L-0.259,-0.395L-0.395,-0.259M0.096,-0.463L-0.096,-0.463L-0.193,-1.000L0.226,-1.000ZM0.096,-0.463"/></svg><p class="say">Opening your drawing</p><p class="more"></p></div>
     <div id="empty" hidden>
       <svg class="ico" viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 6v22"/><path d="M15 19l9 9 9-9"/><path d="M8 32v6a3 3 0 0 0 3 3h26a3 3 0 0 0 3-3v-6"/></svg>
       <p class="big">Drag and drop a render or PDF here</p>
@@ -13950,17 +13968,18 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     im.src = url;
   }
   // Several files at once (picked, or dropped) open as one document, in the order given: PDFs and images merged.
-  function openMany(files, handles) {
+  function openMany(files, handles, how) {
     files = Array.prototype.slice.call(files || []);
-    if (files.length < 2) { loadFile(files[0], handles && handles[0]); return; }
+    if (files.length < 2) { loadFile(files[0], handles && handles[0], how); return; }
     var ok = [], okHandles = [];
     files.forEach(function (f, i) { if (isPageFile(f)) { ok.push(f); okHandles.push(handles ? handles[i] : null); } });
-    if (!ok.length) { status("Those files are not images or PDFs. Open PNG, JPG, WebP or PDF files."); return; }
+    var fin = function (r) { if (how && how.loaded) how.loaded(r); };
+    if (!ok.length) { status("Those files are not images or PDFs. Open PNG, JPG, WebP or PDF files."); return fin(false); }
     if (hasWork() && !window.confirm("Open these " + ok.length + " files as a new markup?")) {
       status("Nothing opened; the markup is as it was.");
-      return;
+      return fin(false);
     }
-    openFiles(ok, okHandles);
+    openFiles(ok, okHandles, how);
   }
   $("file").addEventListener("change", function (e) { openMany(e.target.files); e.target.value = ""; });
   // Where the browser can write files back, Open uses its own picker, which hands over a handle for each file as well,
@@ -16953,6 +16972,14 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     try { window.history.replaceState(null, "", location.pathname + location.hash); } catch (err) { /* it keeps the query: harmless */ }
     var behind = null;
     try { behind = window.opener; } catch (err) { /* none it may reach */ }
+    // the sun in the middle of the stage (#opening): shown from the first paint, gone once the drawing is open
+    var sunSay = function (say, more) {
+      var box = $("opening");
+      box.querySelector(".say").textContent = say;
+      box.querySelector(".more").textContent = more || "";
+    };
+    var sunDone = function () { document.documentElement.classList.remove("handoff"); };
+    if (!behind) sunDone();
     if (behind) {
       // A report is some 50 MB and takes as long to reach the page behind as its download would, a minute and more
       // on a slow line, with the person looking at this tab the whole time. So that page says how much of it has
@@ -16964,10 +16991,12 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       var size = function (v) { return typeof v === "number" && isFinite(v) && v > 0 ? v : 0; };
       var wait = function () {
         if (handed) return;
-        if (Date.now() - heard > 180000) { clearInterval(waiting); status("The drawing did not arrive. Download its PDF and open it here."); return; }
-        status(!got ? "Waiting for the drawing from Site Analyst…"
-             : got.total ? "Receiving the drawing from Site Analyst… " + mb(got.loaded) + " of " + mb(got.total) + " MB"
-                         : "Receiving the drawing from Site Analyst… " + mb(got.loaded) + " MB");
+        if (Date.now() - heard > 180000) { clearInterval(waiting); sunDone(); status("The drawing did not arrive. Download its PDF and open it here."); return; }
+        // with the sun on screen the words go under it, not in the status at the foot as well
+        sunSay(!got ? "Opening your drawing" : "Receiving your drawing",
+               !got ? "Waiting for Site Analyst…"
+             : got.total ? mb(got.loaded) + " of " + mb(got.total) + " MB"
+                         : mb(got.loaded) + " MB");
       };
       window.addEventListener("message", function (e) {
         var d = e.data;
@@ -16984,7 +17013,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         if (!files.length) return;
         handed = true;
         clearInterval(waiting);
-        whenBooted(function () { openMany(files); });
+        sunSay("Opening your drawing", files.length === 1 ? files[0].name || "" : files.length + " files");
+        whenBooted(function () { openMany(files, null, { loaded: sunDone }); });
         try { e.source.postMessage({ drawingEditor: "opened" }, e.origin); } catch (err) { /* it has gone: the file is here all the same */ }
       });
       behind.postMessage({ drawingEditor: "ready" }, "*");
