@@ -689,6 +689,7 @@ input[type="file"] { display: none; }
 #pages[hidden] { display: none; }
 #stripToggle { display: none; }
 #menuBtn { display: none; }
+#stripLogo { display: none; }
 /* on a computer the strip's head says which page this is, with an arrow that folds the strip away to a slim rail at
    the left edge, whose arrow brings it back (on a phone the strip folds under a bar: below) */
 @media (min-width: 761px) {
@@ -906,7 +907,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
    the left and Ortho, Snap and Options at the right; the tool's settings in a card at the foot, always the short
    version (no preview, no More, one key for the colour and one for the shape), its rows side by side; no rulers. */
 @media (max-width: 760px) {
-  :root { --key: min(40px, calc((100vw - 40px - 7 * var(--gap)) / 8)); --grid2: calc(8 * var(--key) + 7 * var(--gap)); }
+  :root { --key: min(44px, calc((100vw - 34px - 7 * var(--gap)) / 8)); --grid2: calc(8 * var(--key) + 7 * var(--gap)); }
   header { display: none; }
   header.menu-open { display: flex; position: fixed; top: 56px; right: 8px; z-index: 30; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px;
     padding: 8px; background: var(--card); border: 1px solid var(--divider); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
@@ -940,6 +941,20 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   aside > .panel .tbar:not(:has(> .cmd:not([hidden]):not(.more))) { display: none !important; }
   #dock #showLen .pg { width: 19px; height: 19px; }
   aside > .panel .rule { display: none; }
+  /* one row of eight keys for every tool: the rows side by side on one line (a typeface two keys wide, the scale three) */
+  aside > .panel { flex-wrap: nowrap; }
+  aside > .panel #editor, aside > .panel .pcard:has(> #editor) { display: contents; }
+  aside > .panel select.menu-f { flex: none; width: calc(2 * var(--key) + var(--gap)); padding-right: 22px; background-position: right 6px center; }
+  aside > .panel #txtS, aside > .panel #txtStyle > :nth-child(n+5) { display: none; }
+  aside > .panel #scaleRow { width: calc(3 * var(--key) + 2 * var(--gap)); }
+  aside > .panel #scaleRow .disp .pg { display: none; }
+  /* the page strip: the logo on its bar in place of "Page 1 of 3", each page's number on its thumbnail */
+  #stripLogo { display: flex; align-items: center; }
+  #stripLogo .logo { display: block; height: 16px; width: auto; aspect-ratio: 5318.7 / 643; }
+  #stripLabel { display: none; }
+  #pageList button { position: relative; padding: 3px; }
+  #pageList .meta { position: absolute; left: 7px; bottom: 7px; min-height: 0; padding: 0 5px; border-radius: 6px; background: var(--card); box-shadow: 0 0 0 1px var(--divider); font-size: 11px; line-height: 16px; }
+  #pageList button[aria-current="page"] .meta { background: var(--chosen); box-shadow: none; }
   .panel .pg.sz { width: var(--key); height: var(--key); }
   .panel .pc.opens::after { content: ""; position: absolute; right: 3px; bottom: 4px; border-bottom: 5px solid #ffffff; border-left: 5px solid transparent; pointer-events: none; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6)); }
 }
@@ -963,7 +978,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   <button id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Menu" title="New, Open, Edit and Export"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </header>
 <main>
-  <nav id="pages" aria-label="Pages" hidden><button id="stripToggle" type="button" aria-expanded="true" aria-controls="pageList" title="Hide the pages"><span id="stripLabel">Pages</span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ol id="pageList"></ol></nav>
+  <nav id="pages" aria-label="Pages" hidden><button id="stripToggle" type="button" aria-expanded="true" aria-controls="pageList" title="Hide the pages"><span id="stripLogo" aria-hidden="true"></span><span id="stripLabel">Pages</span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ol id="pageList"></ol></nav>
   <div id="stripGrip" role="separator" aria-orientation="vertical" aria-label="Page strip width" tabindex="0" title="Drag to make the page strip wider or narrower"></div>
   <section id="stage" aria-label="Image stage">
     <input id="cellEdit" type="text" hidden autocomplete="off" spellcheck="false" aria-label="Table cell" title="Enter: the cell below · Tab: the next along · Esc: as it was">
@@ -5494,6 +5509,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     else { if (m.parentNode !== h) h.appendChild(m); h.classList.remove("menu-open"); m.setAttribute("aria-expanded", "false"); }
   }
   placeTools();
+  // (on a phone the strip's bar shows the name, the header being folded away: a copy of its logo)
+  $("stripLogo").innerHTML = document.querySelector("header h1 .logo").outerHTML;
   $("menuBtn").addEventListener("click", function () {
     var h = document.querySelector("header"), on = !h.classList.contains("menu-open");
     h.classList.toggle("menu-open", on); $("menuBtn").setAttribute("aria-expanded", String(on));
@@ -6897,12 +6914,16 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var place = function (row, els) {
       els.forEach(function (el, i) { if (row.children[i] !== el) row.insertBefore(el, row.children[i] || null); used.push(el); });
     };
+    // (on a phone, one row of eight: the form and the line, the colour, then the width, the arrowhead at each end,
+    // Sketching and the Brush; Shapes: the shape, the colour, the width, the line, the fill, its colour, the Brush and
+    // See-through)
+    var one = PHONE.matches;
     if (!shp) {
       place($("penFormRow"), [$("penShape"), exp ? sk : line]);
-      place($("penArrows"), exp ? [as, ae, brush] : [wk, ak, sk, brush]);
+      place($("penArrows"), exp ? [as, ae, brush] : one ? [wk, as, ae, sk, brush] : [wk, ak, sk, brush]);
     } else {
       place($("penFormRow"), [$("penShape")]);
-      place($("penFillRow"), exp ? [fs, fc, brush, see] : [wk, line, fs, fc]);
+      place($("penFillRow"), exp ? [fs, fc, brush, see] : one ? [wk, line, fs, fc, brush, see] : [wk, line, fs, fc]);
     }
     [line, brush, sk, as, ae, fs, fc, wk, ak, see].forEach(function (el) { if (used.indexOf(el) < 0 && el.parentNode !== $("penSpare")) $("penSpare").appendChild(el); });
     $("penArrows").setAttribute("aria-label", exp ? "Arrowheads and brush" : "Width, arrowheads, sketching and brush");
@@ -7532,6 +7553,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (asText) { if (exp) spare([szk, shk]); else { place($("txtFontRow"), [$("txtFont"), $("txtBg").parentNode, szk]); spare([shk]); } }
     else if (exp) { place($("noteForm"), [$("noteOri"), $("noteFill"), $("noteEnd"), $("noteLead")]); spare([szk, shk]); }
     else { place($("noteForm"), [szk, shk, $("noteEnd"), $("noteLead")]); spare([$("noteOri"), $("noteFill")]); }
+    // (on a phone, one row of eight: the colour, then those four, and the fill, the words' colour and the frame's line,
+    // from More's block; on a computer they are back in it)
+    var inks = [$("noteFillKey").parentNode, $("noteWordsKey"), $("noteFrameD")], inkRow = $("noteInks").querySelector(".keys");
+    if (PHONE.matches && !asText && !exp) inks.forEach(function (el) { if (el.parentNode !== $("noteForm")) $("noteForm").appendChild(el); });
+    else inks.forEach(function (el, i) { if (inkRow.children[i] !== el) inkRow.insertBefore(el, inkRow.children[i] || null); });
     $("noteForm").setAttribute("aria-label", exp ? "Form" : "Size, shape and form");
     $("noteSize").hidden = !exp;
     $("noteShapes").hidden = asText || !exp;
