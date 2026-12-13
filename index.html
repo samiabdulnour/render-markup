@@ -375,6 +375,7 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel .disp .w:empty { display: none; }
 /* a box filling the rest of its row: the scale beside its corner menu, the Pen's scale beside Length */
 #scaleRow > .disp, #lenRow > .disp { flex: 1 1 auto; }
+#picBtn { display: none; }
 .panel .fly .ftail { display: flex; flex: 0 0 100%; flex-direction: column; gap: var(--gap); }
 .panel .fly .ftail > .disp { flex: none; }        /* (a row each, as high as a key: not the column's whole height) */
 /* a group's row: its name in its colour, then its figure at the right; a height's or a depth's sum under the figure */
@@ -982,16 +983,20 @@ body.side-right.rulers #cmtPanel { left: 32px; }
    cards down the left as a computer's column is: the tools (the menu key with them), then the tool's settings, the
    short version in rows of four; no header. The page strip runs down the left edge, the drawing beside it all. */
 @media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
-  :root { --key: 40px; --col3: calc(3 * var(--key) + 2 * var(--gap)); }
+  :root { --key: min(40px, calc((100vh - 80px) / 9)); --col3: calc(2 * var(--key) + var(--gap)); }
+  /* (two keys to a row: nine rows of keys, the tools' five and the settings' four, fit the height) */
+  #tools #picBtn { display: inline-flex; align-items: center; justify-content: center; }
   #tools, body.rulers #tools { top: 8px; left: 8px; right: auto; width: calc(var(--col3) + 10px); flex-wrap: wrap; justify-content: flex-start; gap: var(--gap); }
-  #tools button, #tools #menuBtn { width: var(--key); height: var(--key); }
+  #tools button, #tools #menuBtn, #tools #picBtn { width: var(--key); height: var(--key); }
   #zoom, body.rulers #zoom, body.side-right #zoom { top: 8px; right: 8px; }
   aside, aside:has(> .panel:not([hidden])) { top: var(--col-top, 112px); left: 8px; right: auto; bottom: auto; width: calc(var(--col3) + 18px); max-height: calc(100% - var(--col-top, 112px) - 8px); overflow: visible; }
   aside > .panel { flex-wrap: wrap; padding: 8px; border-radius: inherit; }
   body.has-pages aside, body.has-pages aside:has(> .panel:not([hidden])) { left: 112px; }
-  /* (the keys of all its rows run on as one, three to a row) */
+  /* (the keys of all its rows run on as one, two to a row) */
   aside > .panel :is(.keys, .pal, .row):not(#scaleRow) { display: contents; }
   aside > .panel #scaleRow { width: calc(2 * var(--key) + var(--gap)); }
+  aside > .panel :is(#txtFont, :has(> #txtFont)) { order: -1; }
+  aside > .panel #txtFont { width: calc(2 * var(--key) + var(--gap)); }
   header.menu-open { top: 8px; left: calc(var(--col3) + 32px); right: auto; }
   body.has-pages main { grid-template-columns: 104px 1fr; grid-template-rows: 1fr; }
   #pages { border-bottom: 0; border-right: 1px solid var(--divider); overflow: hidden auto; padding: 4px 6px; }
@@ -1037,6 +1042,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       <button id="toolText" aria-pressed="false" aria-label="Text" title="Text (T): a click puts words on the page, with no shape or leader"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5h14M12 5.5v13M9 18.5h6"/></svg></button>
       <button id="toolMeasure" aria-pressed="false" aria-label="Measure" title="Measure (M): dimensions, and areas, lengths and counts as its modes; M again for the next"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16.5L16.5 3 21 7.5 7.5 21z"/><path d="M7.2 12.3l2 2M10.2 9.3l2 2M13.2 6.3l2 2"/></svg></button>
       <button id="toolErase" aria-pressed="false" aria-label="Eraser" title="Eraser (E): the left button erases"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(-45 12 11)"><rect x="4" y="7" width="16" height="8" rx="2"/><rect x="4" y="7" width="6.5" height="8" rx="2" fill="currentColor"/></g><path d="M10 21h10"/></svg></button>
+      <!-- (a phone on its side: the column of tools, two to a row, has a spare slot by the menu key) -->
+      <button id="picBtn" type="button" aria-label="Add picture" title="Add a picture onto this page"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M21 15.5l-5-5L5 19.5"/></svg></button>
     </div>
     <!-- Ortho, Snap and Options: a card of their own, under the settings on a computer (see placeDock), over the
          drawing at its foot on a phone -->
@@ -5556,6 +5563,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   placeTools();
   // (on a phone the strip's bar shows the name, the header being folded away: a copy of its logo)
   $("stripLogo").innerHTML = document.querySelector("header h1 .logo").outerHTML;
+  $("picBtn").addEventListener("click", function () { $("addImg").click(); });
   $("menuBtn").addEventListener("click", function () {
     var h = document.querySelector("header"), on = !h.classList.contains("menu-open");
     h.classList.toggle("menu-open", on); $("menuBtn").setAttribute("aria-expanded", String(on));
