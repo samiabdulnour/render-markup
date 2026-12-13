@@ -978,17 +978,24 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   .panel .pg.sz { width: var(--key); height: var(--key); }
   .panel .pc.opens::after { content: ""; position: absolute; right: 3px; bottom: 4px; border-bottom: 5px solid #ffffff; border-left: 5px solid transparent; pointer-events: none; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6)); }
 }
-/* A phone on its side is still a phone (the queries above take a touch screen under 500 px tall as one): the tools
-   and the settings' card as wide as what they hold, at the left, the drawing round them */
-@media (pointer: coarse) and (max-height: 500px) and (min-width: 761px) {
-  #tools, body.rulers #tools { right: auto; justify-content: flex-start; }
-  aside, aside:has(> .panel:not([hidden])) { right: auto; }
-  aside > .panel { padding-right: 8px; }
-  /* the page strip down the left, so the drawing keeps the height there is */
+/* A phone on its side is still a phone (the queries above take a touch screen under 500 px tall as one), its
+   cards down the left as a computer's column is: the tools (the menu key with them), then the tool's settings, the
+   short version in rows of four; no header. The page strip runs down the left edge, the drawing beside it all. */
+@media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
+  :root { --key: 40px; }
+  #tools, body.rulers #tools { top: 8px; left: 8px; right: auto; width: calc(var(--grid) + 10px); flex-wrap: wrap; justify-content: flex-start; gap: var(--gap); }
+  #tools button, #tools #menuBtn { width: var(--key); height: var(--key); }
+  #zoom, body.rulers #zoom, body.side-right #zoom { top: 8px; right: 8px; }
+  aside, aside:has(> .panel:not([hidden])) { top: var(--col-top, 112px); left: 8px; right: auto; bottom: auto; width: calc(var(--grid) + 18px); max-height: calc(100% - var(--col-top, 112px) - 8px); overflow: visible; }
+  aside > .panel { flex-wrap: wrap; padding: 8px; border-radius: inherit; }
+  body.has-pages aside, body.has-pages aside:has(> .panel:not([hidden])) { left: 112px; }
+  /* (the keys of all its rows run on as one, four to a row) */
+  aside > .panel :is(.keys, .pal, .row):not(#scaleRow) { display: contents; }
+  header.menu-open { top: 8px; left: calc(var(--grid) + 32px); right: auto; }
   body.has-pages main { grid-template-columns: 104px 1fr; grid-template-rows: 1fr; }
   #pages { border-bottom: 0; border-right: 1px solid var(--divider); overflow: hidden auto; padding: 4px 6px; }
-  #stripLogo .logo { height: auto; width: 84px; }
-  #stripToggle svg { display: none; }
+  #stripLogo { display: none; }
+  #stripToggle { display: none; }
   #pageList { flex-direction: column; overflow: visible; }
   #pageList .thumb { width: 100%; height: auto; }
 }
@@ -5496,16 +5503,16 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // the room at the top: the margin, and the ruler when it is on
   // (on a phone the tools, the zoom and Ortho, Snap and Options float across the top: the drawing is fitted under
   // them, and over the settings' card at the foot)
-  function toolsAcross(el) { return PHONE.matches && (el === $("tools") || el === $("dock") || el === document.querySelector("aside")); }
+  function toolsAcross(el) { return PHONE.matches && !LAND.matches && (el === $("tools") || el === $("dock") || el === document.querySelector("aside")); }
   function padT() {
-    if (!PHONE.matches) return PAD + rulerRoom();
+    if (!PHONE.matches || LAND.matches) return PAD + rulerRoom();
     var top = $("stage").getBoundingClientRect().top, b = PAD;
     [$("tools"), $("dock")].forEach(function (el) { if (el && el.offsetWidth && el.parentNode === $("stage")) b = Math.max(b, el.getBoundingClientRect().bottom - top + 8); });
     return b;
   }
   function padB() {
     var a = document.querySelector("aside"), st = $("stage").getBoundingClientRect();
-    if (!PHONE.matches || !a || !a.offsetHeight || getComputedStyle(a).position !== "absolute") return PAD;
+    if (!PHONE.matches || LAND.matches || !a || !a.offsetHeight || getComputedStyle(a).position !== "absolute") return PAD;
     return Math.max(PAD, st.bottom - a.getBoundingClientRect().top + 8);
   }
   function midY(r) { return (r.height + padT() - padB()) / 2; }
@@ -5525,6 +5532,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   var dockWide = window.matchMedia("(min-width: 761px) and (min-height: 501px), (min-width: 761px) and (pointer: fine)");
   // (a phone: the drawing the whole screen, the short panels; see kitOne and the phone's CSS)
   var PHONE = window.matchMedia ? window.matchMedia("(max-width: 760px), (pointer: coarse) and (max-height: 500px)") : { matches: false };
+  // (a phone on its side: its cards down the left, as a computer's column)
+  var LAND = window.matchMedia ? window.matchMedia("(pointer: coarse) and (max-height: 500px) and (orientation: landscape)") : { matches: false };
   function placeDock() {
     var d = $("dock"), a = document.querySelector("aside"), len = $("showLen");
     // (Length goes with them on a phone, beside Ortho; on a computer it is in the title bar of the Pen, Shapes and the
@@ -5556,6 +5565,10 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   $("view").addEventListener("pointerdown", function () { document.querySelector("header").classList.remove("menu-open"); $("menuBtn").setAttribute("aria-expanded", "false"); });
   // (a phone's short panels, and its top bar: made again when the window crosses the line)
   var phoneTurn = function () { placeTools(); placeDock(); sync(); fitView(); };
+  // (on its side, the settings' card sits under the tools' card, however many rows the tools take)
+  function colTop() { var t = $("tools"); document.body.style.setProperty("--col-top", (LAND.matches && t.offsetHeight ? t.offsetTop + t.offsetHeight + 8 : 112) + "px"); }
+  if (LAND.addEventListener) LAND.addEventListener("change", function () { colTop(); fitView(); });
+  window.addEventListener("resize", colTop); setTimeout(colTop, 0);
   if (PHONE.addEventListener) PHONE.addEventListener("change", phoneTurn); else if (PHONE.addListener) PHONE.addListener(phoneTurn);
   placeDock();
   // (the settings and the tools over them, where they are over the stage's right side; the card at the foot on a phone)
@@ -6468,9 +6481,17 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       fly.style.width = "calc(var(--grid2) + 16px)";
       var fw = fly.getBoundingClientRect().width, fx = Math.max(4, Math.min(pr.left, window.innerWidth - 4 - fw));
       fly.style.left = (fx - rr.left) + "px";
+      if (LAND.matches) {
+        // (on its side, the settings are a column at the left: the flyout opens beside the card, level with its key)
+        fly.style.left = (Math.min(pr.right + 8, window.innerWidth - 4 - fw) - rr.left) + "px";
+        var ft0 = fly.getBoundingClientRect(), ot = (opener.closest(".slot") || opener).getBoundingClientRect().top;
+        var want = Math.max(8, Math.min(ot, window.innerHeight - 8 - ft0.height));
+        fly.style.top = (fly.offsetTop - (ft0.top - want)) + "px";
+      } else {
       // (and over its row: the settings are a card at the screen's foot)
       var ft = fly.getBoundingClientRect(), upTo = (opener.closest(".slot") || opener).getBoundingClientRect().top - 6 - ft.height;
       fly.style.top = (fly.offsetTop - (ft.top - upTo)) + "px"; fly.classList.add("up");
+      }
     }
     // In the column on a computer's screen, a flyout with no room under its row (above the column's foot) opens over
     // the row instead, when there is room there: the column never grows a scroll bar to show it.
