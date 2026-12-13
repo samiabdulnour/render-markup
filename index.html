@@ -375,6 +375,7 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel .disp .w:empty { display: none; }
 /* a box filling the rest of its row: the scale beside its corner menu, the Pen's scale beside Length */
 #scaleRow > .disp, #lenRow > .disp { flex: 1 1 auto; }
+#picBtn { display: none; }
 .panel .fly .ftail { display: flex; flex: 0 0 100%; flex-direction: column; gap: var(--gap); }
 .panel .fly .ftail > .disp { flex: none; }        /* (a row each, as high as a key: not the column's whole height) */
 /* a group's row: its name in its colour, then its figure at the right; a height's or a depth's sum under the figure */
@@ -454,14 +455,14 @@ input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px var(
 #rulerCorner { width: 20px; height: 20px; z-index: 3; box-shadow: inset -1px -1px 0 var(--divider); font: 600 9px/20px var(--font-body); text-align: center; color: var(--ink); }
 body.rulers #zoom { top: 32px; }
 body.rulers #tools { top: 32px; left: 32px; }
-@media (max-width: 760px) { body.rulers #dock { left: 32px; } }
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) { body.rulers #dock { left: 32px; } }
 /* Ortho, Snap and Options: a card of their own, at the bottom of the stage */
 #dock { position: absolute; left: 12px; bottom: 12px; z-index: 4; display: flex; gap: 4px; background: var(--card); border: 1px solid var(--divider); border-radius: 12px; padding: 4px; }
 #dock button { height: 36px; min-width: 36px; padding: 0 9px; gap: 6px; justify-content: center; border-color: transparent; background: transparent; white-space: nowrap; }
 #dock button:hover { background: var(--chosen-tint); border-color: transparent; }
 #dock button[aria-pressed="true"] { background: var(--chosen); color: var(--on-chosen); border-color: var(--chosen); }
 #dock svg { flex: none; }
-@media (max-width: 760px) { #dock button { padding: 0; } }
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) { #dock button { padding: 0; } }
 /* An on/off switch, the one Loriini uses: a 28 x 16 pill with a 12 px knob two pixels in from the edge.
    Off it is grey with a white knob; on it is ink with a knob in Loriini's pale lemon. */
 label.check { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink); cursor: pointer; }
@@ -540,7 +541,7 @@ input.entry, .scalebox input {
 /* Offline copy, in its place when the site cannot be reached: an amber dot, and the date of the copy open */
 #updateBtn.kept::before { background: #e0a000; }
 #updateBtn .when { color: var(--muted, #6b6b6b); }
-@media (max-width: 760px) { #updateBtn .when { display: none; } }
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) { #updateBtn .when { display: none; } }
 .about .ver { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
 .optwrap { max-width: 520px; display: flex; flex-direction: column; gap: 6px; }
 details.optsub { border-top: 1px solid var(--divider); padding-top: 14px; margin-top: 10px; }
@@ -568,7 +569,7 @@ details.optsub[open] summary { margin-bottom: 4px; }
 .pdfchoices { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .pdfchoices #expPng, .pdfchoices #expJpg { grid-column: span 3; }
 .pdfchoices #pdfFull, .pdfchoices #pdfCompact, .pdfchoices #pdfSmall { grid-column: span 2; }
-@media (max-width: 760px) { .pdfchoices { grid-template-columns: 1fr; } .pdfchoices .choice { grid-column: auto !important; } }
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) { .pdfchoices { grid-template-columns: 1fr; } .pdfchoices .choice { grid-column: auto !important; } }
 .pdfchoices .choice { flex-direction: column; align-items: flex-start; text-align: left; gap: 4px; padding: 12px 14px; }
 .pdfchoices .choice .note { text-transform: none; letter-spacing: normal; }
 /* the report: its heading with the CSV format beside it, the format written as itself; then Report and Totals */
@@ -585,7 +586,7 @@ details.optsub[open] summary { margin-bottom: 4px; }
 #pageList.across li.drop-after button { box-shadow: inset -3px 0 0 var(--ink); }
 /* The shortcuts, in Options: a table for each kind, two abreast */
 .keysgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; align-items: start; }
-@media (max-width: 760px) { .keysgrid { grid-template-columns: 1fr; } }
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) { .keysgrid { grid-template-columns: 1fr; } }
 table.keys { border-collapse: collapse; width: 100%; }
 table.keys th { text-align: left; font-weight: 400; text-transform: none; letter-spacing: normal; padding: 14px 0 6px; border-bottom: 1px solid var(--ink); }
 table.keys td { padding: 6px 0; border-bottom: 1px solid var(--divider); vertical-align: top; }
@@ -709,7 +710,7 @@ input[type="file"] { display: none; }
 #stripLogo { display: none; }
 /* on a computer the strip's head says which page this is, with an arrow that folds the strip away to a slim rail at
    the left edge, whose arrow brings it back (on a phone the strip folds under a bar: below) */
-@media (min-width: 761px) {
+@media (min-width: 761px) and (min-height: 501px), (min-width: 761px) and (pointer: fine) {
   #stripToggle { display: flex; align-items: center; justify-content: space-between; gap: 4px; position: sticky; top: 0; z-index: 1; width: 100%; min-height: 28px; margin: -6px 0 6px; padding: 2px 2px 2px 6px; border: 0; border-radius: 6px; background: var(--chrome); color: var(--muted); font-family: var(--font-mono); font-size: var(--fs); }
   #stripToggle:hover { color: var(--ink); background: var(--chosen-tint); }
   #stripToggle svg { flex: none; width: 16px; height: 16px; transform: rotate(90deg); }
@@ -740,7 +741,7 @@ body.has-pages #stripGrip { display: block; }
   font-size: 10px; display: inline-flex; align-items: center; justify-content: center;
 }
 #pageList .mark[hidden] { display: none; }
-@media (max-width: 760px) {
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
   main { grid-template-columns: 1fr; grid-template-rows: minmax(320px, 60vh) auto; }
   aside { box-shadow: inset 0 1px 0 var(--divider); }
   /* on a phone the strip runs across the top: thumbnails share one height so nothing is cut off */
@@ -766,7 +767,7 @@ body.has-pages #stripGrip { display: block; }
    of their own. */
 .pcard { display: contents; }
 .pcard > * { flex: none; width: var(--grid); }
-@media (min-width: 761px) {
+@media (min-width: 761px) and (min-height: 501px), (min-width: 761px) and (pointer: fine) {
   main { grid-template-columns: 1fr; }
   body.has-pages main { grid-template-columns: var(--strip, 132px) 1fr; }
   /* folded, the strip is a rail 36 px wide: the column of tools and settings moves over with the drawing */
@@ -916,14 +917,14 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   background: var(--card); color: var(--ink); border: 1px solid var(--divider); border-radius: 12px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12); pointer-events: none; }
 #cmtTip[hidden] { display: none; }
 #cmtTip .creply { margin-top: 4px; padding-left: 9px; border-left: 2px solid var(--divider); display: flex; flex-direction: column; gap: 2px; }
-@media (max-width: 760px) {
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
   #cmtPanel, body.side-right #cmtPanel, body.rulers #cmtPanel { left: 8px; right: 8px; width: auto; top: 48px; max-height: calc(100% - 56px); }
 }
 /* The phone: the drawing is the whole screen and everything else floats over it as cards. The tools in a row across
    its top, with the menu key (New, Open, Edit, Undo, Export, in a card under it) at their end; under them the zoom at
    the left and Ortho, Snap and Options at the right; the tool's settings in a card at the foot, always the short
    version (no preview, no More, one key for the colour and one for the shape), its rows side by side; no rulers. */
-@media (max-width: 760px) {
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
   :root { --key: min(44px, calc((100vw - 34px - 7 * var(--gap)) / 8)); --grid2: calc(8 * var(--key) + 7 * var(--gap)); }
   header { display: none; }
   header.menu-open { display: flex; position: fixed; top: 56px; right: 8px; z-index: 30; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px;
@@ -965,6 +966,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   aside > .panel #txtS, aside > .panel #txtStyle > :nth-child(n+5) { display: none; }
   aside > .panel #scaleRow { width: calc(3 * var(--key) + 2 * var(--gap)); }
   aside > .panel #scaleRow .disp .pg { display: none; }
+  /* a menu's slider beside its keys when there is room (Sketching's four amounts and their slider in one row) */
+  aside .panel .fly .ftail { flex: 1 1 0; min-width: calc(3 * var(--key) + 2 * var(--gap)); }
+  aside .panel .fly .ftail .disp .w { display: none; }
   /* the page strip: the logo on its bar in place of "Page 1 of 3", each page's number on its thumbnail */
   #stripLogo { display: flex; align-items: center; }
   #stripLogo .logo { display: block; height: 16px; width: auto; aspect-ratio: 5318.7 / 643; }
@@ -974,6 +978,32 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   #pageList button[aria-current="page"] .meta { background: var(--chosen); box-shadow: none; }
   .panel .pg.sz { width: var(--key); height: var(--key); }
   .panel .pc.opens::after { content: ""; position: absolute; right: 3px; bottom: 4px; border-bottom: 5px solid #ffffff; border-left: 5px solid transparent; pointer-events: none; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6)); }
+}
+/* A phone on its side is still a phone (the queries above take a touch screen under 500 px tall as one), its
+   cards down the left as a computer's column is: the tools (the menu key with them), then the tool's settings, the
+   short version in rows of four; no header. The page strip runs down the left edge, the drawing beside it all. */
+@media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
+  :root { --key: min(40px, calc((100vh - 80px) / 9)); --col3: calc(2 * var(--key) + var(--gap)); }
+  /* (two keys to a row: nine rows of keys, the tools' five and the settings' four, fit the height) */
+  #tools #picBtn { display: inline-flex; align-items: center; justify-content: center; }
+  #tools, body.rulers #tools { top: 8px; left: 8px; right: auto; width: calc(var(--col3) + 10px); flex-wrap: wrap; justify-content: flex-start; gap: var(--gap); }
+  #tools button, #tools #menuBtn, #tools #picBtn { width: var(--key); height: var(--key); }
+  #zoom, body.rulers #zoom, body.side-right #zoom { top: 8px; right: 8px; }
+  aside, aside:has(> .panel:not([hidden])) { top: var(--col-top, 112px); left: 8px; right: auto; bottom: auto; width: calc(var(--col3) + 18px); max-height: calc(100% - var(--col-top, 112px) - 8px); overflow: visible; }
+  aside > .panel { flex-wrap: wrap; padding: 8px; border-radius: inherit; }
+  body.has-pages aside, body.has-pages aside:has(> .panel:not([hidden])) { left: 112px; }
+  /* (the keys of all its rows run on as one, two to a row) */
+  aside > .panel :is(.keys, .pal, .row):not(#scaleRow) { display: contents; }
+  aside > .panel #scaleRow { width: calc(2 * var(--key) + var(--gap)); }
+  aside > .panel :is(#txtFont, :has(> #txtFont)) { order: -1; }
+  aside > .panel #txtFont { width: calc(2 * var(--key) + var(--gap)); }
+  header.menu-open { top: 8px; left: calc(var(--col3) + 32px); right: auto; }
+  body.has-pages main { grid-template-columns: 104px 1fr; grid-template-rows: 1fr; }
+  #pages { border-bottom: 0; border-right: 1px solid var(--divider); overflow: hidden auto; padding: 4px 6px; }
+  #stripLogo { display: none; }
+  #stripToggle { display: none; }
+  #pageList { flex-direction: column; overflow: visible; }
+  #pageList .thumb { width: 100%; height: auto; }
 }
 </style>
 </head>
@@ -1012,6 +1042,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       <button id="toolText" aria-pressed="false" aria-label="Text" title="Text (T): a click puts words on the page, with no shape or leader"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5h14M12 5.5v13M9 18.5h6"/></svg></button>
       <button id="toolMeasure" aria-pressed="false" aria-label="Measure" title="Measure (M): dimensions, and areas, lengths and counts as its modes; M again for the next"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16.5L16.5 3 21 7.5 7.5 21z"/><path d="M7.2 12.3l2 2M10.2 9.3l2 2M13.2 6.3l2 2"/></svg></button>
       <button id="toolErase" aria-pressed="false" aria-label="Eraser" title="Eraser (E): the left button erases"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(-45 12 11)"><rect x="4" y="7" width="16" height="8" rx="2"/><rect x="4" y="7" width="6.5" height="8" rx="2" fill="currentColor"/></g><path d="M10 21h10"/></svg></button>
+      <!-- (a phone on its side: the column of tools, two to a row, has a spare slot by the menu key) -->
+      <button id="picBtn" type="button" aria-label="Add picture" title="Add a picture onto this page"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M21 15.5l-5-5L5 19.5"/></svg></button>
     </div>
     <!-- Ortho, Snap and Options: a card of their own, under the settings on a computer (see placeDock), over the
          drawing at its foot on a phone -->
@@ -5479,16 +5511,16 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // the room at the top: the margin, and the ruler when it is on
   // (on a phone the tools, the zoom and Ortho, Snap and Options float across the top: the drawing is fitted under
   // them, and over the settings' card at the foot)
-  function toolsAcross(el) { return PHONE.matches && (el === $("tools") || el === $("dock") || el === document.querySelector("aside")); }
+  function toolsAcross(el) { return PHONE.matches && !LAND.matches && (el === $("tools") || el === $("dock") || el === document.querySelector("aside")); }
   function padT() {
-    if (!PHONE.matches) return PAD + rulerRoom();
+    if (!PHONE.matches || LAND.matches) return PAD + rulerRoom();
     var top = $("stage").getBoundingClientRect().top, b = PAD;
     [$("tools"), $("dock")].forEach(function (el) { if (el && el.offsetWidth && el.parentNode === $("stage")) b = Math.max(b, el.getBoundingClientRect().bottom - top + 8); });
     return b;
   }
   function padB() {
     var a = document.querySelector("aside"), st = $("stage").getBoundingClientRect();
-    if (!PHONE.matches || !a || !a.offsetHeight || getComputedStyle(a).position !== "absolute") return PAD;
+    if (!PHONE.matches || LAND.matches || !a || !a.offsetHeight || getComputedStyle(a).position !== "absolute") return PAD;
     return Math.max(PAD, st.bottom - a.getBoundingClientRect().top + 8);
   }
   function midY(r) { return (r.height + padT() - padB()) / 2; }
@@ -5505,9 +5537,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   });
   // Ortho, Snap and Options: on a computer the last card of the settings' column, right under the settings open; on a
   // phone in the menu's card, under New, Open, Edit, Undo and Export
-  var dockWide = window.matchMedia("(min-width: 761px)");
+  var dockWide = window.matchMedia("(min-width: 761px) and (min-height: 501px), (min-width: 761px) and (pointer: fine)");
   // (a phone: the drawing the whole screen, the short panels; see kitOne and the phone's CSS)
-  var PHONE = window.matchMedia ? window.matchMedia("(max-width: 760px)") : { matches: false };
+  var PHONE = window.matchMedia ? window.matchMedia("(max-width: 760px), (pointer: coarse) and (max-height: 500px)") : { matches: false };
+  // (a phone on its side: its cards down the left, as a computer's column)
+  var LAND = window.matchMedia ? window.matchMedia("(pointer: coarse) and (max-height: 500px) and (orientation: landscape)") : { matches: false };
   function placeDock() {
     var d = $("dock"), a = document.querySelector("aside"), len = $("showLen");
     // (Length goes with them on a phone, beside Ortho; on a computer it is in the title bar of the Pen, Shapes and the
@@ -5529,6 +5563,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   placeTools();
   // (on a phone the strip's bar shows the name, the header being folded away: a copy of its logo)
   $("stripLogo").innerHTML = document.querySelector("header h1 .logo").outerHTML;
+  $("picBtn").addEventListener("click", function () { $("addImg").click(); });
   $("menuBtn").addEventListener("click", function () {
     var h = document.querySelector("header"), on = !h.classList.contains("menu-open");
     h.classList.toggle("menu-open", on); $("menuBtn").setAttribute("aria-expanded", String(on));
@@ -5539,6 +5574,10 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   $("view").addEventListener("pointerdown", function () { document.querySelector("header").classList.remove("menu-open"); $("menuBtn").setAttribute("aria-expanded", "false"); });
   // (a phone's short panels, and its top bar: made again when the window crosses the line)
   var phoneTurn = function () { placeTools(); placeDock(); sync(); fitView(); };
+  // (on its side, the settings' card sits under the tools' card, however many rows the tools take)
+  function colTop() { var t = $("tools"); document.body.style.setProperty("--col-top", (LAND.matches && t.offsetHeight ? t.offsetTop + t.offsetHeight + 8 : 112) + "px"); }
+  if (LAND.addEventListener) LAND.addEventListener("change", function () { colTop(); fitView(); });
+  window.addEventListener("resize", colTop); setTimeout(colTop, 0);
   if (PHONE.addEventListener) PHONE.addEventListener("change", phoneTurn); else if (PHONE.addListener) PHONE.addListener(phoneTurn);
   placeDock();
   // (the settings and the tools over them, where they are over the stage's right side; the card at the foot on a phone)
@@ -6447,10 +6486,21 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var pan = PHONE.matches && row.closest(".panel");
     if (pan) {
       var pr = pan.getBoundingClientRect(), rr = (fly.offsetParent || row).getBoundingClientRect();
-      fly.style.left = (pr.left + 8 - rr.left) + "px"; fly.style.width = (pr.width - 16) + "px";
+      // (eight keys a row, as the card's own row; kept on the screen)
+      fly.style.width = "calc(var(--grid2) + 16px)";
+      var fw = fly.getBoundingClientRect().width, fx = Math.max(4, Math.min(pr.left, window.innerWidth - 4 - fw));
+      fly.style.left = (fx - rr.left) + "px";
+      if (LAND.matches) {
+        // (on its side, the settings are a column at the left: the flyout opens beside the card, level with its key)
+        fly.style.left = (Math.min(pr.right + 8, window.innerWidth - 4 - fw) - rr.left) + "px";
+        var ft0 = fly.getBoundingClientRect(), ot = (opener.closest(".slot") || opener).getBoundingClientRect().top;
+        var want = Math.max(8, Math.min(ot, window.innerHeight - 8 - ft0.height));
+        fly.style.top = (fly.offsetTop - (ft0.top - want)) + "px";
+      } else {
       // (and over its row: the settings are a card at the screen's foot)
       var ft = fly.getBoundingClientRect(), upTo = (opener.closest(".slot") || opener).getBoundingClientRect().top - 6 - ft.height;
       fly.style.top = (fly.offsetTop - (ft.top - upTo)) + "px"; fly.classList.add("up");
+      }
     }
     // In the column on a computer's screen, a flyout with no room under its row (above the column's foot) opens over
     // the row instead, when there is room there: the column never grows a scroll bar to show it.
@@ -6835,7 +6885,10 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     // the width, rolled up: one key, its menu the twelve named widths (the face drawn with the brush in use)
     var wk = $("penWidthKey"), wItem = function (v) { return { name: widthName(kind, v), title: "Width · " + widthName(kind, v), svg: widthSvg(kind, v, state.pen.tip) }; };
     if (wk._tip !== p.tip + kind) { wk._tip = p.tip + kind; wk._v = undefined; }
-    kitMenuKey(wk, { value: p.width, title: "Width · " + widthName(kind, p.width), options: ink.widths.map(function (a) { return a[0]; }), item: wItem, flyLabel: "Width",
+    // (on a phone, eight of them: one row of the menu)
+    var wAll = ink.widths.map(function (a) { return a[0]; }), wOpts = PHONE.matches ? [0, 1, 3, 5, 6, 7, 9, 11].map(function (i) { return wAll[i]; }) : wAll;
+    if (wk._n !== wOpts.length) { wk._n = wOpts.length; if (kitFlyNow && kitFlyNow.opener === wk) kitFlyClose(false); }
+    kitMenuKey(wk, { value: p.width, title: "Width · " + widthName(kind, p.width), options: wOpts, item: wItem, flyLabel: "Width",
       pick: function (v) { state.pen.width = +v; sync(); render(); },
       preview: function (v) { penPreview(v != null ? { width: +v } : null); } });
     // the arrowheads (the Pen's and the Highlighter's): a switch at each end (off: none; on: the look picked last, or
@@ -6932,13 +6985,13 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var place = function (row, els) {
       els.forEach(function (el, i) { if (row.children[i] !== el) row.insertBefore(el, row.children[i] || null); used.push(el); });
     };
-    // (on a phone, one row of eight: the form and the line, the colour, then the width, the arrowhead at each end,
-    // Sketching and the Brush; Shapes: the shape, the colour, the width, the line, the fill, its colour, the Brush and
+    // (on a phone, one row: the form and the line, the colour, then the width, one Arrowheads key, Sketching and the
+    // Brush; Shapes: the shape, the colour, the width, the line, the fill, its colour, the Brush and
     // See-through)
     var one = PHONE.matches;
     if (!shp) {
       place($("penFormRow"), [$("penShape"), exp ? sk : line]);
-      place($("penArrows"), exp ? [as, ae, brush] : one ? [wk, as, ae, sk, brush] : [wk, ak, sk, brush]);
+      place($("penArrows"), exp ? [as, ae, brush] : [wk, ak, sk, brush]);
     } else {
       place($("penFormRow"), [$("penShape")]);
       place($("penFillRow"), exp ? [fs, fc, brush, see] : one ? [wk, line, fs, fc, brush, see] : [wk, line, fs, fc]);
@@ -7013,7 +7066,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // the page itself white and the rest grey.
   var RULER = 20;
   // (never on a phone: the stage is too narrow to give them room)
-  function rulersOn() { return !!state.rulers && !(window.matchMedia && window.matchMedia("(max-width: 760px)").matches); }
+  function rulersOn() { return !!state.rulers && !(window.matchMedia && window.matchMedia("(max-width: 760px), (pointer: coarse) and (max-height: 500px)").matches); }
   function rulerRoom() { return rulersOn() ? RULER : 0; }
   $("rulers").addEventListener("change", function (e) {
     state.rulers = e.target.checked; saveSettings(); render();
