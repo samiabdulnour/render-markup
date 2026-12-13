@@ -11207,12 +11207,20 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     m.hidden = true; m.innerHTML = "";
     if (hadFocus) canvas.focus({ preventScroll: true });
   }
-  // a press anywhere else closes the menu; unless it is another right-press, that press does nothing more
+  // a press anywhere else closes the menu. A press on the drawing that lands on something that can be picked up (a
+  // note, a text, a picture or a take-off with Move on, a totals table with Measure on) goes on to pick it up, so a
+  // note right-clicked can be dragged away at once; any other press there, except another right-press, does nothing more
+  function grabbableAt(e) {
+    if (!state.img || e.pointerType === "touch") return false;
+    if (state.tool === "move") return true;
+    var p = toImg(e);
+    return !!(hit(p) || textHandle(p, false) || (state.tool === "measure" && tableUnder(p)));
+  }
   document.addEventListener("pointerdown", function (e) {
     var m = $("menu");
     if (m.hidden || m.contains(e.target)) return;
     closeMenu();
-    if (e.button !== 2 && e.target === canvas) {
+    if (e.button !== 2 && e.target === canvas && !grabbableAt(e)) {
       e.stopPropagation();
       if (e.pointerType === "touch" && state.img) { e.preventDefault(); deadFinger(e); }
     }
