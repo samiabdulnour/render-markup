@@ -982,16 +982,17 @@ body.side-right.rulers #cmtPanel { left: 32px; }
    cards down the left as a computer's column is: the tools (the menu key with them), then the tool's settings, the
    short version in rows of four; no header. The page strip runs down the left edge, the drawing beside it all. */
 @media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
-  :root { --key: 40px; }
-  #tools, body.rulers #tools { top: 8px; left: 8px; right: auto; width: calc(var(--grid) + 10px); flex-wrap: wrap; justify-content: flex-start; gap: var(--gap); }
+  :root { --key: 40px; --col3: calc(3 * var(--key) + 2 * var(--gap)); }
+  #tools, body.rulers #tools { top: 8px; left: 8px; right: auto; width: calc(var(--col3) + 10px); flex-wrap: wrap; justify-content: flex-start; gap: var(--gap); }
   #tools button, #tools #menuBtn { width: var(--key); height: var(--key); }
   #zoom, body.rulers #zoom, body.side-right #zoom { top: 8px; right: 8px; }
-  aside, aside:has(> .panel:not([hidden])) { top: var(--col-top, 112px); left: 8px; right: auto; bottom: auto; width: calc(var(--grid) + 18px); max-height: calc(100% - var(--col-top, 112px) - 8px); overflow: visible; }
+  aside, aside:has(> .panel:not([hidden])) { top: var(--col-top, 112px); left: 8px; right: auto; bottom: auto; width: calc(var(--col3) + 18px); max-height: calc(100% - var(--col-top, 112px) - 8px); overflow: visible; }
   aside > .panel { flex-wrap: wrap; padding: 8px; border-radius: inherit; }
   body.has-pages aside, body.has-pages aside:has(> .panel:not([hidden])) { left: 112px; }
-  /* (the keys of all its rows run on as one, four to a row) */
+  /* (the keys of all its rows run on as one, three to a row) */
   aside > .panel :is(.keys, .pal, .row):not(#scaleRow) { display: contents; }
-  header.menu-open { top: 8px; left: calc(var(--grid) + 32px); right: auto; }
+  aside > .panel #scaleRow { width: calc(2 * var(--key) + var(--gap)); }
+  header.menu-open { top: 8px; left: calc(var(--col3) + 32px); right: auto; }
   body.has-pages main { grid-template-columns: 104px 1fr; grid-template-rows: 1fr; }
   #pages { border-bottom: 0; border-right: 1px solid var(--divider); overflow: hidden auto; padding: 4px 6px; }
   #stripLogo { display: none; }
