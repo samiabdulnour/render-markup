@@ -1046,7 +1046,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       <button id="toolShape" aria-pressed="false" aria-label="Shapes" title="Shapes (S): lines, rectangles, circles, polygons, curves and block arrows, filled or not; S again for the next"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="11" height="11" rx="1"/><circle cx="15.5" cy="15.5" r="5.5"/></svg></button>
       <button id="toolHi" aria-pressed="false" aria-label="Highlighter" title="Highlighter (H): the left button draws a wide see-through line"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(45 12 11)"><rect x="8.75" y="0.5" width="6.5" height="11" rx="1.6"/><path d="M9.75 11.5v2.5h4.5v-2.5"/><path d="M10.6 14h2.8l-0.4 3.6h-2z" fill="currentColor"/></g><path d="M3 21.5h12" stroke-width="3" opacity="0.4"/></svg></button>
       <button id="toolNote" aria-pressed="false" aria-label="Notes" title="Notes (N): note settings. The right button adds notes"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="3" width="19" height="9.5" rx="4.75" fill="currentColor" stroke="none"/><path d="M9.5 12.5L5.5 19.5" stroke-width="1.6"/><circle cx="5.2" cy="20" r="2.2" fill="currentColor" stroke="none"/></svg></button>
-      <button id="toolText" aria-pressed="false" aria-label="Text" title="Text (T): a click puts words on the page, with no shape or leader"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5h14M12 5.5v13M9 18.5h6"/></svg></button>
+      <button id="toolText" aria-pressed="false" aria-label="Text" title="Text (X): a click puts words on the page, with no shape or leader"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5h14M12 5.5v13M9 18.5h6"/></svg></button>
       <button id="toolMeasure" aria-pressed="false" aria-label="Measure" title="Measure (M): dimensions, and areas, lengths and counts as its modes; M again for the next"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16.5L16.5 3 21 7.5 7.5 21z"/><path d="M7.2 12.3l2 2M10.2 9.3l2 2M13.2 6.3l2 2"/></svg></button>
       <button id="toolErase" aria-pressed="false" aria-label="Eraser" title="Eraser (E): the left button erases"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(-45 12 11)"><rect x="4" y="7" width="16" height="8" rx="2"/><rect x="4" y="7" width="6.5" height="8" rx="2" fill="currentColor"/></g><path d="M10 21h10"/></svg></button>
       <!-- (a phone on its side: the column of tools, two to a row, has a spare slot by the menu key) -->
@@ -1056,7 +1056,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
          drawing at its foot on a phone -->
     <div id="dock" role="toolbar" aria-label="Drawing aids">
       <button id="orthoBtn" aria-pressed="false" aria-label="Ortho" title="Ortho (F8): lines, curves' and outlines' points, dimensions and leaders drawn near level or upright go onto it, and onto 45° from within half a degree (Shift: always)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v15h15"/><path d="M5 19 16 8"/><path d="M5 15h4v4"/></svg></button>
-      <button id="snapBtn" aria-pressed="true" aria-label="Snap" title="Snap (F3): the ends of lines, the corners of shapes, take-offs and dimensions pull a point drawn close to them onto them"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v9a6 6 0 0 0 12 0V3"/><path d="M6 7.5h3.5M14.5 7.5H18"/></svg></button>
+      <button id="snapBtn" aria-pressed="true" aria-label="Snap" title="Snap (F3): the ends of lines, the corners of shapes, take-offs and dimensions pull a point drawn close to them onto them, and a straight line drawn within a hair of level or upright goes onto it"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v9a6 6 0 0 0 12 0V3"/><path d="M6 7.5h3.5M14.5 7.5H18"/></svg></button>
       <button id="setBtn" aria-label="Options" title="Options: how the mouse works, and the shortcuts (?)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
       <button id="clearDraw" aria-label="Delete all lines and take-offs" title="Delete all lines and take-offs on this page · Undo brings them back"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16M9.5 6.5V4h5v2.5M6 6.5l1 14h10l1-14M10 10.5V17M14 10.5V17"/></svg></button>
     </div>
@@ -6108,6 +6108,20 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       if (b && b.id !== "del" && b.id !== "noteMore" && !kitFlyNow && e.detail > 0) backToText();     // a click with the mouse; the keyboard keeps its place
     });
   });
+  // A key typed with one note selected but the keyboard elsewhere (on the image, a panel key, a slider): into the
+  // note's words box, where the typing goes on. False, and nothing done, when there is no such note on show.
+  function intoNote(ch) {
+    var n = state.picks.length === 1 ? selected() : null, ta = $("noteText");
+    if (!n || picSel || taking || cropping || redacting || editing || !ta.getClientRects().length || ta.disabled) return false;
+    ++focusGen;           // (a focus still to come would select the words again)
+    ta.focus({ preventScroll: true });
+    if (freshNote(n)) ta.select(); else ta.setSelectionRange(ta.value.length, ta.value.length);
+    // as typed: the browser's own undo in the box keeps it, and the box tells the note
+    var done = false;
+    try { done = document.execCommand("insertText", false, ch); } catch (err) { done = false; }
+    if (!done) { ta.setRangeText(ch, ta.selectionStart, ta.selectionEnd, "end"); ta.dispatchEvent(new Event("input", { bubbles: true })); }
+    return true;
+  }
   // Esc in the text box: done typing; the note is let go and the keyboard goes back to the image
   $("noteText").addEventListener("keydown", function (e) {
     if (e.key === "Escape") { e.preventDefault(); canvas.focus({ preventScroll: true }); select(-1); sync(); render(); }
@@ -7073,10 +7087,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   }
   $("orthoBtn").addEventListener("click", function () { setOrtho(!state.ortho); });
   // Snap, for every tool: on, a point drawn close to the end of a line, the corner of a shape, a take-off or the end
-  // of a dimension goes onto it (see cornerNear); off, every point goes where it is put
+  // of a dimension goes onto it (see cornerNear), and a straight line drawn a hair off level or upright goes onto
+  // it (see snapLine); off, every point goes where it is put
   function setSnap(on) {
     state.snap = !!on; sync(); saveSettings(); render();
-    status(state.snap ? "Snap on: points go onto the ends and corners of what is drawn, close by." : "Snap off: points go where they are put.");
+    status(state.snap ? "Snap on: points go onto the ends and corners of what is drawn, close by, and lines a hair off level go level." : "Snap off: points go where they are put.");
   }
   $("snapBtn").addEventListener("click", function () { setSnap(!state.snap); });
   // the snap point near (x, y), or null: with Snap on, and not the line being drawn (but)
@@ -9026,13 +9041,16 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var a = layout(state.notes[h.i], ctx).ang;
     return Math.abs(Math.cos(a)) >= Math.abs(Math.sin(a)) ? "ew-resize" : "ns-resize";
   }
-  // the gentle snap (a dimension's, a take-off's corner, a straight line without Ortho): within 4° of level or upright
-  // it goes onto it; onto 45° only from within half a degree, so a line meant at 44° or 46° stays there
+  // the gentle snap (a dimension's, a take-off's corner, a straight line without Ortho), with Snap on: an end within
+  // LEVEL_PX on the screen of level or upright (and within LEVEL_ANG of it) goes onto it; onto 45° only from within half
+  // a degree as well, so a line meant at 44° or 46° stays there. Measured on the screen, not in degrees, so a long line
+  // snaps only when its end is that close: pushed further off, it keeps the slight slope it is drawn at.
+  var LEVEL_PX = 5, LEVEL_ANG = 3 * Math.PI / 180;
   function snapLine(a, p) {
     var dx = p.x - a[0], dy = p.y - a[1], len = Math.hypot(dx, dy);
-    if (!len) return [p.x, p.y];
-    var ang = Math.atan2(dy, dx), step = Math.PI / 4, k = Math.round(ang / step), near = k * step;
-    if (Math.abs(ang - near) < (k % 2 ? ORTHO_DIAG : 0.07)) ang = near;
+    if (!len || !state.snap) return [p.x, p.y];
+    var ang = Math.atan2(dy, dx), step = Math.PI / 4, k = Math.round(ang / step), near = k * step, off = Math.abs(ang - near);
+    if (off < (k % 2 ? ORTHO_DIAG : LEVEL_ANG) && len * Math.sin(off) * view.s <= LEVEL_PX) ang = near;
     return [a[0] + Math.cos(ang) * len, a[1] + Math.sin(ang) * len];
   }
   // Shift while placing or moving a note keeps its leader straight: the end being moved stays on the nearest of
@@ -9227,7 +9245,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // A click with the wheel button opens the tools in a ring round the pointer. Click one, or hold the button,
   // move towards one and let go. A click in the middle, far outside, with another button, or Esc closes it.
   var WHEEL_TOOLS = ["toolMove", "toolDraw", "toolShape", "toolHi", "toolNote", "toolText", "toolMeasure", "toolErase"];
-  var WHEEL_KEYS = ["V", "D", "S", "H", "N", "T", "M", "E"];
+  var WHEEL_KEYS = ["V", "D", "S", "H", "N", "X", "M", "E"];
   var WHEEL_STEP = 360 / WHEEL_TOOLS.length;
   var WHEEL_R = 64, WHEEL_REACH = 140, WHEEL_DEAD = 22;
   var wheelEl = $("wheel"), wheelItems = [], wheelOpen = null;
@@ -11367,6 +11385,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   function pageTextSelected() { var sel = window.getSelection(); return !!sel && !sel.isCollapsed && String(sel).length > 0; }
   document.addEventListener("keydown", function (e) {
     // Esc closes the tool wheel; any other key closes it and goes on to do its own job (D, N and so on)
+    var hadWheel = !!wheelOpen;
     if (wheelOpen) { closeWheel(); if (e.key === "Escape") { e.preventDefault(); return; } }
     // while cropping, Enter keeps the frame and Esc leaves the page as it was
     if (cropping && !document.querySelector(".modal.open") && (e.key === "Enter" || e.key === "Escape")) {
@@ -11450,6 +11469,12 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     // Ctrl/Cmd+] and [ bring the selected picture forward or send it backward, as in Photoshop
     if (mod && (e.key === "]" || e.key === "[") && !typing && selectedPic()) { e.preventDefault(); stepPic(e.key === "]" ? 1 : -1); return; }
     if (mod && (e.key === "]" || e.key === "[") && (!typing || el === $("noteText")) && selected() && state.picks.length === 1) { e.preventDefault(); stepNote(e.key === "]" ? 1 : -1); return; }
+    // With one note or text selected and its words box on show, a letter, figure or sign typed anywhere but in a
+    // field goes into its words, not to the tool keys: after a drag of its leader or a key or slider in its panel the
+    // typing carries on in the note. A note still with the words it was given is typed over; otherwise the letter
+    // goes on the end. Space (the hand), Enter, Delete and Esc keep their jobs; Esc lets the note go, and the tool
+    // keys work again. A key pressed while the tool wheel is open still picks its tool.
+    if (!hadWheel && !typing && !mod && !e.altKey && e.key.length === 1 && e.key !== " " && intoNote(e.key)) { e.preventDefault(); return; }
     // 0 fits the image again; Ctrl/Cmd+0 does too (the browser resets its own zoom on that as well)
     if (e.key === "0" && !typing && !e.altKey) { fitView(); if (!mod) e.preventDefault(); return; }
     // - and + (or =) zoom out and in about the middle of the stage; with Ctrl they are left to the browser
@@ -11494,7 +11519,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       }
     }
     if (e.key === "n" || e.key === "N") setTool("note");
-    if (e.key === "t" || e.key === "T") setTool("text");
+    if (e.key === "x" || e.key === "X") setTool("text");
     if (e.key === "m" || e.key === "M") { if (state.tool === "measure") stepMeasMode(); else setTool("measure"); }
     if (e.key === "e" || e.key === "E") setTool("erase");
   });
@@ -15222,7 +15247,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         [k("Ctrl/Cmd") + " + wheel, or pinch", "Zoom at the pointer"],
         ["Wheel", "Scroll, when zoomed in; on a PDF, the next or previous page"]
       ]));
-      table("Tools", [[k("V"), "Move"], [k("D"), "Draw"], [k("S"), "Shapes; with it on, the next shape"], [k("H"), "Highlighter"], [k("N"), "Notes"], [k("T"), "Text"], [k("M"), "Measure"], [k("M") + " again", "Next Measure mode: dimension, area, length, count"], [k("E"), "Eraser"]]);
+      table("Tools", [[k("V"), "Move"], [k("D"), "Draw"], [k("S"), "Shapes; with it on, the next shape"], [k("H"), "Highlighter"], [k("N"), "Notes"], [k("X"), "Text"], [k("M"), "Measure"], [k("M") + " again", "Next Measure mode: dimension, area, length, count"], [k("E"), "Eraser"]]);
     });
     col(function () {
       table("Editing", [
