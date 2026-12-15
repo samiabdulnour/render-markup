@@ -6881,7 +6881,13 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var formItem = function (f) { return { name: FORMS[f].name, title: COARSE && FORMS[f].touch || FORMS[f].title, svg: kitSvg(FORMS[f].svg, true) }; };
     // the Pen and the Highlighter: freehand, a polyline and a curve, the line beside them; Shapes: its row of shapes,
     // and its fill
-    if (kind !== "shape") kitRow($("penShape"), { sig: "pen", kind: "key", fixed: PEN_FORMS, value: p.form, item: formItem, pick: setForm,
+    // (rolled up on a computer: Freehand, then one key for a polyline or a curve, its corner menu the other)
+    var penUp = !p.fold && !PHONE.matches, pcSlot = own(SKETCH_NAMES, p.forms[2]) && p.forms[2] !== "polygon" ? p.forms[2] : "poly";
+    if (kind !== "shape" && penUp) kitRow($("penShape"), { sig: "penUp|" + pcSlot, kind: "key", fixed: ["free"], slots: [pcSlot], slotOptions: [["poly", "curve"]], value: p.form,
+      other: "Polyline or curve", flyLabel: "Polyline or curve", item: formItem, pick: setForm,
+      fill: function (k, f) { state.pen.forms[2] = f; },
+      preview: function (f) { penPreview(f ? { form: f } : null); } });
+    else if (kind !== "shape") kitRow($("penShape"), { sig: "pen", kind: "key", fixed: PEN_FORMS, value: p.form, item: formItem, pick: setForm,
       preview: function (f) { penPreview(f ? { form: f } : null); } });
     else {
       kitRow($("penShape"), { sig: kind + "|" + p.forms.join(), kind: "key", fixed: SHAPE_FIXED, slots: p.forms, slotOptions: SHAPE_GROUPS, slotAt: SHAPE_SLOT_AT, value: p.form,
@@ -6957,7 +6963,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     // had last); rolled down, the two switches with their looks and sizes
     var headFace = function (v) {
       var e = headOk(p.endLook) || "arrow", s0 = headOk(p.startLook) || "arrow";
-      if (v === "none") return kitSvg('<path d="M4 12h24"/><path d="M28 12 21 8v8z" opacity=".3" stroke-width="1.2"/>', true);
+      // (none: still an arrow, its head greyed and hollow, so the key never looks like the Line key beside it)
+      if (v === "none") return kitSvg('<path d="M4 12h17"/><path d="M28 12 21 8v8z" opacity=".45" stroke-width="1.4"/>', true);
       if (v === "end") return headSvg(e, false);
       if (v === "start") return headSvg(s0, true);
       return kitSvg(HEAD_LOOKS[e].svg + '<g transform="matrix(-1 0 0 1 32 0)">' + HEAD_LOOKS[s0].svg + "</g>", true);
@@ -6966,9 +6973,19 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var hv = noEnd ? "none" : headOk(p.start) && headOk(p.end) ? "both" : headOk(p.end) ? "end" : headOk(p.start) ? "start" : "none", ak = $("arrowKey");
     var akSig = (p.endLook || "") + "|" + (p.startLook || "");
     if (ak._sig !== akSig) { ak._sig = akSig; ak._v = undefined; }
-    kitMenuKey(ak, { value: hv, title: "Arrowheads · " + HEAD_ENDS[hv].replace(/^Arrowheads? /, "").replace(/^No arrowheads$/, "none"), options: ["none", "end", "start", "both"], flyLabel: "Arrowheads",
+    kitMenuKey(ak, { value: hv, title: "Arrowheads · " + HEAD_ENDS[hv].replace(/^Arrowheads? /, "").replace(/^No arrowheads$/, "none"), options: ["none", "end", "start", "both"], flyLabel: "Arrowheads", face: headFace,
       ids: { none: "headsNone", end: "headsEnd", start: "headsStart", both: "headsBoth" },
-      item: function (v) { return { name: HEAD_ENDS[v], title: HEAD_ENDS[v], svg: headFace(v) }; },
+      item: function (v) { return { name: HEAD_ENDS[v], title: HEAD_ENDS[v], svg: v === "none" ? kitSvg('<path d="M4 12h24"/>', true) : headFace(v) }; },
+      // under the four ends, the look they take (both ends), which puts one on at the end if none is
+      more: { label: "Look", options: HEAD_KEYS, marked: headOk(p.end) || headOk(p.start) ? (headOk(p.end) || headOk(p.start)) : null,
+        item: function (v) { var h = HEAD_LOOKS[v]; return { name: h.name, title: h.title || h.name, svg: headSvg(v, false) }; },
+        pick: function (v) {
+          var e = headOk(state.pen.end), st0 = headOk(state.pen.start);
+          state.pen.endLook = state.pen.startLook = v;
+          if (!e && !st0) state.pen.end = v; else { if (e) state.pen.end = v; if (st0) state.pen.start = v; }
+          sync();
+        },
+        preview: function (v) { if (v == null) { penPreview(null); return; } var on = headOk(p.end) || headOk(p.start); penPreview({ end: !on || headOk(p.end) ? v : "", start: headOk(p.start) ? v : "" }); } },
       pick: function (v) {
         state.pen.end = v === "end" || v === "both" ? headOk(state.pen.endLook) || "arrow" : "";
         state.pen.start = v === "start" || v === "both" ? headOk(state.pen.startLook) || "arrow" : "";
@@ -7016,7 +7033,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     // Highlighter: the line beside their forms, the brush beside the arrowheads. (Moved only when they are elsewhere,
     // so that a key keeps the focus.)
     var shp = kind === "shape", line = $("penLine"), brush = $("penBrush");
-    $("penFillRow").hidden = !shp; $("penArrows").hidden = shp;
+    $("penFillRow").hidden = !shp; $("penArrows").hidden = shp || (!p.fold && !PHONE.matches);
     // Rolled up (to begin with), one key for each: the Pen's form row with the Line key, the colours, then the Width,
     // the Arrowheads, Sketching and the Brush; Shapes' shapes, the colours, then the Width, the Line, the Fill and its
     // colour. Rolled down (More), rows of four: the colours, the widths and the line types each a row, the forms with
@@ -7025,7 +7042,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     // keeps the focus.)
     var exp = !!p.fold && !PHONE.matches, sk = $("penSketch").parentNode, as = $("arrowStart").parentNode, ae = $("arrowEnd").parentNode, fs = $("penFill").parentNode;
     var wk = $("penWidthKey"), ak = $("arrowKey"), fc = $("penFillc"), see = $("penSee");
-    $("penWidth").hidden = !exp; $("penLines").hidden = !exp;
+    // (rolled up on a computer, the Pen's and the Highlighter's widths are a row of four too: thickness at a glance)
+    var upDesk = !exp && !PHONE.matches && !shp;
+    $("penWidth").hidden = !exp && !upDesk; $("penLines").hidden = !exp;
     var used = [];
     var place = function (row, els) {
       els.forEach(function (el, i) { if (row.children[i] !== el) row.insertBefore(el, row.children[i] || null); used.push(el); });
@@ -7035,8 +7054,10 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     // See-through)
     var one = PHONE.matches;
     if (!shp) {
-      place($("penFormRow"), [$("penShape"), exp ? sk : line]);
-      place($("penArrows"), exp ? [as, ae, brush] : [wk, ak, sk, brush]);
+      // (rolled up on a computer: Freehand, Polyline or curve, the Line and the Arrowheads; the colours; the widths.
+      // Sketching and the Brush are under More)
+      place($("penFormRow"), exp ? [$("penShape"), sk] : upDesk ? [$("penShape"), line, ak] : [$("penShape"), line]);
+      if (exp) place($("penArrows"), [as, ae, brush]); else if (!upDesk) place($("penArrows"), [wk, ak, sk, brush]);
     } else {
       place($("penFormRow"), [$("penShape")]);
       place($("penFillRow"), exp ? [fs, fc, brush, see] : one ? [wk, line, fs, fc, brush, see] : [wk, line, fs, fc]);
@@ -7047,7 +7068,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     penRows();
     $("showLen").setAttribute("aria-pressed", String(!!state.showLen));
     kitFold($("penMore"), $("penFold"), exp);
-    $("penMore").title = p.fold ? "Fewer keys: one key for each setting" : "More keys: the widths, the line types and the arrowheads in rows of four";
+    $("penMore").title = p.fold ? "Fewer keys: the forms, the line, the arrowheads, the colours and the widths" : "More keys: the line types, the arrowhead at each end, Sketching and the brush";
     // Arrowheads: for freehand and straight lines, polylines and curves (left open); not for Shapes' shapes, all
     // closed. A fill: for those (Shapes' own).
     var noEnd = !!FORMS[p.form].closed, en = headOk(p.end), st = headOk(p.start);
