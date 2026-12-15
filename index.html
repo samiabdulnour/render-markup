@@ -9242,16 +9242,27 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   function simpleDraw() {
     var p = state.pen, kind = inkKind(), si = SIMPLE_INK[kind];
     $("simpleTitle").textContent = "Draw";
-    var what = [["pen", "free", "Pen", FORMS.free.svg], ["hi", "free", "Highlighter", '<path d="M5 16C8 7 12 6 15 11S22 18 27 8" stroke-width="5" stroke-opacity=".45"/>'],
-                ["shape", "rect", "Rectangle", FORMS.rect.svg], ["shape", "ellipse", "Circle", FORMS.ellipse.svg]];
-    simpleRow($("simpleRow1"), "What draws", what.map(function (w) {
-      var on = kind === w[0] && (w[0] !== "shape" || p.form === w[1]);
-      return simpleKey(w[2], kitSvg(w[3], true), on, function () {
-        if (inkKind() !== w[0]) setInk(w[0]);
-        if (state.pen.form !== w[1]) setForm(w[1]); else sync();
+    // what draws: the Pen (its key holding Freehand, Polyline or Curve, chosen in its corner menu), the Highlighter,
+    // a Rectangle and a Circle
+    var penForm = kind === "pen" && PEN_FORMS.indexOf(p.form) >= 0 ? p.form : PEN_FORMS.indexOf(state.simplePen) >= 0 ? state.simplePen : "free";
+    var HI_SVG = '<path d="M5 16C8 7 12 6 15 11S22 18 27 8" stroke-width="5" stroke-opacity=".45"/>';
+    var r1 = simpleSubs($("simpleRow1"), ["simpleForms"]);
+    $("simpleRow1").setAttribute("aria-label", "What draws");
+    kitRow(r1[0], { sig: "s|" + penForm, kind: "key", fixed: ["hi", "rect", "ellipse"], slots: [penForm], slotAt: [0], slotOptions: [PEN_FORMS],
+      value: kind === "pen" ? p.form : kind === "hi" ? "hi" : p.form,
+      other: "Freehand, polyline or curve", flyLabel: "Pen",
+      item: function (v) {
+        if (v === "hi") return { name: "Highlighter", title: "Highlighter", svg: kitSvg(HI_SVG, true) };
+        return { name: FORMS[v].name, title: (v === "rect" || v === "ellipse" ? "" : "Pen · ") + (COARSE && FORMS[v].touch || FORMS[v].title), svg: kitSvg(FORMS[v].svg, true) };
+      },
+      pick: function (v) {
+        var ink = v === "hi" ? "hi" : v === "rect" || v === "ellipse" ? "shape" : "pen", f = v === "hi" ? "free" : v;
+        if (ink === "pen") state.simplePen = f;
+        if (inkKind() !== ink) setInk(ink);
+        if (state.pen.form !== f) setForm(f); else sync();
         render();
-      });
-    }));
+      },
+      fill: function (k, v) { state.simplePen = v; } });
     // (on a phone, one row of eight: the colour, the width and the line each one key, a tap the next)
     var one = PHONE.matches;
     var next = function (list, v) { var k = list.indexOf(v); return list[(k + 1) % list.length]; };
@@ -9641,24 +9652,38 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // ---------- the tool wheel ----------
   // A click with the wheel button, or a drag with the right button, opens the tools in a ring round the pointer. Click one, or hold the button,
   // move towards one and let go. A click in the middle, far outside, with another button, or Esc closes it.
-  var WHEEL_TOOLS = ["toolMove", "toolDraw", "toolShape", "toolPdf", "toolNote", "toolText", "toolMeasure", "toolErase"];
-  var WHEEL_KEYS = ["V", "D", "S", "P", "N", "X", "M", "E"];
-  var WHEEL_STEP = 360 / WHEEL_TOOLS.length;
+  // (Simple's wheel holds Simple's five tools: Move, Draw, Text, Measure and the Eraser; made again when Simple is
+  // switched)
+  var WHEEL_ALL = ["toolMove", "toolDraw", "toolShape", "toolPdf", "toolNote", "toolText", "toolMeasure", "toolErase"], WHEEL_ALL_KEYS = ["V", "D", "S", "P", "N", "X", "M", "E"];
+  var WHEEL_SIMPLE = ["toolMove", "toolDraw", "toolText", "toolMeasure", "toolErase"], WHEEL_SIMPLE_KEYS = ["V", "D", "X", "M", "E"];
+  var WHEEL_TOOLS = [], WHEEL_KEYS = [], WHEEL_STEP = 45, wheelSimple = null;
   var WHEEL_R = 64, WHEEL_REACH = 140, WHEEL_DEAD = 22;
   var wheelEl = $("wheel"), wheelItems = [], wheelOpen = null;
-  WHEEL_TOOLS.forEach(function (id, k) {
-    var src = $(id), b = document.createElement("button"), a = (k * WHEEL_STEP - 90) * Math.PI / 180;
-    b.type = "button"; b.className = "item"; b.setAttribute("role", "menuitem");
-    b.setAttribute("aria-label", src.getAttribute("aria-label"));
-    b.innerHTML = src.innerHTML;
-    b.style.left = (Math.cos(a) * WHEEL_R - 22) + "px"; b.style.top = (Math.sin(a) * WHEEL_R - 22) + "px";
-    b.addEventListener("pointerenter", function () { if (wheelOpen && !wheelOpen.held) setWheelHot(k); });
-    b.addEventListener("click", function () { pickWheel(k); });
-    wheelEl.insertBefore(b, $("wheelLabel")); wheelItems.push(b);
-  });
+  function buildWheel() {
+    var simple = typeof simpleOn === "function" && simpleOn();
+    if (wheelSimple === simple) return;
+    wheelSimple = simple;
+    WHEEL_TOOLS = simple ? WHEEL_SIMPLE : WHEEL_ALL; WHEEL_KEYS = simple ? WHEEL_SIMPLE_KEYS : WHEEL_ALL_KEYS;
+    WHEEL_STEP = 360 / WHEEL_TOOLS.length;
+    wheelItems.forEach(function (b) { b.remove(); }); wheelItems = [];
+    WHEEL_TOOLS.forEach(function (id, k) {
+      var src = $(id), b = document.createElement("button"), a = (k * WHEEL_STEP - 90) * Math.PI / 180;
+      b.type = "button"; b.className = "item"; b.setAttribute("role", "menuitem");
+      b.setAttribute("aria-label", src.getAttribute("aria-label"));
+      b.innerHTML = src.innerHTML;
+      b.style.left = (Math.cos(a) * WHEEL_R - 22) + "px"; b.style.top = (Math.sin(a) * WHEEL_R - 22) + "px";
+      b.addEventListener("pointerenter", function () { if (wheelOpen && !wheelOpen.held) setWheelHot(k); });
+      b.addEventListener("click", function () { pickWheel(k); });
+      wheelEl.insertBefore(b, $("wheelLabel")); wheelItems.push(b);
+    });
+  }
+  buildWheel();
   function wheelName(k) { return $(WHEEL_TOOLS[k]).getAttribute("aria-label") + " (" + WHEEL_KEYS[k] + ")"; }
   function currentToolIndex() {
-    return state.tool === "move" ? 0 : state.tool === "draw" ? { pen: 1, shape: 2, hi: 1 }[inkKind()] : state.tool === "pdf" ? 3 : state.tool === "note" ? 4 : state.tool === "text" ? 5 : state.tool === "measure" ? 6 : 7;
+    var t = state.tool, simple = WHEEL_TOOLS === WHEEL_SIMPLE;
+    var id = t === "move" ? "toolMove" : t === "draw" ? (!simple && inkKind() === "shape" ? "toolShape" : "toolDraw") : t === "pdf" ? "toolPdf"
+           : t === "note" ? (simple ? "toolText" : "toolNote") : t === "text" ? "toolText" : t === "measure" ? "toolMeasure" : t === "erase" ? "toolErase" : "";
+    var k = WHEEL_TOOLS.indexOf(id); return k >= 0 ? k : 0;
   }
   function setWheelHot(k) {
     if (!wheelOpen) return;
@@ -9673,6 +9698,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     return ((Math.round(a / WHEEL_STEP) % n) + n) % n;
   }
   function openWheel(cx, cy) {
+    buildWheel();
     var r = stage.getBoundingClientRect();
     var x = clamp(cx - r.left, 104, Math.max(104, r.width - 104)), y = clamp(cy - r.top, 104, Math.max(104, r.height - 136));
     wheelEl.style.left = x + "px"; wheelEl.style.top = y + "px";
@@ -17631,7 +17657,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
                                 ratio: state.ratio, eraserTip: state.eraserTip, wheelErase: !!state.wheelErase, own: state.ownColor || "", strip: state.stripW || 0, stripFolded: !!state.stripFolded,
                                 pagesAt: pagesAt(), stripH: state.stripH || 0,
                                 measMode: state.measMode, groups: groups, groupSeq: state.groupSeq, tcols: tcols(), tcolSeq: state.tcolSeq, takeSel: state.takeSel, takeLab: state.takeLab, takeSlots: state.takeSlots,
-                                measFold: !!state.measFold, measOnly: !!state.measOnly, totScope: state.totScope === "doc" ? "doc" : "page", stampSlots: state.stampSlots, lineSlots: state.lineSlots, lineWSlots: state.lineWSlots, csv: state.csv || "", simple: !!state.simple, simpleUi: state.simpleUi || null, simpleLines: state.simpleLines });
+                                measFold: !!state.measFold, measOnly: !!state.measOnly, totScope: state.totScope === "doc" ? "doc" : "page", stampSlots: state.stampSlots, lineSlots: state.lineSlots, lineWSlots: state.lineWSlots, csv: state.csv || "", simple: !!state.simple, simplePen: state.simplePen || "free", simpleUi: state.simpleUi || null, simpleLines: state.simpleLines });
     if (text === savedSettings) return;
     try { localStorage.setItem(SETTINGS_KEY, text); savedSettings = text; } catch (err) { /* not kept: fine */ }
   }
@@ -17681,6 +17707,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     state.pen = inkCopy(state.inks[kindNow], kindNow);
     state.eraser = num(d.eraser, 3, 100, state.eraser);
     state.simple = d.simple === true;
+    state.simplePen = PEN_FORMS.indexOf(d.simplePen) >= 0 ? d.simplePen : "free";
     // Simple's keys: two colours and two widths for each ink, and three lines
     if (d.simpleUi && typeof d.simpleUi === "object") ["pen", "hi", "shape"].forEach(function (k) {
       var o = d.simpleUi[k]; if (!o || typeof o !== "object" || !SIMPLE_INK[k]) return;
