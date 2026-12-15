@@ -7044,7 +7044,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var wk = $("penWidthKey"), ak = $("arrowKey"), fc = $("penFillc"), see = $("penSee");
     // (rolled up on a computer, the Pen's and the Highlighter's widths are a row of four too: thickness at a glance)
     var upDesk = !exp && !PHONE.matches && !shp;
-    $("penWidth").hidden = !exp && !upDesk; $("penLines").hidden = !exp;
+    $("penWidth").hidden = !exp && !upDesk; $("penLines").hidden = !exp && !upDesk;
     var used = [];
     var place = function (row, els) {
       els.forEach(function (el, i) { if (row.children[i] !== el) row.insertBefore(el, row.children[i] || null); used.push(el); });
@@ -7054,9 +7054,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     // See-through)
     var one = PHONE.matches;
     if (!shp) {
-      // (rolled up on a computer: Freehand, Polyline or curve, the Line and the Arrowheads; the colours; the widths.
-      // Sketching and the Brush are under More)
-      place($("penFormRow"), exp ? [$("penShape"), sk] : upDesk ? [$("penShape"), line, ak] : [$("penShape"), line]);
+      // (rolled up on a computer: Freehand, Polyline or curve and the arrowhead switch at each end; the colours; the
+      // widths; the line types. Sketching and the Brush are under More)
+      place($("penFormRow"), exp ? [$("penShape"), sk] : upDesk ? [$("penShape"), as, ae] : [$("penShape"), line]);
       if (exp) place($("penArrows"), [as, ae, brush]); else if (!upDesk) place($("penArrows"), [wk, ak, sk, brush]);
     } else {
       place($("penFormRow"), [$("penShape")]);
@@ -7068,7 +7068,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     penRows();
     $("showLen").setAttribute("aria-pressed", String(!!state.showLen));
     kitFold($("penMore"), $("penFold"), exp);
-    $("penMore").title = p.fold ? "Fewer keys: the forms, the line, the arrowheads, the colours and the widths" : "More keys: the line types, the arrowhead at each end, Sketching and the brush";
+    $("penMore").title = p.fold ? "Fewer keys: the forms, the arrowheads, the colours, the widths and the line types" : "More keys: the line types, the arrowhead at each end, Sketching and the brush";
     // Arrowheads: for freehand and straight lines, polylines and curves (left open); not for Shapes' shapes, all
     // closed. A fill: for those (Shapes' own).
     var noEnd = !!FORMS[p.form].closed, en = headOk(p.end), st = headOk(p.start);
