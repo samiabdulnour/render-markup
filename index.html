@@ -466,6 +466,13 @@ input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px var(
 #tools button:hover { background: var(--chosen-tint); border-color: transparent; }
 #tools button[aria-pressed="true"] { background: var(--chosen); color: var(--on-chosen); border-color: var(--chosen); }
 #tools svg { flex: none; }
+#tools button[hidden] { display: none !important; }
+/* Edit PDF's keys: a picture and its name, the row's width, as a menu's items are */
+.panel .pdfkeys { display: flex; flex-direction: column; gap: var(--gap); }
+.panel .key.lbl { width: var(--grid); justify-content: flex-start; gap: 10px; padding: 0 10px; text-align: left; }
+.panel .key.lbl[hidden] { display: none !important; }
+.panel .key.lbl .ls { display: none; }
+.panel .key.lbl.opens .lw::after { content: " …"; }
 /* The rulers, along the top and left of the stage (Options), over the drawing and under the tools */
 .ruler { position: absolute; left: 0; top: 0; z-index: 3; display: block; pointer-events: none; background: var(--card); }
 .ruler[hidden] { display: none; }
@@ -1005,6 +1012,12 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   aside > .panel #txtS, aside > .panel #txtStyle > :nth-child(n+5) { display: none; }
   aside > .panel #scaleRow { width: calc(3 * var(--key) + 2 * var(--gap)); }
   aside > .panel #scaleRow .disp .pg { display: none; }
+  /* (Edit PDF: one row, each key's short name under its picture) */
+  aside > .panel .pdfkeys, aside > .panel .pcard:has(> .pdfkeys) { display: contents !important; }
+  aside > .panel .pdfhead { display: none !important; }
+  .panel .key.lbl { flex-direction: column; justify-content: center; gap: 2px; width: var(--key); height: calc(var(--key) + 12px); padding: 0; }
+  .panel .key.lbl .lw { display: none; }
+  .panel .key.lbl .ls { display: block; max-width: calc(var(--key) + 2px); overflow: hidden; font-size: 10px; line-height: 12px; letter-spacing: -0.2px; white-space: nowrap; }
   /* a menu's slider beside its keys when there is room (Sketching's four amounts and their slider in one row) */
   aside .panel .fly .ftail { flex: 1 1 0; min-width: calc(3 * var(--key) + 2 * var(--gap)); }
   aside .panel .fly .ftail .disp .w { display: none; }
@@ -1048,6 +1061,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   aside > .panel #scaleRow { width: calc(2 * var(--key) + var(--gap)); }
   aside > .panel :is(#txtFont, :has(> #txtFont)) { order: -1; }
   aside > .panel #txtFont { width: calc(2 * var(--key) + var(--gap)); }
+  /* (Edit PDF on its side: six keys, three rows of two, so they fit the height; Compare and Copy are in the Edit menu) */
+  aside > .panel :is(#pdfCompare, #pdfDup) { display: none !important; }
   header.menu-open { top: 8px; left: calc(var(--col3) + 32px); right: auto; }
   body.has-pages main { grid-template-columns: 104px 1fr; grid-template-rows: 1fr; }
   #pages { border-bottom: 0; border-right: 1px solid var(--divider); overflow: hidden auto; padding: 4px 6px; }
@@ -1090,7 +1105,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       <button id="toolMove" aria-pressed="false" aria-label="Move" title="Move (V): the left button drags pictures and notes; the side panel lists the pictures"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v17M3.5 12h17"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></button>
       <button id="toolDraw" aria-pressed="true" aria-label="Draw" title="Draw (D): the left button draws a freehand pen line (Shift: straight)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.8L16.6 3.8a2.2 2.2 0 0 1 3.1 3.1L8.3 18.3z"/><path d="M14.6 5.8l3.1 3.1"/></svg></button>
       <button id="toolShape" aria-pressed="false" aria-label="Shapes" title="Shapes (S): lines, rectangles, circles, polygons, curves and block arrows, filled or not; S again for the next"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="11" height="11" rx="1"/><circle cx="15.5" cy="15.5" r="5.5"/></svg></button>
-      <button id="toolHi" aria-pressed="false" aria-label="Highlighter" title="Highlighter (H): the left button draws a wide see-through line"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(45 12 11)"><rect x="8.75" y="0.5" width="6.5" height="11" rx="1.6"/><path d="M9.75 11.5v2.5h4.5v-2.5"/><path d="M10.6 14h2.8l-0.4 3.6h-2z" fill="currentColor"/></g><path d="M3 21.5h12" stroke-width="3" opacity="0.4"/></svg></button>
+      <button id="toolPdf" aria-pressed="false" aria-label="Edit PDF" title="Edit PDF (P): click the PDF's words to change them; its form, redactions and pages in the panel"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 21H6.5A1.5 1.5 0 0 1 5 19.5v-15A1.5 1.5 0 0 1 6.5 3H14l5 5v2.5"/><path d="M14 3v5h5"/><path d="M13 21l.6-2.9 5.6-5.6a1.55 1.55 0 0 1 2.2 2.2l-5.6 5.6z"/></svg></button>
+      <!-- (the Highlighter, now part of the Pen: kept for H, out of the row) -->
+      <button id="toolHi" hidden aria-pressed="false" aria-label="Highlighter" title="Highlighter (H): the left button draws a wide see-through line"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(45 12 11)"><rect x="8.75" y="0.5" width="6.5" height="11" rx="1.6"/><path d="M9.75 11.5v2.5h4.5v-2.5"/><path d="M10.6 14h2.8l-0.4 3.6h-2z" fill="currentColor"/></g><path d="M3 21.5h12" stroke-width="3" opacity="0.4"/></svg></button>
       <button id="toolNote" aria-pressed="false" aria-label="Notes" title="Notes (N): note settings. The right button adds notes"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="3" width="19" height="9.5" rx="4.75" fill="currentColor" stroke="none"/><path d="M9.5 12.5L5.5 19.5" stroke-width="1.6"/><circle cx="5.2" cy="20" r="2.2" fill="currentColor" stroke="none"/></svg></button>
       <button id="toolText" aria-pressed="false" aria-label="Text" title="Text (X): a click puts words on the page, with no shape or leader"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5h14M12 5.5v13M9 18.5h6"/></svg></button>
       <button id="toolMeasure" aria-pressed="false" aria-label="Measure" title="Measure (M): dimensions, and areas, lengths and counts as its modes; M again for the next"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16.5L16.5 3 21 7.5 7.5 21z"/><path d="M7.2 12.3l2 2M10.2 9.3l2 2M13.2 6.3l2 2"/></svg></button>
@@ -1557,6 +1574,27 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       <ul class="rows" id="textList" title="Lower in the list is in front: drag a text up or down · Shift-click selects a range · Ctrl/Cmd-click adds or removes one · Ctrl/Cmd+A selects all"></ul>
       <p class="empty" id="textEmpty">No texts · click to add</p>
     </div>
+    </section>
+    <!-- Edit PDF: a tool of its own. Picked, the PDF's words can be clicked and changed at once (Edit text, lit); under
+         it, each key with its name written beside it: what changes the PDF's contents, then the page on screen.
+         On a phone one row, each key's short name under its picture. -->
+    <section class="panel" id="pdfPanel" aria-labelledby="pdfTitle" hidden>
+      <div class="tbar"><h2 class="tname" id="pdfTitle">Edit PDF</h2></div>
+      <div class="pdfkeys" id="pdfDoc" role="group" aria-label="The PDF's contents">
+        <button type="button" class="key lbl" id="pdfText" aria-pressed="false" aria-label="Edit text" title="Edit text: click the PDF's words to change them, a clear spot to add words, drag over an area to white it out"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5V4.5h11v2M9.5 4.5v14.5M7.5 19h4"/><path d="M18 9v11M16 9h4M16 20h4"/></svg><span class="lw">Edit text</span><span class="ls">Text</span></button>
+        <button type="button" class="key lbl" id="pdfForm" aria-label="Fill in form" title="Fill in the PDF's form"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1.2"/><rect x="3" y="14" width="18" height="6" rx="1.2"/><path d="M6.5 7h5M6.5 17h3"/></svg><span class="lw">Fill in form</span><span class="ls">Form</span></button>
+        <button type="button" class="key lbl" id="pdfRedact" aria-pressed="false" aria-label="Redact" title="Redact: drag boxes over what must go; Apply deletes it from the PDF for good"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="4" rx="1" fill="currentColor"/><path d="M3 12h7"/><rect x="13" y="10.5" width="8" height="3" rx="0.6" fill="currentColor"/><rect x="3" y="15.5" width="12" height="4" rx="1" fill="currentColor"/></svg><span class="lw">Redact</span><span class="ls">Redact</span></button>
+        <button type="button" class="key lbl" id="pdfCompare" aria-pressed="false" aria-label="Compare" title="Compare with another version of this PDF: what changed, ringed"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="11" height="14" rx="1.5"/><rect x="10" y="7" width="11" height="14" rx="1.5"/></svg><span class="lw">Compare</span><span class="ls">Compare</span></button>
+      </div>
+      <div class="rule pdfhead" aria-hidden="true"></div>
+      <p class="bhead pdfhead"><span class="nm">This page</span></p>
+      <div class="pdfkeys" id="pdfPage" role="group" aria-label="This page">
+        <button type="button" class="key lbl" id="pdfTurnR" aria-label="Rotate" title="Rotate this page a quarter turn clockwise"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="9.5" width="10" height="11.5" rx="1.5"/><path d="M9 4h4.5a5.5 5.5 0 0 1 5.5 5.5v3.5"/><path d="M16.5 10.5l2.5 2.5 2.5-2.5"/></svg><span class="lw">Rotate</span><span class="ls">Rotate</span></button>
+        <button type="button" class="key lbl" id="pdfCrop" aria-pressed="false" aria-label="Crop" title="Crop this page: drag a frame"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v16h16M2 6h16v16"/></svg><span class="lw">Crop</span><span class="ls">Crop</span></button>
+        <button type="button" class="key lbl" id="pdfAdd" aria-label="Add pages after" title="Add pages after this one, from a PDF or pictures"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V9z"/><path d="M13 3v6h6"/><path d="M12 12v6M9 15h6"/></svg><span class="lw">Add pages after</span><span class="ls">Add</span></button>
+        <button type="button" class="key lbl" id="pdfDup" aria-label="Duplicate" title="Duplicate this page, with its markup, after it"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="1.5"/><path d="M16 8V4.5A1.5 1.5 0 0 0 14.5 3h-10A1.5 1.5 0 0 0 3 4.5v10A1.5 1.5 0 0 0 4.5 16H8"/></svg><span class="lw">Duplicate</span><span class="ls">Copy</span></button>
+        <button type="button" class="key lbl" id="pdfDelete" aria-label="Delete page" title="Delete this page (if it has markup, it asks first)"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16M9.5 6.5V4h5v2.5M6 6.5l1 14h10l1-14M10 10.5V17M14 10.5V17"/></svg><span class="lw">Delete page</span><span class="ls">Delete</span></button>
+      </div>
     </section>
   </aside>
 </main>
@@ -5993,6 +6031,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, cw, ch);
     if (!state.img) { placeEmpty(); placeHud(null); placeTipBar(r); return; }
+    pdfKeys();
     placeView(r);
     placeEmpty();
     drawRulers();
@@ -6386,7 +6425,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     takeIdle = null;
     if (t !== "measure") takeCut = false;
     backTool = null;                   // a tool chosen is the left button's tool from now on
+    var wasTool = state.tool;
     state.tool = t;
+    // Edit PDF: its words can be clicked and changed while it is on, and no longer once another tool is picked
+    if (t !== "pdf" && wasTool === "pdf" && editing) endEditText();
+    if (t === "pdf") pdfTextOff = false;
     // the Notes panel holds notes and the Text panel texts: what is selected of the other kind is let go
     if (t === "note" || t === "text") {
       state.picks = state.picks.filter(function (i) { return panelOf(state.notes[i]) === t; });
@@ -6401,6 +6444,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     inkKeys(t);
     $("toolMeasure").setAttribute("aria-pressed", String(t === "measure"));
     $("toolErase").setAttribute("aria-pressed", String(t === "erase"));
+    $("toolPdf").setAttribute("aria-pressed", String(t === "pdf"));
+    $("pdfPanel").hidden = t !== "pdf";
     $("penPanel").hidden = t !== "draw";
     $("erasePanel").hidden = t !== "erase";
     $("notesPanel").hidden = t !== "note";
@@ -6414,7 +6459,10 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     $("measurePanel").hidden = t !== "measure";
     var meas = state.measMode === "dim" ? "Left-drag measures" : state.measMode === "count" ? "Left click counts one" : "Left click adds a corner, Enter or a double-click finishes";
     var penDoes = sketchKind() ? "Left click adds a " + (state.pen.form === "polygon" ? "corner" : "point") + ", Enter or a double-click finishes" : "Left-drag draws";
-    $("hint").textContent = t === "move"
+    $("hint").textContent = t === "pdf"
+      ? (canEditText() ? (COARSE ? "Tap the PDF's words to change them · tap a clear spot to add words · drag to white out" : "Click the PDF's words to change them · click a clear spot to add words · drag over an area to white it out · right-click for a menu")
+         : "Edit PDF: turn, crop, add or delete pages here; Edit text works on a PDF's pages")
+      : t === "move"
       ? (COARSE ? "Drag a picture or a note to move it · drag a picture's edges or corners to resize it"
          : "Left-drag moves pictures, notes, take-offs and curves · edges and corners resize a picture, the round handle turns it · a take-off's corners and a curve's points reshape it · Shift keeps proportions · right-click for a menu")
       : COARSE
@@ -6427,10 +6475,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         + " · wheel button: tool wheel · right-click for a menu · Shift " + (t === "erase" ? "erases in a straight line" : "keeps lines straight")
       : t === "erase" ? "Left-drag erases · right-drag adds a note · right-click for a menu · Shift erases in a straight line"
       : (t === "measure" ? meas : t === "draw" ? penDoes : "Left-drag draws") + " · wheel-drag erases · right-drag adds a note · right-click for a menu · Shift keeps lines straight";
-    canvas.style.cursor = t === "move" ? "default" : "crosshair";
+    canvas.style.cursor = t === "move" || t === "pdf" ? "default" : "crosshair";
     if (t !== "erase") hoverAt = null;
     sync();
     render();
+    if (t === "pdf") { pdfAuto(); status(canEditText() ? (COARSE ? "Edit PDF: tap words to change them, a clear spot to add some." : "Edit PDF: click words to change them, a clear spot to add some, drag to white out.") : "Edit PDF: the keys turn, crop, add and delete pages. Edit text works on a PDF's pages."); }
   }
   // show the settings for what is being used, without touching anything else
   // A note made or picked up (with the right button, or with the left while another tool is on) brings up the
@@ -8643,7 +8692,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // the Draw, Shapes and Highlighter keys: the one whose ink is on, with the tool
   function inkKeys(t) {
     var k = inkKind();
-    $("toolDraw").setAttribute("aria-pressed", String(t === "draw" && k === "pen"));
+    $("toolDraw").setAttribute("aria-pressed", String(t === "draw" && (k === "pen" || k === "hi")));
     $("toolShape").setAttribute("aria-pressed", String(t === "draw" && k === "shape"));
     $("toolHi").setAttribute("aria-pressed", String(t === "draw" && k === "hi"));
   }
@@ -9516,8 +9565,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // ---------- the tool wheel ----------
   // A click with the wheel button opens the tools in a ring round the pointer. Click one, or hold the button,
   // move towards one and let go. A click in the middle, far outside, with another button, or Esc closes it.
-  var WHEEL_TOOLS = ["toolMove", "toolDraw", "toolShape", "toolHi", "toolNote", "toolText", "toolMeasure", "toolErase"];
-  var WHEEL_KEYS = ["V", "D", "S", "H", "N", "X", "M", "E"];
+  var WHEEL_TOOLS = ["toolMove", "toolDraw", "toolShape", "toolPdf", "toolNote", "toolText", "toolMeasure", "toolErase"];
+  var WHEEL_KEYS = ["V", "D", "S", "P", "N", "X", "M", "E"];
   var WHEEL_STEP = 360 / WHEEL_TOOLS.length;
   var WHEEL_R = 64, WHEEL_REACH = 140, WHEEL_DEAD = 22;
   var wheelEl = $("wheel"), wheelItems = [], wheelOpen = null;
@@ -9533,7 +9582,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   });
   function wheelName(k) { return $(WHEEL_TOOLS[k]).getAttribute("aria-label") + " (" + WHEEL_KEYS[k] + ")"; }
   function currentToolIndex() {
-    return state.tool === "move" ? 0 : state.tool === "draw" ? { pen: 1, shape: 2, hi: 3 }[inkKind()] : state.tool === "note" ? 4 : state.tool === "text" ? 5 : state.tool === "measure" ? 6 : 7;
+    return state.tool === "move" ? 0 : state.tool === "draw" ? { pen: 1, shape: 2, hi: 1 }[inkKind()] : state.tool === "pdf" ? 3 : state.tool === "note" ? 4 : state.tool === "text" ? 5 : state.tool === "measure" ? 6 : 7;
   }
   function setWheelHot(k) {
     if (!wheelOpen) return;
@@ -9844,6 +9893,12 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       drag = { part: "pan", sx: e.clientX, sy: e.clientY, cx: view.cx, cy: view.cy };
       canvas.setPointerCapture(e.pointerId);
       canvas.style.cursor = "grabbing";
+      return;
+    }
+    // Edit PDF on, its words not being edited (Edit text off, or not a PDF): the left button or a finger moves the view
+    if (state.tool === "pdf" && e.button === 0 && !rightBtn) {
+      drag = { part: "pan", sx: e.clientX, sy: e.clientY, cx: view.cx, cy: view.cy, tap: true, moved: false };
+      canvas.setPointerCapture(e.pointerId);
       return;
     }
     var p = toImg(e);
@@ -11684,7 +11739,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       if (e.key === "Enter") applyCrop(); else { endCrop(); status("Not cropped."); }
       return;
     }
-    if (editing && e.key === "Escape" && !document.querySelector(".modal.open")) { e.preventDefault(); endEditText(); status("Done editing text."); return; }
+    if (editing && e.key === "Escape" && !document.querySelector(".modal.open") && $("menu").hidden) { e.preventDefault(); endEditText(); if (state.tool === "pdf") pdfTextOff = true; status("Done editing text."); return; }
     if (redacting && !document.querySelector(".modal.open") && (e.key === "Enter" || e.key === "Escape" || e.key === "Backspace" || e.key === "Delete")) {
       e.preventDefault();
       if (e.key === "Enter") applyRedact();
@@ -11813,6 +11868,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (e.key === "x" || e.key === "X") setTool("text");
     if (e.key === "m" || e.key === "M") { if (state.tool === "measure") stepMeasMode(); else setTool("measure"); }
     if (e.key === "e" || e.key === "E") setTool("erase");
+    if (e.key === "p" || e.key === "P") setTool("pdf");
   });
 
   function spaceUp() { if (spaceDown) { spaceDown = false; if (!drag) canvas.style.cursor = "crosshair"; } }
@@ -12142,6 +12198,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     doc.pages.forEach(function (q, k) { markPage(k); });
     if (pg.el) pg.el.scrollIntoView({ block: "nearest", inline: "nearest" });
     var ready = said || "Page " + (i + 1) + " of " + total + "." + (ended ? " " + ended.replace(/^(\w+) (\w+)(:?)/, "$1 $2 on page " + endedOn + "$3").replace(/\.?$/, ".") : "");
+    pdfAuto();                          // with Edit PDF on, this page's words open to editing too
     if (pg.img) { pg.used = ++useClock; status(ready); return; }
     status(said || "Drawing page " + (i + 1) + "…");
     renderPage(pg).then(function (c) {
@@ -12241,6 +12298,75 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // a second click on Edit closes its menu
   $("editBtn").addEventListener("pointerdown", function () { editWasOpen = editMenuOpen && !$("menu").hidden; });
   $("editBtn").addEventListener("click", function () { if (editWasOpen) { editWasOpen = false; closeMenu(); return; } openEditMenu(); });
+  // ----- Edit PDF: the tool -----
+  // Picked, the page's words are open to editing at once (Edit text on), as Edit text in the Edit menu does, without
+  // its bar: the panel's Edit text key is lit and turns it off and on. Its other keys are the Edit menu's: the form,
+  // Redact and Compare, then the page on screen. Edit text comes back on by itself on the next page, after a crop,
+  // a redaction or a comparison, unless it was turned off.
+  var pdfTextOff = false, pdfSig = "";
+  function pdfAuto(loud) {
+    setTimeout(function () {
+      if (state.tool !== "pdf" || pdfTextOff || editing || cropping || redacting || comparing || !canEditText()) { pdfKeys(); return; }
+      if (document.querySelector(".modal.open")) { pdfKeys(); return; }
+      startEditText(!loud);
+    }, 0);
+  }
+  // the keys lit, or not to be used, as things are now
+  function pdfKeys() {
+    if ($("pdfPanel").hidden) return;
+    var pg = doc ? doc.pages[doc.cur] : null, n = doc ? doc.pages.length : 1, at = doc ? doc.cur : 0;
+    var form = !!(doc && doc.sources.some(function (src) { return src.fields; }));
+    var sig = [!!editing, canEditText(), form, !!redacting, !!(pg && redacted(pg)), !!comparing, !!cropping, !!(pg && pg.crop), n, at].join();
+    if (sig === pdfSig) return;
+    pdfSig = sig;
+    var set = function (id, on, off, title) {
+      var b = $(id);
+      if (on !== undefined) b.setAttribute("aria-pressed", String(!!on));
+      b.disabled = !!off;
+      if (title) b.title = title;
+    };
+    set("pdfText", !!editing, !canEditText(), canEditText() ? null : "Edit text works on a PDF's pages (this one is a picture or a blank page)");
+    $("pdfForm").hidden = !form;                        // (shown only for a PDF that has a form)
+    set("pdfRedact", !!redacting, false, pg && redacted(pg) ? "Redact: this page has redactions · a click for more, or to remove them" : null);
+    $("pdfRedact").classList.toggle("opens", !!(pg && redacted(pg)) && !redacting);
+    set("pdfCompare", !!comparing, false);
+    set("pdfCrop", !!cropping, false, pg && pg.crop ? "Crop page: this page is cropped · a click to crop it again, or to remove the crop" : null);
+    $("pdfCrop").classList.toggle("opens", !!(pg && pg.crop) && !cropping);
+    set("pdfDelete", undefined, n < 2);
+  }
+  // a short menu under a key (Crop page and Redact on a page that has them already)
+  function pdfMenu(btn, items) {
+    var m = $("menu"); m.innerHTML = "";
+    items.forEach(function (it) { m.appendChild(menuItem(it[0], "", it[1], it[2])); });
+    var r = btn.getBoundingClientRect();
+    showMenuAt(r.left, r.bottom + 4);
+  }
+  // a change to the page itself: what was being edited on it is put away first, and opened again after
+  function pdfDo(fn) { return function () { if (editing) endEditText(); fn(); pdfSig = ""; pdfAuto(); }; }
+  $("toolPdf").addEventListener("click", function () { setTool("pdf"); });
+  $("pdfText").addEventListener("click", function () {
+    if (editing) { endEditText(); pdfTextOff = true; status("Edit text off: the left button moves the page. Edit text turns it back on."); }
+    else { pdfTextOff = false; startEditText(); }
+    pdfSig = ""; pdfKeys();
+  });
+  $("pdfForm").addEventListener("click", function () { if (editing) endEditText(); openForm(); });
+  $("pdfRedact").addEventListener("click", function () {
+    if (redacting) { endRedact(); return; }
+    var pg = doc ? doc.pages[doc.cur] : null;
+    if (pg && redacted(pg)) pdfMenu($("pdfRedact"), [["Redact more…", startRedact], ["Remove redactions", function () { unredact(doc.cur); }]]);
+    else startRedact();
+  });
+  $("pdfCompare").addEventListener("click", function () { if (comparing) endCompare(); else startCompare(); });
+  $("pdfCrop").addEventListener("click", function () {
+    if (cropping) { endCrop(); return; }
+    var pg = doc ? doc.pages[doc.cur] : null;
+    if (pg && pg.crop) pdfMenu($("pdfCrop"), [["Crop again…", startCrop], ["Remove crop", pdfDo(function () { uncrop(doc.cur); })]]);
+    else startCrop();
+  });
+  $("pdfTurnR").addEventListener("click", pdfDo(function () { turnPage(doc ? doc.cur : null, 1); }));
+  $("pdfAdd").addEventListener("click", function () { pickPages(doc ? doc.cur : null); });
+  $("pdfDup").addEventListener("click", pdfDo(function () { duplicatePage(doc ? doc.cur : null); }));
+  $("pdfDelete").addEventListener("click", pdfDo(function () { if (doc && doc.pages.length > 1) deletePage(doc.cur); }));
   // A copy of a page, turned and cropped as it is, with a copy of its markup, put in after it.
   function duplicatePage(i) {
     takeEnd();
@@ -12326,7 +12452,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     render();
     status("Crop: drag a frame over the part of the page to keep; drag it, or its edges and corners, to adjust. Enter applies, Esc cancels.");
   }
-  function endCrop() { cropping = null; $("cropBar").hidden = true; canvas.style.cursor = ""; render(); }
+  function endCrop() { cropping = null; $("cropBar").hidden = true; canvas.style.cursor = ""; render(); pdfAuto(); }
   function cropRect() { var r = cropping.r; if (!r) return null; return [Math.min(r[0], r[2]), Math.min(r[1], r[3]), Math.max(r[0], r[2]), Math.max(r[1], r[3])]; }
   function applyCrop() {
     if (!cropping) return;
@@ -12450,7 +12576,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     render();
     status("Redact: drag a box over each thing to remove (click a box to take it off, Backspace takes off the last). Enter applies, Esc cancels.");
   }
-  function endRedact() { redacting = null; $("redactBar").hidden = true; canvas.style.cursor = ""; render(); }
+  function endRedact() { redacting = null; $("redactBar").hidden = true; canvas.style.cursor = ""; render(); pdfAuto(); }
   function applyRedact() {
     if (!redacting) return;
     var pg = redacting.pg, boxes = redacting.boxes.filter(function (b) { return b[2] - b[0] >= 2 && b[3] - b[1] >= 2; });
@@ -12875,7 +13001,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     return promise;
   }
   function canEditText() { return !!(doc && doc.pages[doc.cur] && doc.pages[doc.cur].proxy); }
-  function startEditText() {
+  function startEditText(quiet) {
     if (!canEditText()) { status("Edit text works on a PDF's pages."); return; }
     takeEnd();
     closeMenu();
@@ -12884,21 +13010,23 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (redacting) endRedact();
     if (comparing) endCompare();
     var pg = doc.pages[doc.cur];
-    status("Reading the words on this page…");
+    if (!quiet) status("Reading the words on this page…");
     renderPage(pg).then(function () { return Promise.all([pageText(pg), pageFonts(pg)]); }).then(function (r) {
       var items = r[0];
       if (!doc || doc.pages[doc.cur] !== pg) return;
       editing = { pg: pg, items: items, fonts: r[1], act: null, hover: null, open: null };
-      $("editBar").hidden = false;
+      $("editBar").hidden = state.tool === "pdf";
+      pdfSig = "";
       render();
-      status(items.length ? "Edit text: click words to change them (empty deletes them), click a clear spot to add words, or drag over an area to white it out. Each change can be undone." : "This page has no words PDF.js can read (it may be a scan): click to add words, or drag to white out an area.");
+      if (!quiet) status(items.length ? "Edit text: click words to change them (empty deletes them), click a clear spot to add words, or drag over an area to white it out. Each change can be undone." : "This page has no words PDF.js can read (it may be a scan): click to add words, or drag to white out an area.");
     }, function () { status("The words on this page could not be read."); });
   }
   function endEditText() {
     if (!editing) return;
     closeTxtEdit(true);
     editing = null;
-    $("editBar").hidden = true; canvas.style.cursor = "";
+    $("editBar").hidden = true; canvas.style.cursor = state.tool === "pdf" ? "default" : "";
+    pdfSig = "";
     render();
   }
   // what is under a point: one of this page's edits (its words or cover), or one of the PDF's own runs of words
@@ -13017,8 +13145,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   $("editDone").addEventListener("click", function () { endEditText(); status("Done editing text."); });
   stage.addEventListener("pointerdown", function (e) {
     if (!editing || e.target !== canvas) return;
+    // (the wheel button and the right button go on as they do with any tool: the tool wheel, the menu)
+    if (e.button !== 0 || wheelOpen) return;
     e.stopPropagation(); e.preventDefault();
-    if (e.button !== 0) return;
     closeTxtEdit(true);
     var p = toImg(e);
     editing.act = { from: [p.x, p.y], to: [p.x, p.y], moved: false, sx: e.clientX, sy: e.clientY };
@@ -13027,6 +13156,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   stage.addEventListener("pointermove", function (e) {
     if (!editing) return;
     if (e.target !== canvas && !editing.act) return;
+    if (!editing.act && (wheelOpen || drag)) return;     // the tool wheel open, or a right-drag: as with any tool
     e.stopPropagation();
     var p = toImg(e), a = editing.act;
     if (a) {
@@ -13193,6 +13323,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (c.part.source.pdf) { try { c.part.source.pdf.destroy(); } catch (e) { /* gone */ } }
     if (doc) state.img = doc.pages[doc.cur].img || state.img;
     render();
+    pdfAuto();
   }
   // What the page shows while comparing: this file's page, the other's, or both laid over each other (Overlay),
   // multiplied together as on a light table, each at its own opacity, as Archicad's Trace and Reference does. Each
