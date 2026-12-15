@@ -908,6 +908,9 @@ body.side-right.rulers #cmtBtn { left: 32px; }
   font-size: 10px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
 #cmtBtn .cnt:empty { display: none; }
 #cmtBtn[hidden] { display: none; }
+#cmtMenuBtn { display: none; }
+#cmtMenuBtn .cnt { min-width: 16px; height: 16px; margin-left: auto; padding: 0 4px; border-radius: 8px; background: var(--accent); color: #ffffff; font-size: 11px; line-height: 16px; text-align: center; }
+#cmtMenuBtn .cnt:empty { display: none; }
 /* Comments: a card under the zoom, on the side away from the tools, in place of its key */
 #cmtPanel { position: absolute; z-index: 4; top: 52px; right: 12px; width: 300px; max-height: calc(100% - 64px); box-sizing: border-box;
   display: flex; flex-direction: column; gap: 10px; padding: 11px; background: var(--card); color: var(--ink);
@@ -971,6 +974,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     padding: 8px; background: var(--card); border: 1px solid var(--divider); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
   header.menu-open h1 { display: none; }
   header.menu-open > :is(button, .btn) { justify-content: flex-start; min-width: 140px; }
+  /* the comments: in this menu, not a key floating over the drawing under the zoom */
+  #cmtBtn, #cmtBtn:not([hidden]) { display: none; }
+  #cmtMenuBtn:not([hidden]) { display: flex; align-items: center; gap: 8px; }
   main, body.has-pages main { grid-template-columns: 1fr; grid-template-rows: 1fr; }
   body.has-pages main { grid-template-rows: max-content 1fr; }
   #stage { min-height: 0; }
@@ -1104,6 +1110,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   <input type="file" id="cmpFile" accept="image/*,application/pdf,.pdf" hidden>
   <button id="editBtn" aria-haspopup="menu" title="Edit the PDF: its text, a form, its pages; compare with another version">Edit ▾</button>
   <button id="undo" title="Undo (Ctrl/Cmd+Z)">Undo</button>
+  <!-- on a phone: the comments, in this menu in place of the key over the drawing -->
+  <button id="cmtMenuBtn" type="button" hidden aria-controls="cmtPanel" title="Comments">Comments<span class="cnt" id="cmtMenuCnt"></span></button>
   <button id="export" class="primary" title="Save as PNG, JPG or PDF (Ctrl/Cmd+S)">Export</button>
   <!-- on a phone: New, Open, Edit and Export folded under this key, at the end of the tools' bar -->
   <button id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Menu" title="New, Open, Edit and Export"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -5772,7 +5780,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     h.classList.toggle("menu-open", on); $("menuBtn").setAttribute("aria-expanded", String(on));
   });
   // (a pick in it closes it)
-  ["newBtn", "simpleBtn", "export", "undo", "setBtn", "clearDraw"].forEach(function (id) { $(id).addEventListener("click", function () { document.querySelector("header").classList.remove("menu-open"); $("menuBtn").setAttribute("aria-expanded", "false"); }); });
+  ["newBtn", "simpleBtn", "cmtMenuBtn", "export", "undo", "setBtn", "clearDraw"].forEach(function (id) { $(id).addEventListener("click", function () { document.querySelector("header").classList.remove("menu-open"); $("menuBtn").setAttribute("aria-expanded", "false"); }); });
   $("file").addEventListener("change", function () { document.querySelector("header").classList.remove("menu-open"); $("menuBtn").setAttribute("aria-expanded", "false"); });
   $("view").addEventListener("pointerdown", function () { document.querySelector("header").classList.remove("menu-open"); $("menuBtn").setAttribute("aria-expanded", "false"); });
   // (a phone's short panels, and its top bar: made again when the window crosses the line)
@@ -13763,6 +13771,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (state.img) pages.forEach(function (pg, i) { var rows = pageComments(pg); n += rows.length; if (rows.length) groups.push({ i: i, rows: rows }); });
     var b = $("cmtBtn");
     b.hidden = !n || cmtOpen;      // the list opens in its place
+    $("cmtMenuBtn").hidden = !n; $("cmtMenuCnt").textContent = n ? String(n) : "";
     $("cmtCnt").textContent = n ? String(n) : "";
     b.setAttribute("aria-expanded", cmtOpen ? "true" : "false");
     b.title = n ? "Comments: " + n + (n === 1 ? " comment" : " comments") + ", who wrote each and when" : "Comments";
@@ -13956,6 +13965,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     cmtTipAt(doc.pages[doc.cur], h.c, h.r, false);
   }
   $("cmtBtn").addEventListener("click", function () { cmtShow(!cmtOpen); });
+  $("cmtMenuBtn").addEventListener("click", function () { cmtShow(true); });
   $("cmtClose").addEventListener("click", function () { cmtShow(false); canvas.focus({ preventScroll: true }); });
   // Your name, in Comments and in Options alike: kept in this browser's settings, and put on each note made after
   function setMyName(v) { state.office.me = String(v || "").slice(0, 80); saveSettings(); cmtSoon(); }
