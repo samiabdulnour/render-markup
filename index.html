@@ -376,12 +376,18 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 /* a box filling the rest of its row: the scale beside its corner menu, the Pen's scale beside Length */
 #scaleRow > .disp, #lenRow > .disp { flex: 1 1 auto; }
 #picBtn { display: none; }
-/* Simple (the header's switch; a computer only): five tools (Move, Draw, Text, Measure, Eraser), Add picture, Undo and
+/* (a phone upright: Simple's keys as big as the tools over them, spread along the card) */
+@media (max-width: 760px) and (orientation: portrait) {
+  aside > #simplePanel { justify-content: space-between; padding: 4px 8px; }
+  aside > #simplePanel .keys { display: contents; }
+  aside > #simplePanel :is(.key, .cmd, .pc) { width: min(36px, calc((100vw - 60px) / 9)); height: 36px; }
+}
+/* Simple (the header's switch, or the phone's menu): five tools (Move, Draw, Text, Measure, Eraser), Add picture, Undo and
    Redo in the tools' card; Draw (the Pen, the Highlighter and Shapes as one) and Text (notes and texts as one) share
    one short panel, #simplePanel; Measure is the dimension alone, with its scale */
-#toolUndo, #redo, #simplePanel { display: none; }
+#toolUndo, #redo, #toolSet, #simplePanel { display: none; }
 body.simple #simplePanel:not([hidden]) { display: flex; }
-body.simple :is(#toolShape, #toolHi, #toolNote) { display: none; }
+body.simple :is(#toolShape, #toolHi, #toolNote, #toolPdf) { display: none; }
 body.simple #tools :is(#picBtn, #toolUndo, #redo) { display: inline-flex; align-items: center; justify-content: center; }
 body.simple :is(#penPanel, #notesPanel, #textPanel) { display: none; }
 body.simple #measurePanel :is(#measMode, #measOnly, #measMore, #dimColors, #takeOpts, #totBox, #measFold) { display: none; }
@@ -999,11 +1005,19 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   aside > #simplePanel:has(#noteTextWrap:not([hidden])) { flex-wrap: wrap; row-gap: var(--gap); }
   aside > #simplePanel #noteTextWrap { flex: 0 0 100%; width: 100%; }
   aside > #simplePanel #noteText { width: 100%; height: var(--key); box-sizing: border-box; }
+  /* Simple's bar looks like the tools' row over it: the card's round corners, plain icons on the white, the one in use
+     lit; the keys spread evenly along it (a phone upright), each as big as a tool */
+  aside > .panel { border-radius: inherit; }
+  aside > #simplePanel :is(.key, .cmd) { background: transparent; border-radius: 8px; }
+  aside > #simplePanel .key[aria-pressed="true"] { background: var(--chosen); color: var(--on-chosen); }
+  aside > #simplePanel :is(.key, .cmd):disabled { background: transparent; opacity: 0.35; }
+  aside > #simplePanel .pc .chip { inset: 4px; border-radius: 6px; }
 }
 /* A phone on its side is still a phone (the queries above take a touch screen under 500 px tall as one), its
    cards down the left as a computer's column is: the tools (the menu key with them), then the tool's settings, the
    short version in rows of four; no header. The page strip runs down the left edge, the drawing beside it all. */
 @media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
+  body.simple #tools #toolSet { display: inline-flex; align-items: center; justify-content: center; }
   :root { --key: min(40px, calc((100vh - 80px) / 9)); --col3: calc(2 * var(--key) + var(--gap)); }
   /* (two keys to a row: nine rows of keys, the tools' five and the settings' four, fit the height) */
   #tools #picBtn { display: inline-flex; align-items: center; justify-content: center; }
@@ -1069,6 +1083,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       <!-- (Simple: Undo and Redo fill the tools' card) -->
       <button id="toolUndo" type="button" aria-label="Undo" title="Undo (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
       <button id="redo" type="button" aria-label="Redo" title="Redo (Ctrl/Cmd+Shift+Z)" disabled><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+      <!-- (Simple, a phone on its side: Options fills the slot beside the menu key) -->
+      <button id="toolSet" type="button" aria-label="Options" title="Options: how the app works, and the shortcuts"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     </div>
     <!-- Ortho, Snap and Options: a card of their own, under the settings on a computer (see placeDock), over the
          drawing at its foot on a phone -->
@@ -9168,6 +9184,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   });
   $("toolUndo").addEventListener("click", undo);
   $("redo").addEventListener("click", redo);
+  $("toolSet").addEventListener("click", function () { $("setBtn").click(); });
   function toInk(kind) { var was = !!taking; setTool("draw"); setInk(kind, was); }
   $("toolDraw").addEventListener("click", function () { if (simpleOn()) { setTool("draw"); return; } toInk("pen"); });
   $("toolHi").addEventListener("click", function () { toInk("hi"); });
