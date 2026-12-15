@@ -963,6 +963,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   aside > .panel .rule { display: none; }
   /* one row of eight keys for every tool: the rows side by side on one line (a typeface two keys wide, the scale three) */
   aside > .panel { flex-wrap: nowrap; }
+  /* a picture's: its two rows of four (order and turn; crop, corners, outline, see-through) side by side, no heading */
+  aside > .panel #picEditor:not([hidden]) { display: flex; flex-flow: row wrap; gap: var(--gap); }
+  aside > .panel #picEditor > * { width: 100%; }
+  aside > .panel #picEditor > :is(#picArrange, #picLineWrap) { width: auto; }
+  aside > .panel #picEditor > #arrHead { display: none; }
   aside > .panel #editor, aside > .panel .pcard:has(> #editor) { display: contents; }
   aside > .panel select.menu-f { flex: none; width: calc(2 * var(--key) + var(--gap)); padding-right: 22px; background-position: right 6px center; }
   aside > .panel #txtS, aside > .panel #txtStyle > :nth-child(n+5) { display: none; }
@@ -1341,10 +1346,6 @@ body.side-right.rulers #cmtPanel { left: 32px; }
           </div>
           <div class="pal" id="picLineColors" role="group" aria-label="Outline colour" hidden></div>
           <div class="keys" id="picLineWidths" role="group" aria-label="Outline width" hidden></div>
-          <!-- its arrow: a switch (a leader from the picture to a spot, as a note's), its menu the ends a note's has -->
-          <div class="keys" id="picTipRow" role="group" aria-label="Arrow">
-            <span class="slot"><button type="button" class="key" id="picTip" aria-pressed="false" aria-label="Arrow" title="Arrow"></button><button type="button" class="tri" id="picTipMenu" aria-haspopup="true" aria-expanded="false" aria-label="Arrow end" title="Arrow end"></button></span>
-          </div>
           <div id="picRoundHome" hidden><div class="ftail" id="picRoundBox">
             <label class="disp" for="picRadius" id="picRadiusWrap" title="How round its corners are: the radius, from square corners to half its shorter side (a square picture is then a circle)"><span class="w">Round</span><input id="picRadius" type="range" min="0" max="50" step="1" aria-label="How round its corners are"><span class="u" id="picRadiusSay">0 %</span></label>
           </div></div>
@@ -4452,7 +4453,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   function outlineSvg(v) {
     var f = function (n) { return Math.round(n * 100) / 100; }, frame;
     var hill = '<path d="M8 18l5-6 3.5 3.5 2.5-2.5 5 5z" fill="currentColor" fill-opacity=".45" stroke="none"/>';
-    if (!v) frame = '<path d="M7 19l6-7 4 4 3-3 5 6z" fill="currentColor" fill-opacity=".45" stroke="none"/><circle cx="21" cy="8" r="2" fill="currentColor" fill-opacity=".45" stroke="none"/>';
+    // none: the frame faint, struck through, so the key reads as the outline, off (a bare picture read as a photo key)
+    if (!v) frame = '<path d="M5 4h22v16H5z" stroke-linejoin="miter" stroke-opacity=".35"/>' + hill + '<path d="M4 22L28 2"/>';
     else if (v === "solid") frame = '<path d="M5 4h22v16H5z" stroke-linejoin="miter"/>' + hill;
     else if (v === "double") frame = '<path d="M3.75 2.75h24.5v18.5H3.75zM7.25 6.25h17.5v11.5H7.25z" stroke-width="1.5" stroke-linejoin="miter"/><path d="M10 16l3.5-4 2.5 2.5 2-2 3 3.5z" fill="currentColor" fill-opacity=".45" stroke="none"/>';
     else if (v === "thickthin") frame = '<path d="M4.25 3.25h23.5v17.5H4.25z" stroke-width="2.5" stroke-linejoin="miter"/><path d="M8.5 7.5h15v9h-15z" stroke-width="1" stroke-linejoin="miter"/><path d="M11 15.5l3-3.5 2 2 1.5-1.5 2.5 3z" fill="currentColor" fill-opacity=".45" stroke="none"/>';
@@ -4586,6 +4588,20 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     c.restore();
   }
   function onPicTip(q, p, touch) { return !!(q && q.tip) && Math.hypot(p.x - q.tip.x, p.y - q.tip.y) <= (touch ? 18 : 9) / view.s; }
+  // The + that adds its arrow, as a note's: on the picked picture with none (Move on), off the corner that is top right
+  // on the screen, a turned one's too, clear of that corner's resize handle. A click puts the arrow off a corner; a
+  // drag takes its end out to the spot.
+  function picPlusAt(q) {
+    if (!q || q.tip || q.kind === "legend" || state.tool !== "move" || (picCropping && picCropping.pic === q)) return null;
+    var r = (lastTouch ? 11 : 8) / view.s, d = (lastTouch ? 20 : 14) / view.s, mx = q.x + q.w / 2, my = q.y + q.h / 2;
+    var a = rotOf(q), co = Math.cos(a), sn = Math.sin(a), g = null;
+    [[1, -1], [1, 1], [-1, 1], [-1, -1]].forEach(function (c) {
+      var ex = c[0] * (q.w / 2 + d), ey = c[1] * (q.h / 2 + d), x = mx + ex * co - ey * sn, y = my + ex * sn + ey * co;
+      if (!g || x - y > g.x - g.y + 1e-6) g = { x: x, y: y };
+    });
+    return { x: g.x, y: g.y, r: r };
+  }
+  function onPicPlus(q, p) { var b = picPlusAt(q); return !!b && Math.hypot(p.x - b.x, p.y - b.y) <= b.r + 3 / view.s; }
   // a first spot for it: off a corner of the picture, down and to the left where the page has room for a line worth
   // the name, then off its sides
   function givePicTip(q) {
@@ -5350,6 +5366,16 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     c.beginPath(); c.moveTo(mx, q.y - hs); c.lineTo(mx, q.y - (KNOB - 6) * t); c.stroke();
     c.beginPath(); c.arc(mx, q.y - KNOB * t, 6 * t, 0, Math.PI * 2); c.fill(); c.stroke();
     c.restore();
+    // the + that adds an arrow, drawn as a note's: a round key in the accent, white round its edge
+    var plus = picPlusAt(q);
+    if (plus) {
+      c.save(); c.fillStyle = accent(); c.strokeStyle = "#ffffff"; c.lineWidth = 1.5 * t;
+      c.beginPath(); c.arc(plus.x, plus.y, plus.r, 0, Math.PI * 2); c.fill(); c.stroke();
+      var arm = plus.r * 0.5;
+      c.lineWidth = 2 * t; c.lineCap = "round";
+      c.beginPath(); c.moveTo(plus.x - arm, plus.y); c.lineTo(plus.x + arm, plus.y); c.moveTo(plus.x, plus.y - arm); c.lineTo(plus.x, plus.y + arm); c.stroke();
+      c.restore();
+    }
     // its arrow's end: a ring to drag it by (in the page's own axes, not the picture's)
     if (q.tip && state.tool === "move") {
       c.save(); c.strokeStyle = accent(); c.lineWidth = 2 * t;
@@ -8167,7 +8193,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     $("picDown").disabled = !spic || si === 0;
     // the outline: its line from the Outline key's menu (None takes it off), its colour and width in the rows under it
     var pl = spic && spic.line, pv = pl ? outlineDash(pl) || "solid" : "", plk = outlineK(pl);
-    kitMenuKey($("picOutline"), { value: pv, title: pl ? "Outline · " + outlineName(pv) + " · " + outlineWidthName(plk) : "Outline · None", options: OUTLINE_LINES, flyLabel: "Outline",
+    kitMenuKey($("picOutline"), { value: pv, title: pl ? "Outline: a line round the picture · " + outlineName(pv) + " · " + outlineWidthName(plk) : "Outline: a line round the picture · None", options: OUTLINE_LINES, flyLabel: "Outline",
       item: outlineItem, ids: OUTLINE_IDS, pick: function (v) { setPicLine(v); } });
     // its corners: square, or rounded (a menu of four, and the slider in it); a stamp's or a title block's are its own
     var prc = picRoundOf(spic), rk = $("picRound");
@@ -8184,11 +8210,6 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     kitMenuKey($("picSee"), { value: pa, title: picSeeItem(pa).title, options: PIC_SEES, flyLabel: "See-through", tail: $("picSeeBox"),
       item: picSeeItem, ids: { 1: "picSeeSolid", 0.75: "picSee75", 0.5: "picSee50", 0.25: "picSee25" },
       pick: function (v) { setPicAlpha(v); } });
-    var tipOn = !!(spic && spic.tip), tipEnd = tipOn ? picTipEnd(spic) : "arrow";
-    kitSwitch($("picTip"), { on: tipOn, value: tipEnd, options: NOTE_ENDS, flyLabel: "Arrow end",
-      item: function (v) { return { name: NOTE_END[v].name, title: "Arrow end · " + NOTE_END[v].name, svg: kitSvg(NOTE_END[v].svg, true) }; },
-      title: tipOn ? "Arrow · " + NOTE_END[tipEnd].name + " · drag its end to the spot · a click takes it off" : "Arrow: a line from the picture to a spot, with an arrowhead, as a note has",
-      toggle: function () { togglePicTip(selectedPic()); }, pick: setPicTipEnd });
     if (document.activeElement !== $("picAlpha")) $("picAlpha").value = String(Math.round(pa * 100));
     $("picAlphaSay").textContent = Math.round(pa * 100) + " %";
     $("picAlpha").setAttribute("aria-valuetext", Math.round(pa * 100) + " %");
@@ -9604,6 +9625,16 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var measTab = state.tool === "measure" && e.button === 0 && !rightBtn && !taking && !isSizeKey(e) && tableUnder(p);
     if ((state.tool === "move" || measTab) && e.button === 0 && !rightBtn && (!isSizeKey(e) || (copyKey && picAt(p)))) {
       var sp = selectedPic(), knob = !!sp && onKnob(sp, p), corner = sp && !knob ? picHandle(sp, p) : -1, mq = knob || corner >= 0 ? sp : null;
+      // the + on the picked picture: an arrow, its end where the press is, dragged out to the spot
+      if (!measTab && sp && !knob && corner < 0 && !copyKey && onPicPlus(sp, p)) {
+        snapshot();
+        sp.tip = { x: p.x, y: p.y, end: "arrow" };
+        if (!sp.line) sp.tip.c = validColor((state.style || {}).color, "red");
+        drag = { part: "picTip", pic: sp, sx: p.x, sy: p.y, moved: false, added: true };
+        canvas.setPointerCapture(e.pointerId);
+        sync(); render();
+        return;
+      }
       // the end of the picked picture's arrow: dragged to the spot
       if (!measTab && sp && !knob && corner < 0 && !copyKey && onPicTip(sp, p, e.pointerType === "touch")) {
         snapshot();
@@ -10428,11 +10459,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         hoverAt = [p.x, p.y]; render();
         return;
       }
-      var h = hit(p), plusTip = h && h.part === "plus" ? "Add an arrow (or drag it out to the spot)" : "";
+      var h = hit(p), plusTip = (h && h.part === "plus") || (state.tool === "move" && onPicPlus(selectedPic(), p)) ? "Add an arrow (or drag it out to the spot)" : "";
       if (canvas.title !== plusTip) canvas.title = plusTip;
       if (state.tool === "move") {
         var sq = selectedPic(), sk = !!sq && onKnob(sq, p), hk = sq && !sk ? picHandle(sq, p) : -1, tq = takePicked();
-        canvas.style.cursor = spaceDown || sk ? "grab" : hk >= 0 ? picCursor(sq, hk) : h ? hitCursor(h)
+        canvas.style.cursor = spaceDown || sk ? "grab" : hk >= 0 ? picCursor(sq, hk) : onPicPlus(sq, p) ? "pointer" : h ? hitCursor(h)
           : tq && takeCorner(tq, p, false) ? "crosshair" : legendColEdge(picAt(p), p) ? "col-resize" : cellUnder(p) ? "text" : picAt(p) || takeAt(p, false) || takeAt(p, true) ? "move"
           : guideNear(p) ? (guideNear(p).a === "x" ? "col-resize" : "row-resize") : "default";
         return;
@@ -10961,8 +10992,15 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     }
     if (d.part === "picCrop") { sync(); render(); return; }
     if (d.part === "picTip") {
+      // a click on the +: the arrow off a corner, where the page has room
+      if (d.added && !d.moved) {
+        if (!givePicTip(d.pic)) { delete d.pic.tip; history.pop(); status("No room for an arrow: the picture covers the page."); }
+        else status("Arrow added: drag its end to the spot. " + (lastTouch ? "Hold the picture" : "Right-click it") + " for its end; dragged onto the picture, it comes off.");
+      }
+      else if (d.added && (!d.pic.tip || !picTipFrom(d.pic))) { delete d.pic.tip; history.pop(); status("No arrow added: its end went back onto the picture."); }
+      else if (d.added) status("Arrow added. " + (lastTouch ? "Hold the picture" : "Right-click it") + " for its end; dragged onto the picture, it comes off.");
       // let go on its own picture: the arrow comes off, as a note's does
-      if (!d.moved) history.pop();
+      else if (!d.moved) history.pop();
       else if (d.pic.tip && !picTipFrom(d.pic)) { delete d.pic.tip; status("Arrow taken off. Undo brings it back."); }
       sync(); render(); setUndoButtons();
       return;
@@ -11269,6 +11307,20 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         add(menuItem("Bring forward", "Ctrl+]", function () { movePicTo(pq, state.pics.indexOf(pq) + 1); }, { disabled: state.pics.indexOf(pq) === state.pics.length - 1 }));
         add(menuItem("Send backward", "Ctrl+[", function () { movePicTo(pq, state.pics.indexOf(pq) - 1); }, { disabled: state.pics.indexOf(pq) === 0 }));
         if (croppable(pq)) add(menuItem("Crop picture", "", function () { startPicCrop(pq); }));
+        // its arrow: its end picked here, on the picture, as a note's leader end is in its menu (eight, in two rows of four)
+        if (pq.kind !== "legend" && pq.tip) {
+          var pkit = document.createElement("div"); pkit.className = "panel mkit";
+          var pend = picTipEnd(pq);
+          [["arrow", "open", "hollow", "stealth"], ["", "circle", "slash", "none"]].forEach(function (row) {
+            var r = document.createElement("div"); r.className = "keys"; r.setAttribute("role", "group"); r.setAttribute("aria-label", "Arrow end");
+            row.forEach(function (v) {
+              r.appendChild(kitKey(NOTE_END[v].name, kitSvg(NOTE_END[v].svg, true), { title: "Arrow end · " + NOTE_END[v].name, pressed: pend === v,
+                onClick: function () { closeMenu(); if (selectedPic() !== pq) selectPic(pq); setPicTipEnd(v); } }));
+            });
+            pkit.appendChild(r);
+          });
+          add(pkit);
+        }
         if (pq.kind !== "legend") add(menuItem(pq.tip ? "Remove arrow" : "Add arrow", "", function () { togglePicTip(pq); }));
         if (pq.crop) add(menuItem("Uncrop", "", function () { uncropPic(pq); }));
         add(menuItem(delWord(pq), pq.id === picSel ? "Del" : "", function () { deletePic(pq); }, { danger: true }));
