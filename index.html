@@ -376,6 +376,11 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 /* a box filling the rest of its row: the scale beside its corner menu, the Pen's scale beside Length */
 #scaleRow > .disp, #lenRow > .disp { flex: 1 1 auto; }
 #picBtn { display: none; }
+/* the Highlighter is the Pen's switch now (in its title bar): its key in the tools stays, out of sight, for H and
+   the code that presses it; Add picture takes its place at the end of the tools */
+#tools #toolHi { display: none; }
+#tools #picBtn { display: inline-flex; align-items: center; justify-content: center; }
+#toolUndo { display: none; }
 .panel .fly .ftail { display: flex; flex: 0 0 100%; flex-direction: column; gap: var(--gap); }
 .panel .fly .ftail > .disp { flex: none; }        /* (a row each, as high as a key: not the column's whole height) */
 /* a group's row: its name in its colour, then its figure at the right; a height's or a depth's sum under the figure */
@@ -987,9 +992,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
 @media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
   :root { --key: min(40px, calc((100vh - 80px) / 9)); --col3: calc(2 * var(--key) + var(--gap)); }
   /* (two keys to a row: nine rows of keys, the tools' five and the settings' four, fit the height) */
-  #tools #picBtn { display: inline-flex; align-items: center; justify-content: center; }
+  #tools #picBtn, #tools #toolUndo { display: inline-flex; align-items: center; justify-content: center; }
   #tools, body.rulers #tools { top: 8px; left: 8px; right: auto; width: calc(var(--col3) + 10px); flex-wrap: wrap; justify-content: flex-start; gap: var(--gap); }
-  #tools button, #tools #menuBtn, #tools #picBtn { width: var(--key); height: var(--key); }
+  #tools button, #tools #menuBtn, #tools #picBtn, #tools #toolUndo { width: var(--key); height: var(--key); }
   #zoom, body.rulers #zoom, body.side-right #zoom { top: 8px; right: 8px; }
   aside, aside:has(> .panel:not([hidden])) { top: var(--col-top, 112px); left: 8px; right: auto; bottom: auto; width: calc(var(--col3) + 18px); max-height: calc(100% - var(--col-top, 112px) - 8px); overflow: visible; }
   aside > .panel { flex-wrap: wrap; padding: 8px; border-radius: inherit; }
@@ -1044,8 +1049,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       <button id="toolText" aria-pressed="false" aria-label="Text" title="Text (X): a click puts words on the page, with no shape or leader"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5h14M12 5.5v13M9 18.5h6"/></svg></button>
       <button id="toolMeasure" aria-pressed="false" aria-label="Measure" title="Measure (M): dimensions, and areas, lengths and counts as its modes; M again for the next"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16.5L16.5 3 21 7.5 7.5 21z"/><path d="M7.2 12.3l2 2M10.2 9.3l2 2M13.2 6.3l2 2"/></svg></button>
       <button id="toolErase" aria-pressed="false" aria-label="Eraser" title="Eraser (E): the left button erases"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(-45 12 11)"><rect x="4" y="7" width="16" height="8" rx="2"/><rect x="4" y="7" width="6.5" height="8" rx="2" fill="currentColor"/></g><path d="M10 21h10"/></svg></button>
-      <!-- (a phone on its side: the column of tools, two to a row, has a spare slot by the menu key) -->
+      <!-- (a phone on its side: the column of tools, two to a row: Add picture, then Undo beside the menu key) -->
       <button id="picBtn" type="button" aria-label="Add picture" title="Add a picture onto this page"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M21 15.5l-5-5L5 19.5"/></svg></button>
+      <button id="toolUndo" type="button" aria-label="Undo" title="Undo (Ctrl/Cmd+Z)" disabled><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
     </div>
     <!-- Ortho, Snap and Options: a card of their own, under the settings on a computer (see placeDock), over the
          drawing at its foot on a phone -->
@@ -1120,6 +1126,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       <div class="tbar">
         <h2 class="tname" id="penTitle">Pen</h2>
         <!-- Length: in the title bar, rolled up or down, so it is one click away whatever is drawn -->
+        <!-- (the Pen's and the Highlighter's: the Highlighter switch, #penHiKey, here instead of Length, which goes to
+             the last slot of the arrowheads' row rolled down; Shapes keeps Length here) -->
         <button type="button" class="key" id="showLen" aria-pressed="true" aria-label="Length" title="Length: a straight line shows its length while you draw it (with Shift, or Ortho on), a shape its sizes"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14M21 5v14M6 12h12M8.5 9.5 6 12l2.5 2.5M15.5 9.5 18 12l-2.5 2.5"/></svg></button>
         <button type="button" class="cmd more" id="penMore" aria-expanded="false" aria-controls="penFold" aria-label="More" title="More"></button>
       </div>
@@ -1148,7 +1156,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
            up, one key each for the width and the arrowheads, opening their menus -->
       <div id="penSpare" hidden>
         <button type="button" class="key opens" id="penWidthKey" aria-haspopup="true" aria-expanded="false" aria-label="Width" title="Width"></button>
-        <button type="button" class="key" id="penSee" aria-pressed="false" aria-label="See-through" title="See-through · the shape drawn as the Highlighter draws, the drawing showing through it"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="20" height="13" rx="1.5" fill="currentColor" fill-opacity=".35" stroke="none"/><path d="m16.5 14.5 9-9 3 3-9 9h-3z"/><path d="M22.5 8.5l3 3"/></svg></button>
+        <button type="button" class="key" id="penSee" aria-pressed="false" aria-label="Highlighter (see-through)" title="Highlighter · the shape drawn see-through, as a highlighter draws, the drawing showing through it"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(45 12 11)"><rect x="8.75" y="0.5" width="6.5" height="11" rx="1.6"/><path d="M9.75 11.5v2.5h4.5v-2.5"/><path d="M10.6 14h2.8l-0.4 3.6h-2z" fill="currentColor"/></g><path d="M3 21.5h12" stroke-width="3" opacity="0.4"/></svg></button>
+        <button type="button" class="key" id="penHiKey" aria-pressed="false" aria-label="Highlighter" title="Highlighter (H): on, the line is wide and see-through; off, the Pen"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(45 12 11)"><rect x="8.75" y="0.5" width="6.5" height="11" rx="1.6"/><path d="M9.75 11.5v2.5h4.5v-2.5"/><path d="M10.6 14h2.8l-0.4 3.6h-2z" fill="currentColor"/></g><path d="M3 21.5h12" stroke-width="3" opacity="0.4"/></svg></button>
         <button type="button" class="key opens" id="arrowKey" aria-haspopup="true" aria-expanded="false" aria-label="Arrowheads" title="Arrowheads"></button>
       </div>
       <!-- how much Sketching evens a line out: a slider under its four amounts, in its menu -->
@@ -5575,7 +5584,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     // (Length goes with them on a phone, beside Ortho; on a computer it is in the title bar of the Pen, Shapes and the
     // Highlighter)
     if (PHONE.matches) { if (len.parentNode !== d) d.insertBefore(len, $("snapBtn")); }
-    else if (len.parentNode !== $("penMore").parentNode) $("penMore").parentNode.insertBefore(len, $("penMore"));
+    else if (len.parentNode === d) { $("penSpare").appendChild(len); if (typeof sync === "function") sync(); }   // (syncPen puts it in its place)
     if (dockWide.matches) { if (d.parentNode !== a) a.appendChild(d); }
     else if (PHONE.matches) { if (d.parentNode !== document.querySelector("header")) document.querySelector("header").appendChild(d); }   // (in the menu's card)
     else if (d.parentNode !== stage) stage.insertBefore(d, $("editBar"));
@@ -6018,7 +6027,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     setUndoButtons();
   }
   // Undo, and Redo where there is a button for it, can be pressed only when there is something to undo or redo
-  function setUndoButtons() { $("undo").disabled = history.length === 0; var rb = $("redo"); if (rb) rb.disabled = future.length === 0; }
+  function setUndoButtons() { $("undo").disabled = $("toolUndo").disabled = history.length === 0; var rb = $("redo"); if (rb) rb.disabled = future.length === 0; }
   function undo() {
     if (taking) { takeBack(); return; }         // an outline being drawn: Undo takes its last corner back
     var now = current();
@@ -7057,13 +7066,20 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       // (rolled up on a computer: Freehand, Polyline or curve and the arrowhead switch at each end; the colours; the
       // widths; the line types. Sketching and the Brush are under More)
       place($("penFormRow"), exp ? [$("penShape"), sk] : upDesk ? [$("penShape"), as, ae] : [$("penShape"), line]);
-      if (exp) place($("penArrows"), [as, ae, brush]); else if (!upDesk) place($("penArrows"), [wk, ak, sk, brush]);
+      if (exp) place($("penArrows"), [as, ae, brush, $("showLen")]); else if (!upDesk) place($("penArrows"), [wk, ak, sk, brush, $("penHiKey")]);   // (a phone: the Highlighter the eighth key)
     } else {
       place($("penFormRow"), [$("penShape")]);
-      place($("penFillRow"), exp ? [fs, fc, brush, see] : one ? [wk, line, fs, fc, brush, see] : [wk, line, fs, fc]);
+      // (on a computer See-through, Shapes' highlighter, is in the title bar, and Length here rolled down)
+      place($("penFillRow"), exp ? [fs, fc, brush, $("showLen")] : one ? [wk, line, fs, fc, brush, see] : [wk, line, fs, fc]);
     }
-    [line, brush, sk, as, ae, fs, fc, wk, ak, see].forEach(function (el) { if (used.indexOf(el) < 0 && el.parentNode !== $("penSpare")) $("penSpare").appendChild(el); });
-    $("penArrows").setAttribute("aria-label", exp ? "Arrowheads and brush" : "Width, arrowheads, sketching and brush");
+    // the title bar: the Highlighter switch (the Pen and the Highlighter), or Length (Shapes), before More
+    // (a phone: Length is with Ortho and Snap, placeDock)
+    var hiK = $("penHiKey"), lenK = $("showLen"), tb = $("penMore").parentNode, top = shp ? see : hiK;
+    if (!one) { if (top.parentNode !== tb) tb.insertBefore(top, $("penMore")); used.push(top); }
+    else used.push(lenK);
+    hiK.setAttribute("aria-pressed", String(kind === "hi"));
+    [line, brush, sk, as, ae, fs, fc, wk, ak, see, hiK, lenK].forEach(function (el) { if (used.indexOf(el) < 0 && el.parentNode !== $("penSpare")) $("penSpare").appendChild(el); });
+    $("penArrows").setAttribute("aria-label", exp ? "Arrowheads, brush and highlighter" : "Width, arrowheads, sketching and brush");
     $("penFillRow").setAttribute("aria-label", exp ? "Fill, brush and see-through" : "Width, line and fill");
     penRows();
     $("showLen").setAttribute("aria-pressed", String(!!state.showLen));
@@ -8516,16 +8532,19 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     takeEnd();
     kitFlyClose(false);
     penLook = null;
-    state.inks[inkKind()] = inkCopy(state.pen);
+    var from = inkKind(), fold = !!state.pen.fold;
+    state.inks[from] = inkCopy(state.pen);
     state.pen = inkCopy(state.inks[kind], kind);
+    // (the Pen and the Highlighter are one tool, the Highlighter a switch in it: its panel stays rolled up or down)
+    if ((from === "pen" || from === "hi") && (kind === "pen" || kind === "hi")) state.pen.fold = fold;
     sync();
-    if (!was) status(kind === "hi" ? "Highlighter: a wide see-through line. Draw (D) goes back to the pen."
+    if (!was) status(kind === "hi" ? "Highlighter on: a wide see-through line. Its switch at the top of the Pen's panel, or H, goes back to the pen."
          : kind === "shape" ? "Shapes · " + FORMS[state.pen.form].name + ". S again for the next shape." : "Pen.");
   }
   // the Draw, Shapes and Highlighter keys: the one whose ink is on, with the tool
   function inkKeys(t) {
     var k = inkKind();
-    $("toolDraw").setAttribute("aria-pressed", String(t === "draw" && k === "pen"));
+    $("toolDraw").setAttribute("aria-pressed", String(t === "draw" && k !== "shape"));
     $("toolShape").setAttribute("aria-pressed", String(t === "draw" && k === "shape"));
     $("toolHi").setAttribute("aria-pressed", String(t === "draw" && k === "hi"));
   }
@@ -9000,6 +9019,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     status(nt ? "Drawing cleared, with " + nt + (nt === 1 ? " take-off" : " take-offs") + ". Undo brings them back." : "Drawing cleared. Undo brings it back.");
   });
   $("undo").addEventListener("click", undo);
+  $("toolUndo").addEventListener("click", undo);
   $("toolMove").addEventListener("click", function () { setTool("move"); });
   $("toolNote").addEventListener("click", function () { setTool("note"); });
   // Draw and Highlighter are the same tool with a different line: each button picks its line
@@ -9008,6 +9028,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   function toInk(kind) { var was = !!taking; setTool("draw"); setInk(kind, was); }
   $("toolDraw").addEventListener("click", function () { toInk("pen"); });
   $("toolHi").addEventListener("click", function () { toInk("hi"); });
+  // the Pen's panel, rolled down: the Highlighter as a switch in the last slot of its arrowheads' row (off: the Pen)
+  $("penHiKey").addEventListener("click", function () { toInk(inkKind() === "hi" ? "pen" : "hi"); });
   $("toolShape").addEventListener("click", function () { toInk("shape"); });
   $("libMore").addEventListener("click", function () { libOpen = !libOpen; sync(); });
   $("toolText").addEventListener("click", function () { setTool("text"); });
@@ -9260,8 +9282,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // ---------- the tool wheel ----------
   // A click with the wheel button, or a drag with the right button, opens the tools in a ring round the pointer. Click one, or hold the button,
   // move towards one and let go. A click in the middle, far outside, with another button, or Esc closes it.
-  var WHEEL_TOOLS = ["toolMove", "toolDraw", "toolShape", "toolHi", "toolNote", "toolText", "toolMeasure", "toolErase"];
-  var WHEEL_KEYS = ["V", "D", "S", "H", "N", "X", "M", "E"];
+  var WHEEL_TOOLS = ["toolMove", "toolDraw", "toolShape", "toolNote", "toolText", "toolMeasure", "toolErase"];
+  var WHEEL_KEYS = ["V", "D", "S", "N", "X", "M", "E"];
   var WHEEL_STEP = 360 / WHEEL_TOOLS.length;
   var WHEEL_R = 64, WHEEL_REACH = 140, WHEEL_DEAD = 22;
   var wheelEl = $("wheel"), wheelItems = [], wheelOpen = null;
@@ -9277,7 +9299,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   });
   function wheelName(k) { return $(WHEEL_TOOLS[k]).getAttribute("aria-label") + " (" + WHEEL_KEYS[k] + ")"; }
   function currentToolIndex() {
-    return state.tool === "move" ? 0 : state.tool === "draw" ? { pen: 1, shape: 2, hi: 3 }[inkKind()] : state.tool === "note" ? 4 : state.tool === "text" ? 5 : state.tool === "measure" ? 6 : 7;
+    return state.tool === "move" ? 0 : state.tool === "draw" ? { pen: 1, shape: 2, hi: 1 }[inkKind()] : state.tool === "note" ? 3 : state.tool === "text" ? 4 : state.tool === "measure" ? 5 : 6;
   }
   function setWheelHot(k) {
     if (!wheelOpen) return;
@@ -11532,7 +11554,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (e.key === "?") { e.preventDefault(); openKeys(true); return; }
     if (e.key === "v" || e.key === "V") setTool("move");
     if (e.key === "d" || e.key === "D") toInk("pen");
-    if (e.key === "h" || e.key === "H") toInk("hi");
+    if (e.key === "h" || e.key === "H") toInk(state.tool === "draw" && inkKind() === "hi" ? "pen" : "hi");
     // S: Shapes, from any other tool (the Pen and the Highlighter too); with Shapes on, its next shape along the
     // row, the slots' ones in their places, then the first again
     if (e.key === "F8") { e.preventDefault(); setOrtho(!state.ortho); return; }
@@ -15273,7 +15295,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         [k("Ctrl/Cmd") + " + wheel, or pinch", "Zoom at the pointer"],
         ["Wheel", "Scroll, when zoomed in; on a PDF, the next or previous page"]
       ]));
-      table("Tools", [[k("V"), "Move"], [k("D"), "Draw"], [k("S"), "Shapes; with it on, the next shape"], [k("H"), "Highlighter"], [k("N"), "Notes"], [k("X"), "Text"], [k("M"), "Measure"], [k("M") + " again", "Next Measure mode: dimension, area, length, count"], [k("E"), "Eraser"]]);
+      table("Tools", [[k("V"), "Move"], [k("D"), "Draw"], [k("S"), "Shapes; with it on, the next shape"], [k("H"), "Highlighter on or off, in Draw"], [k("N"), "Notes"], [k("X"), "Text"], [k("M"), "Measure"], [k("M") + " again", "Next Measure mode: dimension, area, length, count"], [k("E"), "Eraser"]]);
     });
     col(function () {
       table("Editing", [
