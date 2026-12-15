@@ -392,13 +392,15 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
   aside > #simplePanel .keys { display: contents; }
   aside > #simplePanel :is(.key, .cmd, .pc) { width: min(36px, calc((100vw - 60px) / 9)); height: 36px; }
 }
-/* Simple (the header's switch, or the phone's menu): five tools (Move, Draw, Text, Measure, Eraser), Add picture, Undo and
-   Redo in the tools' card; Draw (the Pen, the Highlighter and Shapes as one) and Text (notes and texts as one) share
+/* Simple (the header's switch, or the phone's menu): five tools (Move, Draw, Text, Measure, Eraser), one row of them; Draw (the Pen, the Highlighter and Shapes as one) and Text (notes and texts as one) share
    one short panel, #simplePanel; Measure is the dimension alone, with its scale */
-#toolUndo, #redo, #toolSet, #simplePanel { display: none; }
+#simplePanel { display: none; }
 body.simple #simplePanel:not([hidden]) { display: flex; }
+#simplePanel .sub { display: contents; }
+/* Every panel always shows all its keys (Simple is the short one): no More key */
+#penMore, #noteMore, #measMore { display: none !important; }
 body.simple :is(#toolShape, #toolHi, #toolNote, #toolPdf) { display: none; }
-body.simple #tools :is(#picBtn, #toolUndo, #redo) { display: inline-flex; align-items: center; justify-content: center; }
+body.simple #tools #picBtn { display: none; }
 body.simple :is(#penPanel, #notesPanel, #textPanel) { display: none; }
 body.simple #measurePanel :is(#measMode, #measOnly, #measMore, #dimColors, #takeOpts, #totBox, #measFold) { display: none; }
 #simpleBtn[aria-pressed="true"] { background: var(--chosen); color: var(--on-chosen); border-color: var(--chosen); }
@@ -823,6 +825,11 @@ body.has-pages #stripGrip { display: block; }
   #tools { width: var(--panel-w); box-sizing: border-box; display: grid; grid-template-columns: repeat(4, 36px);
     justify-content: space-between; gap: 4px; padding: 11px; }
   aside, aside:has(> .panel:not([hidden])) { top: 120px; max-height: calc(100% - 132px); }
+  /* Simple: its five tools in one row, a little narrower, and the panel under them higher up */
+  body.simple #tools { grid-template-columns: repeat(5, 30px); padding: 11px 8px; }
+  body.simple #tools button { width: 30px; }
+  body.simple aside, body.simple aside:has(> .panel:not([hidden])) { top: 76px; max-height: calc(100% - 88px); }
+  body.rulers.simple aside, body.rulers.simple aside:has(> .panel:not([hidden])) { top: 96px; max-height: calc(100% - 108px); }
   body.has-pages aside, body.has-pages aside:has(> .panel:not([hidden])) { left: calc(var(--strip, 132px) + 12px); }
   body.rulers aside, body.rulers aside:has(> .panel:not([hidden])) { top: 140px; left: 32px; max-height: calc(100% - 152px); }
   body.rulers.has-pages aside, body.rulers.has-pages aside:has(> .panel:not([hidden])) { left: calc(var(--strip, 132px) + 32px); }
@@ -1049,7 +1056,6 @@ body.side-right.rulers #cmtPanel { left: 32px; }
    cards down the left as a computer's column is: the tools (the menu key with them), then the tool's settings, the
    short version in rows of four; no header. The page strip runs down the left edge, the drawing beside it all. */
 @media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
-  body.simple #tools #toolSet { display: inline-flex; align-items: center; justify-content: center; }
   :root { --key: min(40px, calc((100vh - 80px) / 9)); --col3: calc(2 * var(--key) + var(--gap)); }
   /* (two keys to a row: nine rows of keys, the tools' five and the settings' four, fit the height) */
   #tools #picBtn { display: inline-flex; align-items: center; justify-content: center; }
@@ -1117,11 +1123,6 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       <button id="toolErase" aria-pressed="false" aria-label="Eraser" title="Eraser (E): the left button erases"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(-45 12 11)"><rect x="4" y="7" width="16" height="8" rx="2"/><rect x="4" y="7" width="6.5" height="8" rx="2" fill="currentColor"/></g><path d="M10 21h10"/></svg></button>
       <!-- (a phone on its side: the column of tools, two to a row, ending in Add picture and the menu key) -->
       <button id="picBtn" type="button" aria-label="Add picture" title="Add a picture onto this page"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M21 15.5l-5-5L5 19.5"/></svg></button>
-      <!-- (Simple: Undo and Redo fill the tools' card) -->
-      <button id="toolUndo" type="button" aria-label="Undo" title="Undo (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
-      <button id="redo" type="button" aria-label="Redo" title="Redo (Ctrl/Cmd+Shift+Z)" disabled><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
-      <!-- (Simple, a phone on its side: Options fills the slot beside the menu key) -->
-      <button id="toolSet" type="button" aria-label="Options" title="Options: how the app works, and the shortcuts"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     </div>
     <!-- Ortho, Snap and Options: a card of their own, under the settings on a computer (see placeDock), over the
          drawing at its foot on a phone -->
@@ -2047,7 +2048,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   };
   function shapeOf(n) { return SHAPES[n.shape] ? n.shape : "pill"; }
   var state = { img: null, blank: false, w: 0, h: 0, name: "markup", notes: [], strokes: [], pics: [], edits: [], guides: [], pg: null, sel: -1, picks: [], font: "arimo", bold: false, italic: false, caps: "", noteNums: false, style: null,
-                tool: "draw", pen: inkCopy(INKS.pen.def, "pen"), eraser: 50, nextId: 1,
+                tool: "draw", pen: inkCopy(INKS.pen.def, "pen"), simpleLines: ["", "dash", "cloud"], eraser: 50, nextId: 1,
                 // the Notes and the Text panels' own: what their colour slots hold, and whether their More is open
                 noteUi: { slots: ["blue", "green"], fold: false, sizeSlot: null }, textUi: { slots: ["blue", "green"], fold: false, sizeSlot: null },
                 // scale: real millimetres per image pixel, for this image or page (null until it is set)
@@ -6206,7 +6207,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     setUndoButtons();
   }
   // Undo, and Redo where there is a button for it, can be pressed only when there is something to undo or redo
-  function setUndoButtons() { $("undo").disabled = history.length === 0; var tu = $("toolUndo"); if (tu) tu.disabled = history.length === 0; var rb = $("redo"); if (rb) rb.disabled = future.length === 0; }
+  function setUndoButtons() { $("undo").disabled = history.length === 0; var rb = $("redo"); if (rb) rb.disabled = future.length === 0; }
   function undo() {
     if (taking) { takeBack(); return; }         // an outline being drawn: Undo takes its last corner back
     var now = current();
@@ -8299,6 +8300,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   }
 
   function sync() {
+    // (every panel open in full: its More is no more)
+    state.pen.fold = true; ["pen", "hi", "shape"].forEach(function (k) { if (state.inks && state.inks[k]) state.inks[k].fold = true; });
+    state.noteUi.fold = state.textUi.fold = true; state.measFold = true;
     touchDoc();
     cmtSoon();      // and Comments, with the notes as they are now     // whatever changed is looked at again for the unsaved mark, a moment later
     var list = $("list"), tlist = $("textList"), counts = { note: 0, text: 0 };
@@ -9210,8 +9214,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // Draw, Highlighter and Shapes: the tool and its ink; a curve or outline being clicked out is finished first, and
   // what that says is what shows
   // ---------- Simple ----------
-  // The header's Simple switch (a setting, kept; a computer only: a phone has its own short panels). Five tools: Move,
-  // Draw, Text, Measure and the Eraser, with Add picture, Undo and Redo in their card. Draw is the Pen, the
+  // The header's Simple switch (a setting, kept; on a phone it is in the menu). Five tools: Move,
+  // Draw, Text, Measure and the Eraser, one row of them. Draw is the Pen, the
   // Highlighter and Shapes in one panel: what draws (Pen, Highlighter, Rectangle, Circle), two colours and two widths,
   // and the line (Solid, Dashed, Cloud, and an arrowhead at the end). Text is notes and texts in one: Note or Text,
   // two colours, three sizes and Delete. Measure is the dimension alone, with its scale. Everything else keeps what it
@@ -9264,21 +9268,64 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       $("simpleRow3").hidden = false;
       return;
     }
-    var cols = si.cols.map(function (c) { return simpleChip(c, p.color === c, function () { state.pen.color = c; sync(); }); });
-    var ws = si.widths.map(function (v, k) {
-      var nm = k ? "Thick" : "Thin";
-      return simpleKey(nm, widthSvg(kind, v, p.tip), p.width === v, function () { state.pen.width = v; sync(); render(); }, { title: nm + " · " + widthName(kind, v) });
-    });
-    simpleRow($("simpleRow2"), "Colour and width", cols.concat(ws));
-    var lines = ["", "dash", "cloud"].map(function (d) {
-      return simpleKey(LINES[d].name, kitSvg(LINES[d].svg, true), (p.dash || "") === d, function () { state.pen.dash = d; sync(); }, { title: "Line · " + (LINES[d].title || LINES[d].name) });
-    });
-    var closed = !!FORMS[p.form].closed, head = !closed && !!headOk(p.end);
-    lines.push(simpleKey("Arrow", headSvg(headOk(p.endLook) || "arrow", false), head, function () {
-      state.pen.end = headOk(state.pen.end) ? "" : headOk(state.pen.endLook) || "arrow"; sync();
-    }, { title: closed ? "Arrow · for lines" : "Arrow · an arrowhead at the end of the line", disabled: closed }));
-    simpleRow($("simpleRow3"), "Line", lines);
+    // On a computer each key holds one of its kind, and its corner menu (or a click on it while it is in use) chooses
+    // what it holds, as the full panels' keys do: the two colours and two widths each ink has, the three lines, and
+    // the arrowhead's look. What they hold is kept with the settings.
+    var ui = simpleUi(kind), r2 = simpleSubs($("simpleRow2"), ["simpleCols", "simpleWidths"]);
+    $("simpleRow2").setAttribute("aria-label", "Colour and width");
+    kitRow(r2[0], { sig: "s|" + kind + "|" + ui.cols.join(), kind: "colour", fixed: [], slots: ui.cols, options: Object.keys(COLORS), value: p.color,
+      other: "Choose this key's colour", flyLabel: "Colour for this key", own: true,
+      pick: function (c) { state.pen.color = c; sync(); },
+      fill: function (k, c) { simpleUi(inkKind()).cols[k] = c; } });
+    var wItem = function (v) { return { name: widthName(kind, v), title: "Width · " + widthName(kind, v), svg: widthSvg(kind, v, state.pen.tip) }; };
+    kitRow(r2[1], { sig: "s|" + kind + "|" + p.tip + "|" + ui.widths.join(), kind: "key", fixed: [], slots: ui.widths, options: INKS[kind].widths.map(function (a) { return a[0]; }), value: p.width,
+      other: "Choose this key's width", flyLabel: "Width for this key", item: wItem,
+      pick: function (v) { state.pen.width = +v; sync(); render(); },
+      fill: function (k, v) { simpleUi(inkKind()).widths[k] = +v; } });
+    var r3 = simpleSubs($("simpleRow3"), ["simpleLines"], simpleArrowSlot());
+    $("simpleRow3").setAttribute("aria-label", "Line");
+    var lineItem = function (d) { return { name: LINES[d].name, title: "Line · " + (LINES[d].title || LINES[d].name), svg: kitSvg(LINES[d].svg, true) }; };
+    kitRow(r3[0], { sig: "s|" + state.simpleLines.join(), kind: "key", fixed: [], slots: state.simpleLines, options: LINE_FIXED.concat(LINE_SLOT), value: p.dash || "",
+      other: "Choose this key's line", flyLabel: "Line for this key", item: lineItem,
+      pick: function (d) { state.pen.dash = d; sync(); },
+      fill: function (k, d) { state.simpleLines[k] = d; } });
+    // the arrowhead at the end: a switch, its menu every look (off: none)
+    var closed = !!FORMS[p.form].closed, on = closed ? "" : headOk(p.end), face = on || headOk(p.endLook) || "arrow", ab = $("simpleArrow");
+    kitSwitch(ab, { on: !!on, value: face, options: HEAD_KEYS, flyLabel: "Arrowhead",
+      title: closed ? "Arrow · for lines" : "Arrow · " + (on ? HEAD_LOOKS[on].name : "off: a click puts on " + HEAD_LOOKS[face].name.toLowerCase()),
+      item: function (v) { var h = HEAD_LOOKS[v]; return { name: h.name, title: h.title || h.name, svg: headSvg(v, false) }; },
+      toggle: function () { state.pen.end = headOk(state.pen.end) ? "" : headOk(state.pen.endLook) || "arrow"; sync(); },
+      pick: function (v) { state.pen.end = state.pen.endLook = v; sync(); }, flip: on ? "" : face });
+    ab.disabled = $("simpleArrowMenu").disabled = closed;
     $("simpleRow3").hidden = false;
+  }
+  // Simple's own keys: each ink's two colours and two widths, and the three lines (settings, kept)
+  function simpleUi(kind) {
+    if (!state.simpleUi) state.simpleUi = {};
+    var u = state.simpleUi[kind];
+    if (!u) u = state.simpleUi[kind] = { cols: SIMPLE_INK[kind].cols.slice(), widths: SIMPLE_INK[kind].widths.slice() };
+    return u;
+  }
+  // the parts of a row the kit makes keys in (made again when a row was made otherwise: Text's, or a phone's), and
+  // after them what else the row holds
+  function simpleSubs(row, ids, after) {
+    var ok = ids.every(function (id, k) { return row.children[k] && row.children[k].id === id; }) && (!after || row.children[ids.length] === after);
+    if (!ok) {
+      if (kitFlyNow && row.contains(kitFlyNow.el)) kitFlyClose(false);
+      row.innerHTML = "";
+      ids.forEach(function (id) { var d = document.createElement("div"); d.id = id; d.className = "sub"; row.appendChild(d); });
+      if (after) row.appendChild(after);
+    }
+    return ids.map(function (id) { return $(id); });
+  }
+  var simpleArrowEl = null;
+  function simpleArrowSlot() {
+    if (!simpleArrowEl) {
+      simpleArrowEl = document.createElement("span"); simpleArrowEl.className = "slot";
+      simpleArrowEl.innerHTML = '<button type="button" class="key" id="simpleArrow" aria-pressed="false" aria-label="Arrow"></button>' +
+        '<button type="button" class="tri" id="simpleArrowMenu" aria-haspopup="true" aria-expanded="false" aria-label="Arrowhead look" title="Arrowhead look"></button>';
+    }
+    return simpleArrowEl;
   }
   function simpleText() {
     var asText = state.tool === "text", kind = asText ? "text" : "note";
@@ -9296,12 +9343,6 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var row2 = szs.map(function (v, k) {
       return simpleKey(names[k], kitSizeSvg(px[k]), Math.abs((look.size || 0) - v) < 1e-6, function () { setNoteSize(v); render(); }, { title: "Size · " + names[k] });
     });
-    // (a phone on its side: the three sizes one key, a tap the next, so that the words box and the keys fit its height)
-    if (LAND.matches) {
-      var at = -1; szs.forEach(function (v, k) { if (Math.abs((look.size || 0) - v) < 1e-6) at = k; });
-      var nx = (at + 1) % 3, shown = at < 0 ? 1 : at;
-      row2 = [simpleKey(names[shown], kitSizeSvg(px[shown]), false, function () { setNoteSize(szs[nx]); render(); }, { title: "Size · " + (at < 0 ? "tap for " + names[nx].toLowerCase() : names[at] + " · tap for " + names[nx].toLowerCase()) })];
-    }
     var del = state.picks.length ? (many ? "Delete " + state.picks.length : "Delete") : "Delete";
     var db = kitCmd(del, kitSvg('<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>'), { title: sel ? del : "Delete · pick a " + kind + " first", onClick: function () { $("del").click(); } });
     db.disabled = !sel;
@@ -9311,12 +9352,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   }
   function syncSimple() {
     var on = simpleOn(), t = state.tool;
-    document.body.classList.toggle("simple", on);
+    if (document.body.classList.contains("simple") !== on) { document.body.classList.toggle("simple", on); colTop(); }   // (on its side, the settings sit under the tools, fewer now or more)
     $("simpleBtn").setAttribute("aria-pressed", String(!!state.simple));
     $("simpleBtn").title = state.simple ? "Simple is on: click for every tool and setting" : "Simple: five tools and a few keys each";
     var show = on && (t === "draw" || t === "note" || t === "text");
     $("simplePanel").hidden = !show;
-    $("toolUndo").disabled = $("undo").disabled;
     if (on) {
       // Draw lit for any of its three inks, Text for a note or a text
       $("toolDraw").setAttribute("aria-pressed", String(t === "draw"));
@@ -9344,9 +9384,6 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     sync(); render(); saveSettings();
     status(state.simple ? "Simple: five tools and a few keys each. Switch Simple off for every tool and setting." : "Every tool and setting.");
   });
-  $("toolUndo").addEventListener("click", undo);
-  $("redo").addEventListener("click", redo);
-  $("toolSet").addEventListener("click", function () { $("setBtn").click(); });
   function toInk(kind) { var was = !!taking; setTool("draw"); setInk(kind, was); }
   $("toolDraw").addEventListener("click", function () { if (simpleOn()) { setTool("draw"); return; } toInk("pen"); });
   $("toolHi").addEventListener("click", function () { toInk("hi"); });
@@ -17594,7 +17631,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
                                 ratio: state.ratio, eraserTip: state.eraserTip, wheelErase: !!state.wheelErase, own: state.ownColor || "", strip: state.stripW || 0, stripFolded: !!state.stripFolded,
                                 pagesAt: pagesAt(), stripH: state.stripH || 0,
                                 measMode: state.measMode, groups: groups, groupSeq: state.groupSeq, tcols: tcols(), tcolSeq: state.tcolSeq, takeSel: state.takeSel, takeLab: state.takeLab, takeSlots: state.takeSlots,
-                                measFold: !!state.measFold, measOnly: !!state.measOnly, totScope: state.totScope === "doc" ? "doc" : "page", stampSlots: state.stampSlots, lineSlots: state.lineSlots, lineWSlots: state.lineWSlots, csv: state.csv || "", simple: !!state.simple });
+                                measFold: !!state.measFold, measOnly: !!state.measOnly, totScope: state.totScope === "doc" ? "doc" : "page", stampSlots: state.stampSlots, lineSlots: state.lineSlots, lineWSlots: state.lineWSlots, csv: state.csv || "", simple: !!state.simple, simpleUi: state.simpleUi || null, simpleLines: state.simpleLines });
     if (text === savedSettings) return;
     try { localStorage.setItem(SETTINGS_KEY, text); savedSettings = text; } catch (err) { /* not kept: fine */ }
   }
@@ -17644,6 +17681,14 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     state.pen = inkCopy(state.inks[kindNow], kindNow);
     state.eraser = num(d.eraser, 3, 100, state.eraser);
     state.simple = d.simple === true;
+    // Simple's keys: two colours and two widths for each ink, and three lines
+    if (d.simpleUi && typeof d.simpleUi === "object") ["pen", "hi", "shape"].forEach(function (k) {
+      var o = d.simpleUi[k]; if (!o || typeof o !== "object" || !SIMPLE_INK[k]) return;
+      var cs = Array.isArray(o.cols) ? o.cols : [], ws = Array.isArray(o.widths) ? o.widths : [];
+      if (!state.simpleUi) state.simpleUi = {};
+      state.simpleUi[k] = { cols: SIMPLE_INK[k].cols.map(function (c, j) { return validColor(cs[j], c); }), widths: SIMPLE_INK[k].widths.map(function (w, j) { return num(ws[j], PEN_MIN, PEN_MAX, w); }) };
+    });
+    if (Array.isArray(d.simpleLines) && d.simpleLines.length === 3) state.simpleLines = d.simpleLines.map(function (v, j) { return typeof v === "string" && dashOk(v) === v ? v : ["", "dash", "cloud"][j]; });
     var st = d.style;
     // each panel's colour slots and its More, kept with the look (since the panels were made of the kit)
     var ui = function (o) { o = o && typeof o === "object" ? o : {}; var sl = Array.isArray(o.slots) ? o.slots : []; return { slots: [validColor(sl[0], "blue"), validColor(sl[1], "green")], fold: o.fold === true, sizeSlot: typeof o.sizeSlot === "number" && isFinite(o.sizeSlot) ? o.sizeSlot : null,
