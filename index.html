@@ -383,6 +383,9 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 /* a box filling the rest of its row: the scale beside its corner menu, the Pen's scale beside Length */
 #scaleRow > .disp, #lenRow > .disp { flex: 1 1 auto; }
 #picBtn { display: none; }
+/* the Highlighter is the Pen's switch now (in its title bar): its key in the tools stays, out of sight, for H and
+   the code that presses it; Edit PDF has its slot */
+#tools #toolHi { display: none; }
 /* (a phone upright: Simple's keys as big as the tools over them, spread along the card) */
 @media (max-width: 760px) and (orientation: portrait) {
   aside > #simplePanel { justify-content: space-between; padding: 4px 8px; }
@@ -668,7 +671,7 @@ body.pro-lock .pro-mark::after { content: ""; position: absolute; top: 3px; righ
 .seg button:has(svg.shape) { padding: 6px 4px; }
 .segrow { display: flex; gap: 6px; }
 .segrow .seg { flex: 1 1 0; }
-/* the tool wheel: the tools in a ring round the pointer, opened with the wheel button (as in Grasshopper) */
+/* the tool wheel: the tools in a ring round the pointer, opened with the wheel button or a right-drag (as in Grasshopper) */
 #wheel { position: absolute; z-index: 6; width: 0; height: 0; pointer-events: none; }
 #wheel[hidden] { display: none; }
 /* only the round tool buttons show: the disc and the hub just mark out the wheel's place, unseen */
@@ -1096,7 +1099,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   <div id="stripGrip" role="separator" aria-orientation="vertical" aria-label="Page strip width" tabindex="0" title="Drag to make the page strip wider or narrower"></div>
   <section id="stage" aria-label="Image stage">
     <input id="cellEdit" type="text" hidden autocomplete="off" spellcheck="false" aria-label="Table cell" title="Enter: the cell below · Tab: the next along · Esc: as it was">
-    <canvas id="view" tabindex="0" aria-label="Render with notes. The left button uses the tool that is on, the wheel button opens the tool wheel (with Legacy controls on in Options it erases, and dragging with the right button adds a note), a right-click opens a menu. D, N and M switch between Draw, Notes and Measure. Ctrl or Cmd+Z to undo."></canvas>
+    <canvas id="view" tabindex="0" aria-label="Render with notes. The left button uses the tool that is on, the wheel button or a right-drag opens the tool wheel (with Legacy controls on in Options it erases, and dragging with the right button adds a note), a right-click opens a menu. D, N and M switch between Draw, Notes and Measure. Ctrl or Cmd+Z to undo."></canvas>
     <div id="hint"></div>
     <div id="hud" hidden></div>
     <div class="panel" id="tipBar" role="group" aria-label="Arrow end" hidden></div>
@@ -1112,7 +1115,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       <button id="toolText" aria-pressed="false" aria-label="Text" title="Text (X): a click puts words on the page, with no shape or leader"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5h14M12 5.5v13M9 18.5h6"/></svg></button>
       <button id="toolMeasure" aria-pressed="false" aria-label="Measure" title="Measure (M): dimensions, and areas, lengths and counts as its modes; M again for the next"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16.5L16.5 3 21 7.5 7.5 21z"/><path d="M7.2 12.3l2 2M10.2 9.3l2 2M13.2 6.3l2 2"/></svg></button>
       <button id="toolErase" aria-pressed="false" aria-label="Eraser" title="Eraser (E): the left button erases"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(-45 12 11)"><rect x="4" y="7" width="16" height="8" rx="2"/><rect x="4" y="7" width="6.5" height="8" rx="2" fill="currentColor"/></g><path d="M10 21h10"/></svg></button>
-      <!-- (a phone on its side: the column of tools, two to a row, has a spare slot by the menu key) -->
+      <!-- (a phone on its side: the column of tools, two to a row, ending in Add picture and the menu key) -->
       <button id="picBtn" type="button" aria-label="Add picture" title="Add a picture onto this page"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M21 15.5l-5-5L5 19.5"/></svg></button>
       <!-- (Simple: Undo and Redo fill the tools' card) -->
       <button id="toolUndo" type="button" aria-label="Undo" title="Undo (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
@@ -1200,6 +1203,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       <div class="tbar">
         <h2 class="tname" id="penTitle">Pen</h2>
         <!-- Length: in the title bar, rolled up or down, so it is one click away whatever is drawn -->
+        <!-- (the Pen's and the Highlighter's: the Highlighter switch, #penHiKey, here instead of Length, which goes to
+             the last slot of the arrowheads' row rolled down; Shapes keeps Length here) -->
         <button type="button" class="key" id="showLen" aria-pressed="true" aria-label="Length" title="Length: a straight line shows its length while you draw it (with Shift, or Ortho on), a shape its sizes"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14M21 5v14M6 12h12M8.5 9.5 6 12l2.5 2.5M15.5 9.5 18 12l-2.5 2.5"/></svg></button>
         <button type="button" class="cmd more" id="penMore" aria-expanded="false" aria-controls="penFold" aria-label="More" title="More"></button>
       </div>
@@ -1228,7 +1233,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
            up, one key each for the width and the arrowheads, opening their menus -->
       <div id="penSpare" hidden>
         <button type="button" class="key opens" id="penWidthKey" aria-haspopup="true" aria-expanded="false" aria-label="Width" title="Width"></button>
-        <button type="button" class="key" id="penSee" aria-pressed="false" aria-label="See-through" title="See-through · the shape drawn as the Highlighter draws, the drawing showing through it"><svg class="pg w" viewBox="0 0 32 24" width="27" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="20" height="13" rx="1.5" fill="currentColor" fill-opacity=".35" stroke="none"/><path d="m16.5 14.5 9-9 3 3-9 9h-3z"/><path d="M22.5 8.5l3 3"/></svg></button>
+        <button type="button" class="key" id="penSee" aria-pressed="false" aria-label="Highlighter (see-through)" title="Highlighter · the shape drawn see-through, as a highlighter draws, the drawing showing through it"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(45 12 11)"><rect x="8.75" y="0.5" width="6.5" height="11" rx="1.6"/><path d="M9.75 11.5v2.5h4.5v-2.5"/><path d="M10.6 14h2.8l-0.4 3.6h-2z" fill="currentColor"/></g><path d="M3 21.5h12" stroke-width="3" opacity="0.4"/></svg></button>
+        <button type="button" class="key" id="penHiKey" aria-pressed="false" aria-label="Highlighter" title="Highlighter (H): on, the line is wide and see-through; off, the Pen"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(45 12 11)"><rect x="8.75" y="0.5" width="6.5" height="11" rx="1.6"/><path d="M9.75 11.5v2.5h4.5v-2.5"/><path d="M10.6 14h2.8l-0.4 3.6h-2z" fill="currentColor"/></g><path d="M3 21.5h12" stroke-width="3" opacity="0.4"/></svg></button>
         <button type="button" class="key opens" id="arrowKey" aria-haspopup="true" aria-expanded="false" aria-label="Arrowheads" title="Arrowheads"></button>
       </div>
       <!-- how much Sketching evens a line out: a slider under its four amounts, in its menu -->
@@ -1642,7 +1648,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       <label class="check" for="rulers">Rulers<input type="checkbox" role="switch" id="rulers"></label>
       <p class="note">Along the top and left of the drawing: in its units once it has a scale, in pixels before.</p>
       <label class="check" for="wheelErase">Legacy controls<input type="checkbox" role="switch" id="wheelErase"></label>
-      <p class="note">On: wheel erases, right-drag adds a note. Off: wheel opens the tool wheel, the left button uses the tool.</p>
+      <p class="note">On: wheel erases, right-drag adds a note. Off: wheel or right-drag opens the tool wheel, the left button uses the tool.</p>
       <div class="optrow"><label for="myName">Your name</label><input id="myName" class="entry" type="text" maxlength="80" autocomplete="name" spellcheck="false" placeholder="Name"></div>
       <p class="note">On each note you make, with the date: in Comments, the markup report, and the PDF's own comments. Kept in this browser.</p>
       <div class="optgroup" id="foldBox" hidden>
@@ -5735,7 +5741,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     // (Length goes with them on a phone, beside Ortho; on a computer it is in the title bar of the Pen, Shapes and the
     // Highlighter)
     if (PHONE.matches) { if (len.parentNode !== d) d.insertBefore(len, $("snapBtn")); }
-    else if (len.parentNode !== $("penMore").parentNode) $("penMore").parentNode.insertBefore(len, $("penMore"));
+    else if (len.parentNode === d) { $("penSpare").appendChild(len); if (typeof sync === "function") sync(); }   // (syncPen puts it in its place)
     if (dockWide.matches) { if (d.parentNode !== a) a.appendChild(d); }
     else if (PHONE.matches) { if (d.parentNode !== document.querySelector("header")) document.querySelector("header").appendChild(d); }   // (in the menu's card)
     else if (d.parentNode !== stage) stage.insertBefore(d, $("editBar"));
@@ -6472,7 +6478,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
          : "Tap, or drag out, to place a note · drag a pill or its dot to move it")
       : !state.wheelErase
       ? (t === "erase" ? "Left-drag erases" : t === "measure" ? meas : t === "note" ? "Left-drag from a spot places a note, a click puts one there" : t === "draw" ? penDoes : "Left-drag draws")
-        + " · wheel button: tool wheel · right-click for a menu · Shift " + (t === "erase" ? "erases in a straight line" : "keeps lines straight")
+        + " · wheel button or right-drag: tool wheel · right-click for a menu · Shift " + (t === "erase" ? "erases in a straight line" : "keeps lines straight")
       : t === "erase" ? "Left-drag erases · right-drag adds a note · right-click for a menu · Shift erases in a straight line"
       : (t === "measure" ? meas : t === "draw" ? penDoes : "Left-drag draws") + " · wheel-drag erases · right-drag adds a note · right-click for a menu · Shift keeps lines straight";
     canvas.style.cursor = t === "move" || t === "pdf" ? "default" : "crosshair";
@@ -7073,7 +7079,13 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var formItem = function (f) { return { name: FORMS[f].name, title: COARSE && FORMS[f].touch || FORMS[f].title, svg: kitSvg(FORMS[f].svg, true) }; };
     // the Pen and the Highlighter: freehand, a polyline and a curve, the line beside them; Shapes: its row of shapes,
     // and its fill
-    if (kind !== "shape") kitRow($("penShape"), { sig: "pen", kind: "key", fixed: PEN_FORMS, value: p.form, item: formItem, pick: setForm,
+    // (rolled up on a computer: Freehand, then one key for a polyline or a curve, its corner menu the other)
+    var penUp = !p.fold && !PHONE.matches, pcSlot = own(SKETCH_NAMES, p.forms[2]) && p.forms[2] !== "polygon" ? p.forms[2] : "poly";
+    if (kind !== "shape" && penUp) kitRow($("penShape"), { sig: "penUp|" + pcSlot, kind: "key", fixed: ["free"], slots: [pcSlot], slotOptions: [["poly", "curve"]], value: p.form,
+      other: "Polyline or curve", flyLabel: "Polyline or curve", item: formItem, pick: setForm,
+      fill: function (k, f) { state.pen.forms[2] = f; },
+      preview: function (f) { penPreview(f ? { form: f } : null); } });
+    else if (kind !== "shape") kitRow($("penShape"), { sig: "pen", kind: "key", fixed: PEN_FORMS, value: p.form, item: formItem, pick: setForm,
       preview: function (f) { penPreview(f ? { form: f } : null); } });
     else {
       kitRow($("penShape"), { sig: kind + "|" + p.forms.join(), kind: "key", fixed: SHAPE_FIXED, slots: p.forms, slotOptions: SHAPE_GROUPS, slotAt: SHAPE_SLOT_AT, value: p.form,
@@ -7149,7 +7161,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     // had last); rolled down, the two switches with their looks and sizes
     var headFace = function (v) {
       var e = headOk(p.endLook) || "arrow", s0 = headOk(p.startLook) || "arrow";
-      if (v === "none") return kitSvg('<path d="M4 12h24"/><path d="M28 12 21 8v8z" opacity=".3" stroke-width="1.2"/>', true);
+      // (none: still an arrow, its head greyed and hollow, so the key never looks like the Line key beside it)
+      if (v === "none") return kitSvg('<path d="M4 12h17"/><path d="M28 12 21 8v8z" opacity=".45" stroke-width="1.4"/>', true);
       if (v === "end") return headSvg(e, false);
       if (v === "start") return headSvg(s0, true);
       return kitSvg(HEAD_LOOKS[e].svg + '<g transform="matrix(-1 0 0 1 32 0)">' + HEAD_LOOKS[s0].svg + "</g>", true);
@@ -7158,9 +7171,19 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var hv = noEnd ? "none" : headOk(p.start) && headOk(p.end) ? "both" : headOk(p.end) ? "end" : headOk(p.start) ? "start" : "none", ak = $("arrowKey");
     var akSig = (p.endLook || "") + "|" + (p.startLook || "");
     if (ak._sig !== akSig) { ak._sig = akSig; ak._v = undefined; }
-    kitMenuKey(ak, { value: hv, title: "Arrowheads · " + HEAD_ENDS[hv].replace(/^Arrowheads? /, "").replace(/^No arrowheads$/, "none"), options: ["none", "end", "start", "both"], flyLabel: "Arrowheads",
+    kitMenuKey(ak, { value: hv, title: "Arrowheads · " + HEAD_ENDS[hv].replace(/^Arrowheads? /, "").replace(/^No arrowheads$/, "none"), options: ["none", "end", "start", "both"], flyLabel: "Arrowheads", face: headFace,
       ids: { none: "headsNone", end: "headsEnd", start: "headsStart", both: "headsBoth" },
-      item: function (v) { return { name: HEAD_ENDS[v], title: HEAD_ENDS[v], svg: headFace(v) }; },
+      item: function (v) { return { name: HEAD_ENDS[v], title: HEAD_ENDS[v], svg: v === "none" ? kitSvg('<path d="M4 12h24"/>', true) : headFace(v) }; },
+      // under the four ends, the look they take (both ends), which puts one on at the end if none is
+      more: { label: "Look", options: HEAD_KEYS, marked: headOk(p.end) || headOk(p.start) ? (headOk(p.end) || headOk(p.start)) : null,
+        item: function (v) { var h = HEAD_LOOKS[v]; return { name: h.name, title: h.title || h.name, svg: headSvg(v, false) }; },
+        pick: function (v) {
+          var e = headOk(state.pen.end), st0 = headOk(state.pen.start);
+          state.pen.endLook = state.pen.startLook = v;
+          if (!e && !st0) state.pen.end = v; else { if (e) state.pen.end = v; if (st0) state.pen.start = v; }
+          sync();
+        },
+        preview: function (v) { if (v == null) { penPreview(null); return; } var on = headOk(p.end) || headOk(p.start); penPreview({ end: !on || headOk(p.end) ? v : "", start: headOk(p.start) ? v : "" }); } },
       pick: function (v) {
         state.pen.end = v === "end" || v === "both" ? headOk(state.pen.endLook) || "arrow" : "";
         state.pen.start = v === "start" || v === "both" ? headOk(state.pen.startLook) || "arrow" : "";
@@ -7208,7 +7231,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     // Highlighter: the line beside their forms, the brush beside the arrowheads. (Moved only when they are elsewhere,
     // so that a key keeps the focus.)
     var shp = kind === "shape", line = $("penLine"), brush = $("penBrush");
-    $("penFillRow").hidden = !shp; $("penArrows").hidden = shp;
+    $("penFillRow").hidden = !shp; $("penArrows").hidden = shp || (!p.fold && !PHONE.matches);
     // Rolled up (to begin with), one key for each: the Pen's form row with the Line key, the colours, then the Width,
     // the Arrowheads, Sketching and the Brush; Shapes' shapes, the colours, then the Width, the Line, the Fill and its
     // colour. Rolled down (More), rows of four: the colours, the widths and the line types each a row, the forms with
@@ -7217,7 +7240,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     // keeps the focus.)
     var exp = !!p.fold && !PHONE.matches, sk = $("penSketch").parentNode, as = $("arrowStart").parentNode, ae = $("arrowEnd").parentNode, fs = $("penFill").parentNode;
     var wk = $("penWidthKey"), ak = $("arrowKey"), fc = $("penFillc"), see = $("penSee");
-    $("penWidth").hidden = !exp; $("penLines").hidden = !exp;
+    // (rolled up on a computer, the Pen's and the Highlighter's widths are a row of four too: thickness at a glance)
+    var upDesk = !exp && !PHONE.matches && !shp;
+    $("penWidth").hidden = !exp && !upDesk; $("penLines").hidden = !exp && !upDesk;
     var used = [];
     var place = function (row, els) {
       els.forEach(function (el, i) { if (row.children[i] !== el) row.insertBefore(el, row.children[i] || null); used.push(el); });
@@ -7227,19 +7252,28 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     // See-through)
     var one = PHONE.matches;
     if (!shp) {
-      place($("penFormRow"), [$("penShape"), exp ? sk : line]);
-      place($("penArrows"), exp ? [as, ae, brush] : [wk, ak, sk, brush]);
+      // (rolled up on a computer: Freehand, Polyline or curve and the arrowhead switch at each end; the colours; the
+      // widths; the line types. Sketching and the Brush are under More)
+      place($("penFormRow"), exp ? [$("penShape"), sk] : upDesk ? [$("penShape"), as, ae] : [$("penShape"), line]);
+      if (exp) place($("penArrows"), [as, ae, brush, $("showLen")]); else if (!upDesk) place($("penArrows"), [wk, ak, sk, brush, $("penHiKey")]);   // (a phone: the Highlighter the eighth key)
     } else {
       place($("penFormRow"), [$("penShape")]);
-      place($("penFillRow"), exp ? [fs, fc, brush, see] : one ? [wk, line, fs, fc, brush, see] : [wk, line, fs, fc]);
+      // (on a computer See-through, Shapes' highlighter, is in the title bar, and Length here rolled down)
+      place($("penFillRow"), exp ? [fs, fc, brush, $("showLen")] : one ? [wk, line, fs, fc, brush, see] : [wk, line, fs, fc]);
     }
-    [line, brush, sk, as, ae, fs, fc, wk, ak, see].forEach(function (el) { if (used.indexOf(el) < 0 && el.parentNode !== $("penSpare")) $("penSpare").appendChild(el); });
-    $("penArrows").setAttribute("aria-label", exp ? "Arrowheads and brush" : "Width, arrowheads, sketching and brush");
+    // the title bar: the Highlighter switch (the Pen and the Highlighter), or Length (Shapes), before More
+    // (a phone: Length is with Ortho and Snap, placeDock)
+    var hiK = $("penHiKey"), lenK = $("showLen"), tb = $("penMore").parentNode, top = shp ? see : hiK;
+    if (!one) { if (top.parentNode !== tb) tb.insertBefore(top, $("penMore")); used.push(top); }
+    else used.push(lenK);
+    hiK.setAttribute("aria-pressed", String(kind === "hi"));
+    [line, brush, sk, as, ae, fs, fc, wk, ak, see, hiK, lenK].forEach(function (el) { if (used.indexOf(el) < 0 && el.parentNode !== $("penSpare")) $("penSpare").appendChild(el); });
+    $("penArrows").setAttribute("aria-label", exp ? "Arrowheads, brush and highlighter" : "Width, arrowheads, sketching and brush");
     $("penFillRow").setAttribute("aria-label", exp ? "Fill, brush and see-through" : "Width, line and fill");
     penRows();
     $("showLen").setAttribute("aria-pressed", String(!!state.showLen));
     kitFold($("penMore"), $("penFold"), exp);
-    $("penMore").title = p.fold ? "Fewer keys: one key for each setting" : "More keys: the widths, the line types and the arrowheads in rows of four";
+    $("penMore").title = p.fold ? "Fewer keys: the forms, the arrowheads, the colours, the widths and the line types" : "More keys: the line types, the arrowhead at each end, Sketching and the brush";
     // Arrowheads: for freehand and straight lines, polylines and curves (left open); not for Shapes' shapes, all
     // closed. A fill: for those (Shapes' own).
     var noEnd = !!FORMS[p.form].closed, en = headOk(p.end), st = headOk(p.start);
@@ -8683,10 +8717,13 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     takeEnd();
     kitFlyClose(false);
     penLook = null;
-    state.inks[inkKind()] = inkCopy(state.pen);
+    var from = inkKind(), fold = !!state.pen.fold;
+    state.inks[from] = inkCopy(state.pen);
     state.pen = inkCopy(state.inks[kind], kind);
+    // (the Pen and the Highlighter are one tool, the Highlighter a switch in it: its panel stays rolled up or down)
+    if ((from === "pen" || from === "hi") && (kind === "pen" || kind === "hi")) state.pen.fold = fold;
     sync();
-    if (!was) status(kind === "hi" ? "Highlighter: a wide see-through line. Draw (D) goes back to the pen."
+    if (!was) status(kind === "hi" ? "Highlighter on: a wide see-through line. Its switch at the top of the Pen's panel, or H, goes back to the pen."
          : kind === "shape" ? "Shapes · " + FORMS[state.pen.form].name + ". S again for the next shape." : "Pen.");
   }
   // the Draw, Shapes and Highlighter keys: the one whose ink is on, with the tool
@@ -8704,7 +8741,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     switchByPointer = false;
     setTool(state.tool);   // the hint under the image says what the wheel button does
     writeKeys();           // and the shortcuts in Options say what the buttons do now
-    status(state.wheelErase ? "Legacy controls on." : "Legacy controls off: the wheel button opens the tool wheel.");
+    status(state.wheelErase ? "Legacy controls on." : "Legacy controls off: the wheel button or a right-drag opens the tool wheel.");
   });
   // Length, a key in the rows rolled down (the scale under them): on, with no scale yet, it asks for the scale
   $("showLen").addEventListener("click", function () {
@@ -9313,6 +9350,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   function toInk(kind) { var was = !!taking; setTool("draw"); setInk(kind, was); }
   $("toolDraw").addEventListener("click", function () { if (simpleOn()) { setTool("draw"); return; } toInk("pen"); });
   $("toolHi").addEventListener("click", function () { toInk("hi"); });
+  // the Pen's panel, rolled down: the Highlighter as a switch in the last slot of its arrowheads' row (off: the Pen)
+  $("penHiKey").addEventListener("click", function () { toInk(inkKind() === "hi" ? "pen" : "hi"); });
   $("toolShape").addEventListener("click", function () { toInk("shape"); });
   $("libMore").addEventListener("click", function () { libOpen = !libOpen; sync(); });
   $("toolText").addEventListener("click", function () { setTool(simpleOn() && state.simpleText !== "text" ? "note" : "text"); });
@@ -9563,7 +9602,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     return false;
   }
   // ---------- the tool wheel ----------
-  // A click with the wheel button opens the tools in a ring round the pointer. Click one, or hold the button,
+  // A click with the wheel button, or a drag with the right button, opens the tools in a ring round the pointer. Click one, or hold the button,
   // move towards one and let go. A click in the middle, far outside, with another button, or Esc closes it.
   var WHEEL_TOOLS = ["toolMove", "toolDraw", "toolShape", "toolPdf", "toolNote", "toolText", "toolMeasure", "toolErase"];
   var WHEEL_KEYS = ["V", "D", "S", "P", "N", "X", "M", "E"];
@@ -10020,7 +10059,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       return;
     }
     if (rightBtn && (!state.wheelErase || taking)) {
-      // with the tool wheel (or while an outline is drawn) the right button only opens the menu: a right-drag does nothing
+      // with the tool wheel on, a right-click opens the menu and a right-drag opens the tool wheel (see the pointer's
+      // moves); while an outline is drawn a right-drag does nothing
       drag = { part: "rclick", right: true, menuOnly: true, sx: e.clientX, sy: e.clientY, last: [p.x, p.y], typing: wasTyping };
       canvas.setPointerCapture(e.pointerId);
       return;
@@ -10850,7 +10890,14 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       render();
       return;
     }
-    if (drag.menuOnly) { if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) >= 5) drag.dragged = true; return; }
+    if (drag.menuOnly) {
+      if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 5) return;
+      drag.dragged = true;
+      // a right-drag opens the tool wheel where the button went down: let go over a tool to switch to it, or
+      // let go near the middle and the wheel stays open to be clicked (not while an outline is being drawn)
+      if (!taking) { openWheel(drag.sx, drag.sy); drag = { part: "wheel", right: true }; wheelTrack(e.clientX, e.clientY); }
+      return;
+    }
     if (drag.part === "rclick" || drag.part === "sizewait") {
       if (drag.sizing) {
         trackPointer(e);
@@ -11251,7 +11298,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (d.part === "colw") { if (!d.moved) history.pop(); sync(); render(); return; }
     if (d.part === "cellClick") { if (!cancelled) { selectPic(d.cell.q); sync(); render(); openCell(d.cell); } return; }
     if (d.part === "wheel") {
-      // let go of the wheel button: after moving out to a tool, that tool; after a plain click the wheel stays open
+      // let go of the wheel button (or the right button, after a right-drag): after moving out to a tool, that
+      // tool; after a plain click the wheel stays open
+      if (d.right) lastRightDrag = Date.now();
       if (!wheelOpen) return;
       if (cancelled === true) closeWheel();
       else if (wheelOpen.moved) { if (wheelOpen.hot >= 0) pickWheel(wheelOpen.hot); else closeWheel(); }
@@ -11852,7 +11901,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (e.key === "?") { e.preventDefault(); openKeys(true); return; }
     if (e.key === "v" || e.key === "V") setTool("move");
     if (e.key === "d" || e.key === "D") toInk("pen");
-    if (e.key === "h" || e.key === "H") toInk("hi");
+    if (e.key === "h" || e.key === "H") toInk(state.tool === "draw" && inkKind() === "hi" ? "pen" : "hi");
     // S: Shapes, from any other tool (the Pen and the Highlighter too); with Shapes on, its next shape along the
     // row, the slots' ones in their places, then the first again
     if (e.key === "F8") { e.preventDefault(); setOrtho(!state.ortho); return; }
@@ -14728,7 +14777,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       sync(); render();
       markSaved();
       status(how && how.note ? how.note : state.wheelErase ? "Image loaded. Left-drag draws, the wheel button erases, right-drag adds a note."
-        : "Image loaded. Left-drag uses the tool that is on; the wheel button opens the tool wheel.");
+        : "Image loaded. Left-drag uses the tool that is on; the wheel button or a right-drag opens the tool wheel.");
       fin(true);
     };
     im.onerror = function () { URL.revokeObjectURL(url); status("That image could not be read. Try exporting it as PNG or JPG."); fin(false); };
@@ -15657,7 +15706,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       table("Mouse", [
         ["Left button", we ? "Draw; with Move, Measure or the Eraser on, what that tool does" : "What the chosen tool does: draw, place a note, measure, erase or move"],
         ["Wheel button", we ? "Erase" : "A click opens the tool wheel round the pointer"]
-      ].concat(we ? [["Right button, dragged", "Add a note, its pill where you let go"]] : []).concat([
+      ].concat([["Right button, dragged", we ? "Add a note, its pill where you let go" : "Opens the tool wheel: let go over a tool to switch to it"]]).concat([
         ["Right-click", "The menu"],
         [k("Shift") + " + drag", "Keep it straight: a line, a dimension, a note's leader" + (we ? ", the eraser" : "") + "; a square or a true circle"],
         [k("Shift") + " + click", "A curve's or a polyline's next point at 15° steps from the last"],
@@ -15669,7 +15718,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         [k("Ctrl/Cmd") + " + wheel, or pinch", "Zoom at the pointer"],
         ["Wheel", "Scroll, when zoomed in; on a PDF, the next or previous page"]
       ]));
-      table("Tools", [[k("V"), "Move"], [k("D"), "Draw"], [k("S"), "Shapes; with it on, the next shape"], [k("H"), "Highlighter"], [k("N"), "Notes"], [k("X"), "Text"], [k("M"), "Measure"], [k("M") + " again", "Next Measure mode: dimension, area, length, count"], [k("E"), "Eraser"]]);
+      table("Tools", [[k("V"), "Move"], [k("D"), "Draw"], [k("S"), "Shapes; with it on, the next shape"], [k("H"), "Highlighter on or off, in Draw"], [k("N"), "Notes"], [k("X"), "Text"], [k("M"), "Measure"], [k("M") + " again", "Next Measure mode: dimension, area, length, count"], [k("E"), "Eraser"]]);
     });
     col(function () {
       table("Editing", [
