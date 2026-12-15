@@ -638,7 +638,7 @@ body.pro-lock .pro-mark::after { content: ""; position: absolute; top: 3px; righ
 .seg button:has(svg.shape) { padding: 6px 4px; }
 .segrow { display: flex; gap: 6px; }
 .segrow .seg { flex: 1 1 0; }
-/* the tool wheel: the tools in a ring round the pointer, opened with the wheel button (as in Grasshopper) */
+/* the tool wheel: the tools in a ring round the pointer, opened with the wheel button or a right-drag (as in Grasshopper) */
 #wheel { position: absolute; z-index: 6; width: 0; height: 0; pointer-events: none; }
 #wheel[hidden] { display: none; }
 /* only the round tool buttons show: the disc and the hub just mark out the wheel's place, unseen */
@@ -1031,7 +1031,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   <div id="stripGrip" role="separator" aria-orientation="vertical" aria-label="Page strip width" tabindex="0" title="Drag to make the page strip wider or narrower"></div>
   <section id="stage" aria-label="Image stage">
     <input id="cellEdit" type="text" hidden autocomplete="off" spellcheck="false" aria-label="Table cell" title="Enter: the cell below · Tab: the next along · Esc: as it was">
-    <canvas id="view" tabindex="0" aria-label="Render with notes. The left button uses the tool that is on, the wheel button opens the tool wheel (with Legacy controls on in Options it erases, and dragging with the right button adds a note), a right-click opens a menu. D, N and M switch between Draw, Notes and Measure. Ctrl or Cmd+Z to undo."></canvas>
+    <canvas id="view" tabindex="0" aria-label="Render with notes. The left button uses the tool that is on, the wheel button or a right-drag opens the tool wheel (with Legacy controls on in Options it erases, and dragging with the right button adds a note), a right-click opens a menu. D, N and M switch between Draw, Notes and Measure. Ctrl or Cmd+Z to undo."></canvas>
     <div id="hint"></div>
     <div id="hud" hidden></div>
     <div id="status" role="status" aria-live="polite">Blank canvas. Open, drop or paste a render to mark it up instead.</div>
@@ -1545,7 +1545,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       <label class="check" for="rulers">Rulers<input type="checkbox" role="switch" id="rulers"></label>
       <p class="note">Along the top and left of the drawing: in its units once it has a scale, in pixels before.</p>
       <label class="check" for="wheelErase">Legacy controls<input type="checkbox" role="switch" id="wheelErase"></label>
-      <p class="note">On: wheel erases, right-drag adds a note. Off: wheel opens the tool wheel, the left button uses the tool.</p>
+      <p class="note">On: wheel erases, right-drag adds a note. Off: wheel or right-drag opens the tool wheel, the left button uses the tool.</p>
       <div class="optrow"><label for="myName">Your name</label><input id="myName" class="entry" type="text" maxlength="80" autocomplete="name" spellcheck="false" placeholder="Name"></div>
       <p class="note">On each note you make, with the date: in Comments, the markup report, and the PDF's own comments. Kept in this browser.</p>
       <div class="optgroup" id="foldBox" hidden>
@@ -6281,7 +6281,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
          : "Tap, or drag out, to place a note · drag a pill or its dot to move it")
       : !state.wheelErase
       ? (t === "erase" ? "Left-drag erases" : t === "measure" ? meas : t === "note" ? "Left-drag from a spot places a note, a click puts one there" : t === "draw" ? penDoes : "Left-drag draws")
-        + " · wheel button: tool wheel · right-click for a menu · Shift " + (t === "erase" ? "erases in a straight line" : "keeps lines straight")
+        + " · wheel button or right-drag: tool wheel · right-click for a menu · Shift " + (t === "erase" ? "erases in a straight line" : "keeps lines straight")
       : t === "erase" ? "Left-drag erases · right-drag adds a note · right-click for a menu · Shift erases in a straight line"
       : (t === "measure" ? meas : t === "draw" ? penDoes : "Left-drag draws") + " · wheel-drag erases · right-drag adds a note · right-click for a menu · Shift keeps lines straight";
     canvas.style.cursor = t === "move" ? "default" : "crosshair";
@@ -8516,7 +8516,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     switchByPointer = false;
     setTool(state.tool);   // the hint under the image says what the wheel button does
     writeKeys();           // and the shortcuts in Options say what the buttons do now
-    status(state.wheelErase ? "Legacy controls on." : "Legacy controls off: the wheel button opens the tool wheel.");
+    status(state.wheelErase ? "Legacy controls on." : "Legacy controls off: the wheel button or a right-drag opens the tool wheel.");
   });
   // Length, a key in the rows rolled down (the scale under them): on, with no scale yet, it asks for the scale
   $("showLen").addEventListener("click", function () {
@@ -9237,7 +9237,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     return false;
   }
   // ---------- the tool wheel ----------
-  // A click with the wheel button opens the tools in a ring round the pointer. Click one, or hold the button,
+  // A click with the wheel button, or a drag with the right button, opens the tools in a ring round the pointer. Click one, or hold the button,
   // move towards one and let go. A click in the middle, far outside, with another button, or Esc closes it.
   var WHEEL_TOOLS = ["toolMove", "toolDraw", "toolShape", "toolHi", "toolNote", "toolText", "toolMeasure", "toolErase"];
   var WHEEL_KEYS = ["V", "D", "S", "H", "N", "X", "M", "E"];
@@ -9677,7 +9677,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       return;
     }
     if (rightBtn && (!state.wheelErase || taking)) {
-      // with the tool wheel (or while an outline is drawn) the right button only opens the menu: a right-drag does nothing
+      // with the tool wheel on, a right-click opens the menu and a right-drag opens the tool wheel (see the pointer's
+      // moves); while an outline is drawn a right-drag does nothing
       drag = { part: "rclick", right: true, menuOnly: true, sx: e.clientX, sy: e.clientY, last: [p.x, p.y], typing: wasTyping };
       canvas.setPointerCapture(e.pointerId);
       return;
@@ -10507,7 +10508,14 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       render();
       return;
     }
-    if (drag.menuOnly) { if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) >= 5) drag.dragged = true; return; }
+    if (drag.menuOnly) {
+      if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 5) return;
+      drag.dragged = true;
+      // a right-drag opens the tool wheel where the button went down: let go over a tool to switch to it, or
+      // let go near the middle and the wheel stays open to be clicked (not while an outline is being drawn)
+      if (!taking) { openWheel(drag.sx, drag.sy); drag = { part: "wheel", right: true }; wheelTrack(e.clientX, e.clientY); }
+      return;
+    }
     if (drag.part === "rclick" || drag.part === "sizewait") {
       if (drag.sizing) {
         trackPointer(e);
@@ -10908,7 +10916,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (d.part === "colw") { if (!d.moved) history.pop(); sync(); render(); return; }
     if (d.part === "cellClick") { if (!cancelled) { selectPic(d.cell.q); sync(); render(); openCell(d.cell); } return; }
     if (d.part === "wheel") {
-      // let go of the wheel button: after moving out to a tool, that tool; after a plain click the wheel stays open
+      // let go of the wheel button (or the right button, after a right-drag): after moving out to a tool, that
+      // tool; after a plain click the wheel stays open
+      if (d.right) lastRightDrag = Date.now();
       if (!wheelOpen) return;
       if (cancelled === true) closeWheel();
       else if (wheelOpen.moved) { if (wheelOpen.hot >= 0) pickWheel(wheelOpen.hot); else closeWheel(); }
@@ -14301,7 +14311,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       sync(); render();
       markSaved();
       status(how && how.note ? how.note : state.wheelErase ? "Image loaded. Left-drag draws, the wheel button erases, right-drag adds a note."
-        : "Image loaded. Left-drag uses the tool that is on; the wheel button opens the tool wheel.");
+        : "Image loaded. Left-drag uses the tool that is on; the wheel button or a right-drag opens the tool wheel.");
       fin(true);
     };
     im.onerror = function () { URL.revokeObjectURL(url); status("That image could not be read. Try exporting it as PNG or JPG."); fin(false); };
@@ -15230,7 +15240,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       table("Mouse", [
         ["Left button", we ? "Draw; with Move, Measure or the Eraser on, what that tool does" : "What the chosen tool does: draw, place a note, measure, erase or move"],
         ["Wheel button", we ? "Erase" : "A click opens the tool wheel round the pointer"]
-      ].concat(we ? [["Right button, dragged", "Add a note, its pill where you let go"]] : []).concat([
+      ].concat([["Right button, dragged", we ? "Add a note, its pill where you let go" : "Opens the tool wheel: let go over a tool to switch to it"]]).concat([
         ["Right-click", "The menu"],
         [k("Shift") + " + drag", "Keep it straight: a line, a dimension, a note's leader" + (we ? ", the eraser" : "") + "; a square or a true circle"],
         [k("Shift") + " + click", "A curve's or a polyline's next point at 15° steps from the last"],
