@@ -9317,6 +9317,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // the slider under them: any width from the ink's thinnest to its widest, evenly by ratio; let go, the key holds it
   var simpleWTail = null, simpleWSlot = 0;
   function simpleWidthRange(kind) { var w = INKS[kind].widths; return [w[0][0], w[w.length - 1][0]]; }
+  // the slider's width as a number, in points (1 pt, 2.5 pt): one decimal under 10, whole from there
+  function simpleWNum(v) { return (v < 10 ? Math.round(v * 10) / 10 : Math.round(v)) + " pt"; }
   function simpleWidthTail(k) {
     simpleWSlot = k;
     if (!simpleWTail) {
@@ -9324,12 +9326,12 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       simpleWTail.innerHTML = '<label class="disp" for="simpleW" title="Any width"><span class="w">Width</span><input id="simpleW" type="range" min="0" max="100" step="1" aria-label="Width"><span class="u" id="simpleWSay"></span></label>';
       var r = simpleWTail.querySelector("input");
       var at = function () { var lr = simpleWidthRange(inkKind()), t = +r.value / 100; return Math.round(lr[0] * Math.pow(lr[1] / lr[0], t) * 100) / 100; };
-      r.addEventListener("input", function () { state.pen.width = at(); fillRange(r); $("simpleWSay").textContent = widthName(inkKind(), state.pen.width); render(); });
+      r.addEventListener("input", function () { state.pen.width = at(); fillRange(r); $("simpleWSay").textContent = simpleWNum(state.pen.width); render(); });
       r.addEventListener("change", function () { simpleUi(inkKind()).widths[simpleWSlot] = at(); state.pen.width = at(); kitFlyClose(true); sync(); render(); });
     }
     var lr = simpleWidthRange(inkKind()), inp = simpleWTail.querySelector("input");
     inp.value = String(Math.round(Math.log(clamp(state.pen.width, lr[0], lr[1]) / lr[0]) / Math.log(lr[1] / lr[0]) * 100));
-    fillRange(inp); simpleWTail.querySelector("#simpleWSay").textContent = widthName(inkKind(), state.pen.width);
+    fillRange(inp); simpleWTail.querySelector("#simpleWSay").textContent = simpleWNum(state.pen.width);
     return simpleWTail;
   }
   // Simple's own keys: each ink's two colours and two widths, and the three lines (settings, kept)
