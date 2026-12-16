@@ -9289,10 +9289,12 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       pick: function (c) { state.pen.color = c; sync(); },
       fill: function (k, c) { simpleUi(inkKind()).cols[k] = c; } });
     var wItem = function (v) { return { name: widthName(kind, v), title: "Width · " + widthName(kind, v), svg: widthSvg(kind, v, state.pen.tip) }; };
-    kitRow(r2[1], { sig: "s|" + kind + "|" + p.tip + "|" + ui.widths.join(), kind: "key", fixed: [], slots: ui.widths, options: INKS[kind].widths.map(function (a) { return a[0]; }), value: p.width,
+    // (its menu: four widths, and under them a slider for any width between the ink's thinnest and widest)
+    kitRow(r2[1], { sig: "s|" + kind + "|" + p.tip + "|" + ui.widths.join(), kind: "key", fixed: [], slots: ui.widths, options: SIMPLE_WIDTHS[kind], value: p.width,
       other: "Choose this key's width", flyLabel: "Width for this key", item: wItem,
       pick: function (v) { state.pen.width = +v; sync(); render(); },
-      fill: function (k, v) { simpleUi(inkKind()).widths[k] = +v; } });
+      fill: function (k, v) { simpleUi(inkKind()).widths[k] = +v; },
+      tail: function (k) { return simpleWidthTail(k); } });
     var r3 = simpleSubs($("simpleRow3"), ["simpleLines"], simpleArrowSlot());
     $("simpleRow3").setAttribute("aria-label", "Line");
     var lineItem = function (d) { return { name: LINES[d].name, title: "Line · " + (LINES[d].title || LINES[d].name), svg: kitSvg(LINES[d].svg, true) }; };
@@ -9309,6 +9311,26 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       pick: function (v) { state.pen.end = state.pen.endLook = v; sync(); }, flip: on ? "" : face });
     ab.disabled = $("simpleArrowMenu").disabled = closed;
     $("simpleRow3").hidden = false;
+  }
+  // the four widths a width key's menu offers, for each ink
+  var SIMPLE_WIDTHS = { pen: [0.5, 1, 3, 6], shape: [0.5, 1, 3, 6], hi: [4, 8, 12, 20] };
+  // the slider under them: any width from the ink's thinnest to its widest, evenly by ratio; let go, the key holds it
+  var simpleWTail = null, simpleWSlot = 0;
+  function simpleWidthRange(kind) { var w = INKS[kind].widths; return [w[0][0], w[w.length - 1][0]]; }
+  function simpleWidthTail(k) {
+    simpleWSlot = k;
+    if (!simpleWTail) {
+      simpleWTail = document.createElement("div"); simpleWTail.className = "ftail";
+      simpleWTail.innerHTML = '<label class="disp" for="simpleW" title="Any width"><span class="w">Width</span><input id="simpleW" type="range" min="0" max="100" step="1" aria-label="Width"><span class="u" id="simpleWSay"></span></label>';
+      var r = simpleWTail.querySelector("input");
+      var at = function () { var lr = simpleWidthRange(inkKind()), t = +r.value / 100; return Math.round(lr[0] * Math.pow(lr[1] / lr[0], t) * 100) / 100; };
+      r.addEventListener("input", function () { state.pen.width = at(); fillRange(r); $("simpleWSay").textContent = widthName(inkKind(), state.pen.width); render(); });
+      r.addEventListener("change", function () { simpleUi(inkKind()).widths[simpleWSlot] = at(); state.pen.width = at(); kitFlyClose(true); sync(); render(); });
+    }
+    var lr = simpleWidthRange(inkKind()), inp = simpleWTail.querySelector("input");
+    inp.value = String(Math.round(Math.log(clamp(state.pen.width, lr[0], lr[1]) / lr[0]) / Math.log(lr[1] / lr[0]) * 100));
+    fillRange(inp); simpleWTail.querySelector("#simpleWSay").textContent = widthName(inkKind(), state.pen.width);
+    return simpleWTail;
   }
   // Simple's own keys: each ink's two colours and two widths, and the three lines (settings, kept)
   function simpleUi(kind) {
