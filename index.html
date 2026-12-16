@@ -267,6 +267,7 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel .chip.own::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--own, transparent); }
 .panel .pc .chip.own::after { inset: 8px; border-radius: 3px; }
 /* a colour key's corner triangle: white with a dark edge, to be seen on any colour */
+.panel .pc.opens::after { content: ""; position: absolute; right: 3px; bottom: 4px; border-bottom: 5px solid #ffffff; border-left: 5px solid transparent; pointer-events: none; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)); }
 .panel .pc ~ .tri::after { border-bottom-color: #ffffff; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)); }
 /* a slot and its corner triangle; the flyout under the row */
 .panel .slot { position: relative; display: block; flex: none; width: var(--key); height: var(--key); }
@@ -392,14 +393,14 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
   aside > #simplePanel .keys { display: contents; }
   aside > #simplePanel :is(.key, .cmd, .pc) { width: min(36px, calc((100vw - 60px) / 9)); height: 36px; }
 }
-/* Simple (the header's switch, or the phone's menu): five tools (Move, Draw, Text, Measure, Eraser), one row of them; Draw (the Pen, the Highlighter and Shapes as one) and Text (notes and texts as one) share
+/* Simple (the header's switch, or the phone's menu): four tools (Move, Draw, Text, Eraser), one row of them, Measure a key under Draw; Draw (the Pen, the Highlighter and Shapes as one) and Text (notes and texts as one) share
    one short panel, #simplePanel; Measure is the dimension alone, with its scale */
 #simplePanel { display: none; }
 body.simple #simplePanel:not([hidden]) { display: flex; }
 #simplePanel .sub { display: contents; }
 /* Every panel always shows all its keys (Simple is the short one): no More key */
 #penMore, #noteMore, #measMore { display: none !important; }
-body.simple :is(#toolShape, #toolHi, #toolNote, #toolPdf) { display: none; }
+body.simple :is(#toolShape, #toolHi, #toolNote, #toolPdf, #toolMeasure) { display: none; }
 body.simple #tools #picBtn { display: none; }
 body.simple :is(#penPanel, #notesPanel, #textPanel) { display: none; }
 body.simple #measurePanel :is(#measMode, #measOnly, #measMore, #dimColors, #takeOpts, #totBox, #measFold) { display: none; }
@@ -825,9 +826,7 @@ body.has-pages #stripGrip { display: block; }
   #tools { width: var(--panel-w); box-sizing: border-box; display: grid; grid-template-columns: repeat(4, 36px);
     justify-content: space-between; gap: 4px; padding: 11px; }
   aside, aside:has(> .panel:not([hidden])) { top: 120px; max-height: calc(100% - 132px); }
-  /* Simple: its five tools in one row, a little narrower, and the panel under them higher up */
-  body.simple #tools { grid-template-columns: repeat(5, 30px); padding: 11px 8px; }
-  body.simple #tools button { width: 30px; }
+  /* Simple: its four tools in one row, and the panel under them higher up */
   body.simple aside, body.simple aside:has(> .panel:not([hidden])) { top: 76px; max-height: calc(100% - 88px); }
   body.rulers.simple aside, body.rulers.simple aside:has(> .panel:not([hidden])) { top: 96px; max-height: calc(100% - 108px); }
   body.has-pages aside, body.has-pages aside:has(> .panel:not([hidden])) { left: calc(var(--strip, 132px) + 12px); }
@@ -1087,7 +1086,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   <h1><a class="logoLink" id="logoLink" href="./" target="_blank" rel="noopener" aria-label="Drawing Editor: open another editor in a new tab" title="Open another editor in a new tab"><svg class="logo" viewBox="0 0 5318.7 643" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M2720.9 692.3Q2655 692.3 2615.2 676.4Q2575.5 660.6 2557.3 631.4Q2539.1 602.2 2536.2 563.8L2650.9 563.8Q2654.9 578.5 2669.7 591.6Q2684.5 604.7 2720.9 604.7Q2769.7 604.7 2794.1 582Q2818.6 559.3 2818.6 511.5L2818.6 465.4Q2798.2 495.4 2766.3 512.2Q2734.5 529 2696.6 529Q2642.9 529 2603.3 505.7Q2563.7 482.4 2542.2 436.2Q2520.6 390.1 2520.6 321L2520.6 305.5Q2520.6 240.6 2541.7 196Q2562.8 151.4 2602.8 128.3Q2642.8 105.2 2696.7 105.2Q2746.2 105.2 2778.9 125.8Q2811.6 146.4 2826.7 172.8L2826.7 115L2931.6 115L2931.6 501.6Q2931.6 596 2880.2 644.2Q2828.9 692.3 2720.9 692.3ZM3774 536.8Q3720.2 536.8 3680.6 513Q3641 489.2 3619.5 442.1Q3598 395 3598 324.9L3598 309.3Q3598 242.5 3618.8 197.2Q3639.6 151.8 3679.4 128.5Q3719.2 105.2 3774 105.2Q3812 105.2 3843.7 122.1Q3875.5 139 3895.9 168.9L3895.9 -17.2L4008.9 -17.2L4008.9 527L3904 527L3904 469.2Q3888.8 495.6 3855.8 516.2Q3822.7 536.8 3774 536.8ZM0 527L0 100L178.5 100Q252.3 100 304.9 123.2Q357.5 146.5 385.5 191.9Q413.5 237.4 413.5 304.4L413.5 316.5Q413.5 384.9 384.8 431.8Q356 478.8 301.6 502.9Q247.3 527 171.5 527ZM1299.5 527L1184.5 115L1306.2 115L1367.1 375.6L1443.8 115L1549 115L1630.6 374.1L1697.2 115L1808 115L1693 527L1579.8 527L1495.2 251.7L1412.7 527ZM4799.9 536.8Q4743 536.8 4695.4 514Q4647.8 491.3 4619.8 443.8Q4591.8 396.4 4591.8 324.9L4591.8 309.3Q4591.8 242.2 4619.8 196.9Q4647.8 151.5 4695.4 128.4Q4743 105.2 4799.9 105.2Q4857.5 105.2 4904.7 128.4Q4952 151.5 4980 196.9Q5008 242.2 5008 309.3L5008 324.9Q5008 395.2 4980 442.4Q4952 489.5 4904.7 513.2Q4857.5 536.8 4799.9 536.8ZM902.3 536.8Q858.3 536.8 827.1 519.9Q795.9 502.9 779.6 473Q763.3 443.2 763.3 406.5Q763.3 345 800.5 312.9Q837.6 280.9 913.1 280.9L1032.2 280.9L1032.2 262.7Q1032.2 224 1014.3 209.1Q996.3 194.3 961.8 194.3Q930.5 194.3 915.9 204.5Q901.3 214.8 899.6 233.7L786.6 233.7Q788.9 197.4 809.9 168.3Q830.9 139.1 870.3 122.1Q909.7 105.2 965.7 105.2Q1020 105.2 1060.3 121.3Q1100.7 137.4 1123.3 172.9Q1145.8 208.3 1145.8 268.1L1145.8 422.1Q1145.8 454.7 1147.3 479.2Q1148.7 503.7 1151.8 527L1044.7 527Q1042.7 512.1 1041.8 502.4Q1040.9 492.7 1040.9 477Q1023.3 502.2 989.7 519.5Q956.1 536.8 902.3 536.8ZM2069.3 527L2069.3 115L2173.5 115L2173.5 172.8Q2189 144.9 2221.8 125.1Q2254.6 105.2 2310.7 105.2Q2385 105.2 2422.3 145.2Q2459.5 185.2 2459.5 260.6L2459.5 527L2346.4 527L2346.4 286Q2346.4 243.2 2328.4 221.7Q2310.4 200.1 2268.2 200.1Q2238.2 200.1 2219.2 212Q2200.1 223.9 2191.2 243.3Q2182.3 262.7 2182.3 286L2182.3 527ZM3194.7 527L3194.7 100L3545.1 100L3545.1 180.2L3310.5 180.2L3310.5 269.2L3524.1 269.2L3524.1 345.6L3310.5 345.6L3310.5 446.8L3545.1 446.8L3545.1 527ZM4473.1 531.5Q4423.2 531.5 4391 518Q4358.9 504.5 4343.7 473.4Q4328.5 442.4 4328.5 390.2L4328.5 208.3L4276.7 208.3L4276.7 115L4328.5 115L4328.5 21.7L4441.5 21.7L4441.5 115L4537.4 115L4537.4 208.3L4441.5 208.3L4441.5 372Q4441.5 407.3 4453.3 422.2Q4465 437.1 4498.5 437.1Q4521.8 437.1 4545.1 434.8L4545.1 527.4Q4530.4 529.2 4514.3 530.3Q4498.3 531.5 4473.1 531.5ZM486.8 527L486.8 115L590.9 115L590.9 172.7Q597.7 157.3 612.5 141.7Q627.4 126.2 648.8 115.7Q670.3 105.2 696.1 105.2Q709.4 105.2 718.3 106.7Q727.2 108.3 732.4 109.5L732.4 208.6Q727 205.8 713.7 203Q700.4 200.1 681.6 200.1Q652.7 200.1 634.6 211.9Q616.6 223.6 608.2 243.3Q599.8 262.9 599.8 286.6L599.8 527ZM5073.1 527L5073.1 115L5177.2 115L5177.2 172.7Q5184 157.3 5198.9 141.7Q5213.7 126.2 5235.2 115.7Q5256.6 105.2 5282.4 105.2Q5295.8 105.2 5304.7 106.7Q5313.6 108.3 5318.7 109.5L5318.7 208.6Q5313.4 205.8 5300 203Q5286.7 200.1 5267.9 200.1Q5239.1 200.1 5221 211.9Q5202.9 223.6 5194.5 243.3Q5186.1 262.9 5186.1 286.6L5186.1 527ZM1866.7 527L1866.7 115L1979.7 115L1979.7 527ZM4098.7 527L4098.7 115L4211.7 115L4211.7 527ZM115.6 443.8L164.5 443.8Q199.6 443.8 228.7 431.6Q257.7 419.5 275.7 391.5Q293.8 363.5 293.8 316.5L293.8 304.4Q293.8 259.8 277.4 233.1Q261.1 206.3 233.1 194.8Q205.2 183.2 171.5 183.2L115.6 183.2ZM4799.9 441.9Q4828.3 441.9 4849.1 428.3Q4869.9 414.7 4881.4 388.3Q4893 361.8 4893 324.9L4893 309.3Q4893 275.7 4881.4 251.3Q4869.9 226.8 4849.1 213.4Q4828.3 200.1 4799.9 200.1Q4771.3 200.1 4750.6 213.4Q4729.9 226.8 4718.4 251.3Q4706.9 275.7 4706.9 309.3L4706.9 324.9Q4706.9 362.9 4718.4 389Q4729.9 415.2 4750.6 428.6Q4771.3 441.9 4799.9 441.9ZM3801 442.6Q3828.7 442.6 3850 430.7Q3871.4 418.9 3883.6 395.4Q3895.9 371.9 3895.9 338.4L3895.9 296Q3895.9 263.7 3883.3 242.3Q3870.7 220.9 3849.3 210.2Q3827.9 199.4 3801 199.4Q3762 199.4 3737.7 226.8Q3713.5 254.1 3713.5 309.3L3713.5 324.9Q3713.5 383.5 3738.5 413Q3763.6 442.6 3801 442.6ZM2723.6 434.8Q2751.4 434.8 2772.7 423.1Q2794 411.5 2806.3 388.7Q2818.6 366 2818.6 334L2818.6 292.1Q2818.6 261.9 2806 241.4Q2793.4 220.9 2772 210.2Q2750.6 199.4 2723.6 199.4Q2684.7 199.4 2660.4 225.9Q2636.1 252.3 2636.1 305.5L2636.1 321Q2636.1 377 2661.2 405.9Q2686.2 434.8 2723.6 434.8ZM4155.4 76Q4124.2 76 4106.2 58.6Q4088.3 41.2 4088.3 14Q4088.3 -13.1 4106.2 -30.6Q4124.1 -48.1 4155.1 -48.1Q4186.4 -48.1 4204.2 -30.7Q4222.1 -13.3 4222.1 13.8Q4222.1 41 4204.3 58.5Q4186.5 76 4155.4 76ZM1923.4 76Q1892.3 76 1874.3 58.6Q1856.3 41.2 1856.3 14Q1856.3 -13.1 1874.2 -30.6Q1892.1 -48.1 1923.1 -48.1Q1954.4 -48.1 1972.3 -30.7Q1990.1 -13.3 1990.1 13.8Q1990.1 41 1972.3 58.5Q1954.6 76 1923.4 76ZM938.5 454.3Q964 454.3 985.5 445.1Q1007 435.8 1019.6 416.9Q1032.2 398 1032.2 371.5L1032.2 353.4L934.6 353.4Q907.3 353.4 892.8 367.2Q878.3 381.1 878.3 401.4Q878.3 425.1 892.9 439.7Q907.6 454.3 938.5 454.3Z"/></svg></a><small id="docname">No image open</small></h1>
   <button id="updateBtn" hidden title="A newer version of Drawing Editor is out: load it (if there is markup not saved, it asks first)">Update</button>
   <button id="installBtn" hidden title="Install Drawing Editor as an app: a window and an icon of its own, PDFs and pictures on your computer open with it, and it works with no connection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11"/><path d="M7.5 10l4.5 4.5 4.5-4.5"/><path d="M4 15.5v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Install app</button>
-  <button id="simpleBtn" type="button" aria-pressed="false" title="Simple: five tools and a few keys each. Click again for every tool and setting">Simple</button>
+  <button id="simpleBtn" type="button" aria-pressed="false" title="Simple: four tools and a few keys each. Click again for every tool and setting">Simple</button>
   <button id="newBtn" title="Start a new markup on a fresh blank canvas. If there is markup now, it asks first.">New</button>
   <label class="btn" for="file" title="Start a new markup from a render or a PDF (or drop one onto the stage). If there is markup on the page now, it asks first.">Open</label>
   <input type="file" id="file" accept="image/*,application/pdf,.pdf" multiple>
@@ -6752,6 +6751,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (!pan && col && getComputedStyle(col).position === "absolute") {
       var cr = col.getBoundingClientRect(), fr = fly.getBoundingClientRect(), up = (opener.closest(".slot") || opener).getBoundingClientRect().top - 4 - fr.height;
       if (fr.bottom > cr.bottom && up >= cr.top) { fly.style.top = (fly.offsetTop - (fr.top - up)) + "px"; fly.classList.add("up"); }
+      // (no room over it either, as under Simple's one row of Text keys: the column grows to hold it while it is open,
+      // rather than scrolling its cards up)
+      else if (fr.bottom > cr.bottom) { col.style.paddingBottom = Math.ceil(fr.bottom - cr.bottom + 8) + "px"; col._flyPad = true; }
     }
     opener.setAttribute("aria-expanded", "true");
     var slot = opener.closest(".slot"); if (slot) slot.classList.add("open");
@@ -6768,6 +6770,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var had = f.el.contains(document.activeElement);
     if (f.tail && f.tailHome) f.tailHome.appendChild(f.tail);
     f.el.remove();
+    var fc = f.row.closest("aside"); if (fc && fc._flyPad) { fc.style.paddingBottom = ""; fc._flyPad = false; }
     f.opener.setAttribute("aria-expanded", "false");
     var slot = f.opener.closest(".slot"); if (slot) slot.classList.remove("open");
     if (f.cfg.preview) f.cfg.preview(null);
@@ -9221,7 +9224,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // two colours, three sizes and Delete. Measure is the dimension alone, with its scale. Everything else keeps what it
   // was set to, and comes back as it was when Simple is switched off.
   var SIMPLE_INK = { pen: { cols: ["red", "black"], widths: [1, 3] }, shape: { cols: ["red", "black"], widths: [1, 3] }, hi: { cols: ["yellow", "green"], widths: [6, 12] } };
-  var SIMPLE_SIZES = { note: [0.5, 0.7, 1], text: [0.7, 1, 2] };
+  var SIMPLE_SHAPES = ["rect", "ellipse"];
   function simpleOn() { return !!state.simple; }
   function simpleRow(row, label, els) {
     row.setAttribute("aria-label", label);
@@ -9242,27 +9245,42 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   function simpleDraw() {
     var p = state.pen, kind = inkKind(), si = SIMPLE_INK[kind];
     $("simpleTitle").textContent = "Draw";
+    if ($("simpleDel")) $("simpleDel").hidden = true;
+    $("simpleRow2").hidden = false;
     // what draws: the Pen (its key holding Freehand, Polyline or Curve, chosen in its corner menu), the Highlighter,
-    // a Rectangle and a Circle
+    // Shapes (one key holding the Rectangle or the Circle, chosen in its corner menu), and Measure: in Simple it is
+    // under Draw, not a tool of its own; while it measures, its panel shows under this row, and the rest goes
+    var measuring = state.tool === "measure";
     var penForm = kind === "pen" && PEN_FORMS.indexOf(p.form) >= 0 ? p.form : PEN_FORMS.indexOf(state.simplePen) >= 0 ? state.simplePen : "free";
+    var shapeForm = kind === "shape" && SIMPLE_SHAPES.indexOf(p.form) >= 0 ? p.form : SIMPLE_SHAPES.indexOf(state.simpleShape) >= 0 ? state.simpleShape : "rect";
     var HI_SVG = '<path d="M5 16C8 7 12 6 15 11S22 18 27 8" stroke-width="5" stroke-opacity=".45"/>';
-    var r1 = simpleSubs($("simpleRow1"), ["simpleForms"]);
-    $("simpleRow1").setAttribute("aria-label", "What draws");
-    kitRow(r1[0], { sig: "s|" + penForm, kind: "key", fixed: ["hi", "rect", "ellipse"], slots: [penForm], slotAt: [0], slotOptions: [PEN_FORMS],
-      value: kind === "pen" ? p.form : kind === "hi" ? "hi" : p.form,
-      other: "Freehand, polyline or curve", flyLabel: "Pen",
+    var mk = $("simpleMeas");
+    if (!mk) {
+      mk = simpleKey("Measure", $("toolMeasure").innerHTML.replace('width="19" height="19"', 'class="pg" width="20" height="20"'), false,
+        function () { state.measMode = "dim"; setTool("measure"); sync(); render(); }, { title: "Measure (M): left-drag measures" });
+      mk.id = "simpleMeas";
+    }
+    mk.setAttribute("aria-pressed", String(measuring));
+    var r1 = simpleSubs($("simpleRow1"), ["simpleForms"], mk);
+    $("simpleRow1").setAttribute("aria-label", "What draws, and Measure");
+    kitRow(r1[0], { sig: "s|" + penForm + "|" + shapeForm, kind: "key", fixed: ["hi"], slots: [penForm, shapeForm], slotAt: [0, null], slotOptions: [PEN_FORMS, SIMPLE_SHAPES],
+      value: measuring ? "" : kind === "hi" ? "hi" : p.form,
+      others: ["Freehand, polyline or curve", "Rectangle or circle"], flyLabel: "What draws",
       item: function (v) {
         if (v === "hi") return { name: "Highlighter", title: "Highlighter", svg: kitSvg(HI_SVG, true) };
-        return { name: FORMS[v].name, title: (v === "rect" || v === "ellipse" ? "" : "Pen · ") + (COARSE && FORMS[v].touch || FORMS[v].title), svg: kitSvg(FORMS[v].svg, true) };
+        return { name: FORMS[v].name, title: (v === "rect" || v === "ellipse" ? "Shapes · " : "Pen · ") + (COARSE && FORMS[v].touch || FORMS[v].title), svg: kitSvg(FORMS[v].svg, true) };
       },
       pick: function (v) {
         var ink = v === "hi" ? "hi" : v === "rect" || v === "ellipse" ? "shape" : "pen", f = v === "hi" ? "free" : v;
         if (ink === "pen") state.simplePen = f;
+        if (ink === "shape") state.simpleShape = f;
+        if (state.tool !== "draw") setTool("draw");
         if (inkKind() !== ink) setInk(ink);
         if (state.pen.form !== f) setForm(f); else sync();
         render();
       },
-      fill: function (k, v) { state.simplePen = v; } });
+      fill: function (k, v) { if (k) state.simpleShape = v; else state.simplePen = v; } });
+    if (measuring) { simpleRow($("simpleRow2"), "", []); simpleRow($("simpleRow3"), "", []); $("simpleRow2").hidden = $("simpleRow3").hidden = true; return; }
     // (on a phone, one row of eight: the colour, the width and the line each one key, a tap the next)
     var one = PHONE.matches;
     var next = function (list, v) { var k = list.indexOf(v); return list[(k + 1) % list.length]; };
@@ -9348,16 +9366,33 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var row1 = kinds.map(function (k) {
       return simpleKey(k[1], k[3].replace('width="19" height="19"', 'class="pg" width="20" height="20"'), kind === k[0], function () { state.simpleText = k[0]; setTool(k[0]); sync(); render(); }, { title: k[2] });
     });
-    row1 = row1.concat(["red", "black"].map(function (c) { return simpleChip(c, look.color === c, function () { setNoteColour(c); render(); }); }));
-    simpleRow($("simpleRow1"), "Note or text, and colour", row1);
-    var szs = SIMPLE_SIZES[kind], px = [13, 18, 25], names = ["Small", "Medium", "Large"];
-    var row2 = szs.map(function (v, k) {
-      return simpleKey(names[k], kitSizeSvg(px[k]), Math.abs((look.size || 0) - v) < 1e-6, function () { setNoteSize(v); render(); }, { title: "Size · " + names[k] });
-    });
-    var del = state.picks.length ? (many ? "Delete " + state.picks.length : "Delete") : "Delete";
-    var db = kitCmd(del, kitSvg('<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>'), { title: sel ? del : "Delete · pick a " + kind + " first", onClick: function () { $("del").click(); } });
+    // then one key for the colour and one for the size, each showing what is in use, its corner arrow opening the menu
+    // of every colour (and Own colour) or every size; Delete in the title bar (on a phone, where there is none, at the
+    // row's end)
+    var r1 = simpleSubs($("simpleRow1"), ["simpleKinds", "simpleTxtCol", "simpleTxtSize"]);
+    $("simpleRow1").setAttribute("aria-label", "Note or text, colour and size");
+    r1[0].innerHTML = "";
+    row1.forEach(function (el) { r1[0].appendChild(el); });
+    kitOne(r1[1], { sig: "st|" + kind, kind: "colour", fixed: [], options: Object.keys(COLORS), value: look.color, flyLabel: "Colour", own: true,
+      pick: function (c) { setNoteColour(c); render(); } });
+    var sizes = kind === "text" ? TEXT_SIZES : NOTE_SIZES, presets = sizes.map(function (a) { return a[0]; });
+    var nearSz = presets.reduce(function (b, q, i) { return Math.abs(Math.log(q / (look.size || 1))) < Math.abs(Math.log(presets[b] / (look.size || 1))) ? i : b; }, 0);
+    kitOne(r1[2], { sig: "st|" + kind, kind: "key", fixed: [], options: presets, value: presets[nearSz], flyLabel: "Size",
+      item: function (v) { var k = presets.indexOf(v); return { name: sizes[k][1], title: "Size · " + sizes[k][1], svg: kitSizeSvg(LADDER_PX[k]) }; },
+      pick: function (v) { setNoteSize(+v); render(); } });
+    var del = many ? "Delete " + state.picks.length : "Delete";
+    var db = $("simpleDel");
+    if (!db) {
+      db = kitCmd("Delete", kitSvg('<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>'), { onClick: function () { $("del").click(); } });
+      db.id = "simpleDel";
+    }
+    db.setAttribute("aria-label", del); db.title = sel ? del : "Delete · pick a " + kind + " first";
     db.disabled = !sel;
-    simpleRow($("simpleRow2"), "Size and delete", row2.concat([db]));
+    var dHome = PHONE.matches ? $("simpleRow1") : $("simplePanel").querySelector(".tbar");
+    if (db.parentNode !== dHome) dHome.appendChild(db);
+    db.hidden = false;
+    simpleRow($("simpleRow2"), "", []);
+    $("simpleRow2").hidden = true;
     simpleRow($("simpleRow3"), "", []);
     $("simpleRow3").hidden = true;
   }
@@ -9365,12 +9400,12 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var on = simpleOn(), t = state.tool;
     if (document.body.classList.contains("simple") !== on) { document.body.classList.toggle("simple", on); colTop(); }   // (on its side, the settings sit under the tools, fewer now or more)
     $("simpleBtn").setAttribute("aria-pressed", String(!!state.simple));
-    $("simpleBtn").title = state.simple ? "Simple is on: click for every tool and setting" : "Simple: five tools and a few keys each";
-    var show = on && (t === "draw" || t === "note" || t === "text");
+    $("simpleBtn").title = state.simple ? "Simple is on: click for every tool and setting" : "Simple: four tools and a few keys each";
+    var show = on && (t === "draw" || t === "measure" || t === "note" || t === "text");
     $("simplePanel").hidden = !show;
     if (on) {
       // Draw lit for any of its three inks, Text for a note or a text
-      $("toolDraw").setAttribute("aria-pressed", String(t === "draw"));
+      $("toolDraw").setAttribute("aria-pressed", String(t === "draw" || t === "measure"));
       $("toolText").setAttribute("aria-pressed", String(t === "note" || t === "text"));
       $("toolText").title = "Text (X): notes and texts";
     } else {
@@ -9380,10 +9415,10 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     }
     // the words of the note or text picked: typed in the box under Simple's title, as in the Notes and Text panels'
     var tw = $("noteTextWrap"), sp = $("simplePanel");
-    if (show && t !== "draw") { if (tw.nextSibling !== $("simpleRow1")) $("simpleRow1").parentNode.insertBefore(tw, $("simpleRow1")); }
+    if (show && t !== "draw" && t !== "measure") { if (tw.nextSibling !== $("simpleRow1")) $("simpleRow1").parentNode.insertBefore(tw, $("simpleRow1")); }
     else if (sp.contains(tw)) $("editor").insertBefore(tw, $("editor").querySelector(".tbar").nextSibling);
     if (!show) return;
-    if (t === "draw") simpleDraw(); else simpleText();
+    if (t === "draw" || t === "measure") simpleDraw(); else simpleText();
   }
   $("simpleBtn").addEventListener("click", function () {
     state.simple = !state.simple;
@@ -9393,7 +9428,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       setTool(state.tool);
     } else setTool(state.tool);
     sync(); render(); saveSettings();
-    status(state.simple ? "Simple: five tools and a few keys each. Switch Simple off for every tool and setting." : "Every tool and setting.");
+    status(state.simple ? "Simple: four tools and a few keys each. Switch Simple off for every tool and setting." : "Every tool and setting.");
   });
   function toInk(kind) { var was = !!taking; setTool("draw"); setInk(kind, was); }
   $("toolDraw").addEventListener("click", function () { if (simpleOn()) { setTool("draw"); return; } toInk("pen"); });
@@ -9652,10 +9687,10 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // ---------- the tool wheel ----------
   // A click with the wheel button, or a drag with the right button, opens the tools in a ring round the pointer. Click one, or hold the button,
   // move towards one and let go. A click in the middle, far outside, with another button, or Esc closes it.
-  // (Simple's wheel holds Simple's five tools: Move, Draw, Text, Measure and the Eraser; made again when Simple is
+  // (Simple's wheel holds Simple's four tools: Move, Draw, Text and the Eraser; made again when Simple is
   // switched)
   var WHEEL_ALL = ["toolMove", "toolDraw", "toolShape", "toolPdf", "toolNote", "toolText", "toolMeasure", "toolErase"], WHEEL_ALL_KEYS = ["V", "D", "S", "P", "N", "X", "M", "E"];
-  var WHEEL_SIMPLE = ["toolMove", "toolDraw", "toolText", "toolMeasure", "toolErase"], WHEEL_SIMPLE_KEYS = ["V", "D", "X", "M", "E"];
+  var WHEEL_SIMPLE = ["toolMove", "toolDraw", "toolText", "toolErase"], WHEEL_SIMPLE_KEYS = ["V", "D", "X", "E"];
   var WHEEL_TOOLS = [], WHEEL_KEYS = [], WHEEL_STEP = 45, wheelSimple = null;
   var WHEEL_R = 64, WHEEL_REACH = 140, WHEEL_DEAD = 22;
   var wheelEl = $("wheel"), wheelItems = [], wheelOpen = null;
@@ -9682,7 +9717,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   function currentToolIndex() {
     var t = state.tool, simple = WHEEL_TOOLS === WHEEL_SIMPLE;
     var id = t === "move" ? "toolMove" : t === "draw" ? (!simple && inkKind() === "shape" ? "toolShape" : "toolDraw") : t === "pdf" ? "toolPdf"
-           : t === "note" ? (simple ? "toolText" : "toolNote") : t === "text" ? "toolText" : t === "measure" ? "toolMeasure" : t === "erase" ? "toolErase" : "";
+           : t === "note" ? (simple ? "toolText" : "toolNote") : t === "text" ? "toolText" : t === "measure" ? (simple ? "toolDraw" : "toolMeasure") : t === "erase" ? "toolErase" : "";
     var k = WHEEL_TOOLS.indexOf(id); return k >= 0 ? k : 0;
   }
   function setWheelHot(k) {
@@ -17657,7 +17692,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
                                 ratio: state.ratio, eraserTip: state.eraserTip, wheelErase: !!state.wheelErase, own: state.ownColor || "", strip: state.stripW || 0, stripFolded: !!state.stripFolded,
                                 pagesAt: pagesAt(), stripH: state.stripH || 0,
                                 measMode: state.measMode, groups: groups, groupSeq: state.groupSeq, tcols: tcols(), tcolSeq: state.tcolSeq, takeSel: state.takeSel, takeLab: state.takeLab, takeSlots: state.takeSlots,
-                                measFold: !!state.measFold, measOnly: !!state.measOnly, totScope: state.totScope === "doc" ? "doc" : "page", stampSlots: state.stampSlots, lineSlots: state.lineSlots, lineWSlots: state.lineWSlots, csv: state.csv || "", simple: !!state.simple, simplePen: state.simplePen || "free", simpleUi: state.simpleUi || null, simpleLines: state.simpleLines });
+                                measFold: !!state.measFold, measOnly: !!state.measOnly, totScope: state.totScope === "doc" ? "doc" : "page", stampSlots: state.stampSlots, lineSlots: state.lineSlots, lineWSlots: state.lineWSlots, csv: state.csv || "", simple: !!state.simple, simplePen: state.simplePen || "free", simpleShape: state.simpleShape || "rect", simpleUi: state.simpleUi || null, simpleLines: state.simpleLines });
     if (text === savedSettings) return;
     try { localStorage.setItem(SETTINGS_KEY, text); savedSettings = text; } catch (err) { /* not kept: fine */ }
   }
@@ -17708,6 +17743,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     state.eraser = num(d.eraser, 3, 100, state.eraser);
     state.simple = d.simple === true;
     state.simplePen = PEN_FORMS.indexOf(d.simplePen) >= 0 ? d.simplePen : "free";
+    state.simpleShape = d.simpleShape === "ellipse" ? "ellipse" : "rect";
     // Simple's keys: two colours and two widths for each ink, and three lines
     if (d.simpleUi && typeof d.simpleUi === "object") ["pen", "hi", "shape"].forEach(function (k) {
       var o = d.simpleUi[k]; if (!o || typeof o !== "object" || !SIMPLE_INK[k]) return;
