@@ -5821,21 +5821,29 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   function panBy(dx, dy) { view.cx += dx / view.s; view.cy += dy / view.s; render(); }
   // On a PDF the wheel reads through the document, as a PDF viewer does: down the page, and past its foot on to
   // the top of the next one; up, and past its top back to the foot of the one before. With the page fitted, each
-  // turn of the wheel is a page. Past an edge the turns add up to one notch (100 px) before the page changes, and
-  // a page changes at most every 350 ms, so a trackpad's flick does not run through the whole document.
-  var pageWheel = 0, pageFlipAt = 0;
+  // turn of the wheel is a page. Past an edge the turns add up to one notch (100 px) before the page changes.
+  // One swipe turns one page: a trackpad keeps sending wheel events for a second or more after the fingers lift
+  // (its glide), so after a page turns, or after a swipe has scrolled this page to its edge, the rest of that swipe
+  // is swallowed. A swipe ends when the events stop for a moment, or when they grow again (a new swipe during the glide).
+  var pageWheel = 0, swipe = { at: 0, last: 0, spent: false, moved: false };
   function wheelPage(dy) {
     if (!doc || !dy) return false;
+    var now = Date.now(), mag = Math.abs(dy);
+    var fresh = now - swipe.at > 200 || (swipe.spent && mag >= 8 && mag > swipe.last * 1.6);
+    if (fresh) { swipe.spent = false; swipe.moved = false; pageWheel = 0; }
+    swipe.at = now; swipe.last = mag;
     var r = stage.getBoundingClientRect(), ih = state.h * view.s;
     var fits = ih <= r.height - padT() - padB() + 0.5;
     var atTop = fits || view.oy >= padT() - 0.5, atBottom = fits || view.oy + ih <= r.height - padB() + 0.5;
     var down = dy > 0;
-    if (down ? !atBottom : !atTop) { pageWheel = 0; return false; }          // room left on this page: scroll it
+    if (down ? !atBottom : !atTop) { swipe.moved = true; pageWheel = 0; return false; }   // room left on this page: scroll it
+    if (swipe.moved) swipe.spent = true;          // this swipe brought the page to its edge: the next one turns it
+    if (swipe.spent) return true;
     if (down ? doc.cur >= doc.pages.length - 1 : doc.cur <= 0) { pageWheel = 0; return true; }
     if (pageWheel && (pageWheel > 0) !== down) pageWheel = 0;
     pageWheel += dy;
-    if (Math.abs(pageWheel) < 100 || Date.now() - pageFlipAt < 350) return true;
-    pageWheel = 0; pageFlipAt = Date.now();
+    if (Math.abs(pageWheel) < 100) return true;
+    pageWheel = 0; swipe.spent = true;
     flipPage(down ? 1 : -1);
     return true;
   }
