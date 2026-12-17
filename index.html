@@ -392,8 +392,12 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
   aside > #simplePanel { justify-content: space-between; padding: 4px 8px; }
   aside > #simplePanel .keys { display: contents; }
   aside > #simplePanel :is(.key, .cmd, .pc) { width: min(36px, calc((100vw - 60px) / 9)); height: 36px; }
+  /* (one card: the eight tools a row, then what the tool in hand takes under them, in the same columns; the words
+     being typed, a row of their own between) */
+  body.simple aside > #simplePanel:not([hidden]) { display: grid; grid-template-columns: repeat(8, 1fr); justify-items: center; row-gap: 4px; }
+  aside > #simplePanel #noteTextWrap { grid-column: 1 / -1; justify-self: stretch; }
 }
-/* Simple (the header's switch, or the phone's menu): four tools (Move, Draw, Text, Eraser), one row of them, Measure a key under Draw; Draw (the Pen, the Highlighter and Shapes as one) and Text (notes and texts as one) share
+/* Simple (the header's switch, or the phone's menu): one card: two rows of tools, then the settings of the one in hand; Draw (the Pen, the Highlighter and Shapes as one) and Text (notes and texts as one) share
    one short panel, #simplePanel; Measure is the dimension alone, with its scale */
 #simplePanel { display: none; }
 body.simple #simplePanel:not([hidden]) { display: flex; }
@@ -826,9 +830,10 @@ body.has-pages #stripGrip { display: block; }
   #tools { width: var(--panel-w); box-sizing: border-box; display: grid; grid-template-columns: repeat(4, 36px);
     justify-content: space-between; gap: 4px; padding: 11px; }
   aside, aside:has(> .panel:not([hidden])) { top: 120px; max-height: calc(100% - 132px); }
-  /* Simple: its four tools in one row, and the panel under them higher up */
-  body.simple aside, body.simple aside:has(> .panel:not([hidden])) { top: 76px; max-height: calc(100% - 88px); }
-  body.rulers.simple aside, body.rulers.simple aside:has(> .panel:not([hidden])) { top: 96px; max-height: calc(100% - 108px); }
+  /* Simple: one card holds the tools and their settings, so no card of tools over it: the column starts at the top */
+  body.simple #tools { display: none; }
+  body.simple aside, body.simple aside:has(> .panel:not([hidden])) { top: 12px; max-height: calc(100% - 24px); }
+  body.rulers.simple aside, body.rulers.simple aside:has(> .panel:not([hidden])) { top: 32px; max-height: calc(100% - 44px); }
   body.has-pages aside, body.has-pages aside:has(> .panel:not([hidden])) { left: calc(var(--strip, 132px) + 12px); }
   body.rulers aside, body.rulers aside:has(> .panel:not([hidden])) { top: 140px; left: 32px; max-height: calc(100% - 152px); }
   body.rulers.has-pages aside, body.rulers.has-pages aside:has(> .panel:not([hidden])) { left: calc(var(--strip, 132px) + 32px); }
@@ -977,6 +982,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   #tools button, #menuBtn { width: min(36px, calc((100vw - 60px) / 9)); }
   #tools #menuBtn { display: flex; height: 36px; padding: 0; justify-content: center; border-color: transparent; background: transparent; }
   #tools #menuBtn[aria-expanded="true"] { background: var(--chosen-tint); }
+  /* Simple: the tools are in the card at the foot with their settings; the bar at the top keeps only the menu key */
+  body.simple #tools > button:not(#menuBtn) { display: none; }
+  body.simple #tools, body.simple.rulers #tools { left: auto; width: auto; }
   #zoom, body.rulers #zoom, body.side-right #zoom { top: 60px; right: 8px; left: auto; }
   /* the page's messages (Measured 8672 mm, Saved...) under the tools and the zoom, not behind the settings card */
   #status { top: 100px; bottom: auto; z-index: 7; max-width: calc(100% - 32px); transform: translate(-50%, -6px); }
@@ -1086,7 +1094,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   <h1><a class="logoLink" id="logoLink" href="./" target="_blank" rel="noopener" aria-label="Drawing Editor: open another editor in a new tab" title="Open another editor in a new tab"><svg class="logo" viewBox="0 0 5318.7 643" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M2720.9 692.3Q2655 692.3 2615.2 676.4Q2575.5 660.6 2557.3 631.4Q2539.1 602.2 2536.2 563.8L2650.9 563.8Q2654.9 578.5 2669.7 591.6Q2684.5 604.7 2720.9 604.7Q2769.7 604.7 2794.1 582Q2818.6 559.3 2818.6 511.5L2818.6 465.4Q2798.2 495.4 2766.3 512.2Q2734.5 529 2696.6 529Q2642.9 529 2603.3 505.7Q2563.7 482.4 2542.2 436.2Q2520.6 390.1 2520.6 321L2520.6 305.5Q2520.6 240.6 2541.7 196Q2562.8 151.4 2602.8 128.3Q2642.8 105.2 2696.7 105.2Q2746.2 105.2 2778.9 125.8Q2811.6 146.4 2826.7 172.8L2826.7 115L2931.6 115L2931.6 501.6Q2931.6 596 2880.2 644.2Q2828.9 692.3 2720.9 692.3ZM3774 536.8Q3720.2 536.8 3680.6 513Q3641 489.2 3619.5 442.1Q3598 395 3598 324.9L3598 309.3Q3598 242.5 3618.8 197.2Q3639.6 151.8 3679.4 128.5Q3719.2 105.2 3774 105.2Q3812 105.2 3843.7 122.1Q3875.5 139 3895.9 168.9L3895.9 -17.2L4008.9 -17.2L4008.9 527L3904 527L3904 469.2Q3888.8 495.6 3855.8 516.2Q3822.7 536.8 3774 536.8ZM0 527L0 100L178.5 100Q252.3 100 304.9 123.2Q357.5 146.5 385.5 191.9Q413.5 237.4 413.5 304.4L413.5 316.5Q413.5 384.9 384.8 431.8Q356 478.8 301.6 502.9Q247.3 527 171.5 527ZM1299.5 527L1184.5 115L1306.2 115L1367.1 375.6L1443.8 115L1549 115L1630.6 374.1L1697.2 115L1808 115L1693 527L1579.8 527L1495.2 251.7L1412.7 527ZM4799.9 536.8Q4743 536.8 4695.4 514Q4647.8 491.3 4619.8 443.8Q4591.8 396.4 4591.8 324.9L4591.8 309.3Q4591.8 242.2 4619.8 196.9Q4647.8 151.5 4695.4 128.4Q4743 105.2 4799.9 105.2Q4857.5 105.2 4904.7 128.4Q4952 151.5 4980 196.9Q5008 242.2 5008 309.3L5008 324.9Q5008 395.2 4980 442.4Q4952 489.5 4904.7 513.2Q4857.5 536.8 4799.9 536.8ZM902.3 536.8Q858.3 536.8 827.1 519.9Q795.9 502.9 779.6 473Q763.3 443.2 763.3 406.5Q763.3 345 800.5 312.9Q837.6 280.9 913.1 280.9L1032.2 280.9L1032.2 262.7Q1032.2 224 1014.3 209.1Q996.3 194.3 961.8 194.3Q930.5 194.3 915.9 204.5Q901.3 214.8 899.6 233.7L786.6 233.7Q788.9 197.4 809.9 168.3Q830.9 139.1 870.3 122.1Q909.7 105.2 965.7 105.2Q1020 105.2 1060.3 121.3Q1100.7 137.4 1123.3 172.9Q1145.8 208.3 1145.8 268.1L1145.8 422.1Q1145.8 454.7 1147.3 479.2Q1148.7 503.7 1151.8 527L1044.7 527Q1042.7 512.1 1041.8 502.4Q1040.9 492.7 1040.9 477Q1023.3 502.2 989.7 519.5Q956.1 536.8 902.3 536.8ZM2069.3 527L2069.3 115L2173.5 115L2173.5 172.8Q2189 144.9 2221.8 125.1Q2254.6 105.2 2310.7 105.2Q2385 105.2 2422.3 145.2Q2459.5 185.2 2459.5 260.6L2459.5 527L2346.4 527L2346.4 286Q2346.4 243.2 2328.4 221.7Q2310.4 200.1 2268.2 200.1Q2238.2 200.1 2219.2 212Q2200.1 223.9 2191.2 243.3Q2182.3 262.7 2182.3 286L2182.3 527ZM3194.7 527L3194.7 100L3545.1 100L3545.1 180.2L3310.5 180.2L3310.5 269.2L3524.1 269.2L3524.1 345.6L3310.5 345.6L3310.5 446.8L3545.1 446.8L3545.1 527ZM4473.1 531.5Q4423.2 531.5 4391 518Q4358.9 504.5 4343.7 473.4Q4328.5 442.4 4328.5 390.2L4328.5 208.3L4276.7 208.3L4276.7 115L4328.5 115L4328.5 21.7L4441.5 21.7L4441.5 115L4537.4 115L4537.4 208.3L4441.5 208.3L4441.5 372Q4441.5 407.3 4453.3 422.2Q4465 437.1 4498.5 437.1Q4521.8 437.1 4545.1 434.8L4545.1 527.4Q4530.4 529.2 4514.3 530.3Q4498.3 531.5 4473.1 531.5ZM486.8 527L486.8 115L590.9 115L590.9 172.7Q597.7 157.3 612.5 141.7Q627.4 126.2 648.8 115.7Q670.3 105.2 696.1 105.2Q709.4 105.2 718.3 106.7Q727.2 108.3 732.4 109.5L732.4 208.6Q727 205.8 713.7 203Q700.4 200.1 681.6 200.1Q652.7 200.1 634.6 211.9Q616.6 223.6 608.2 243.3Q599.8 262.9 599.8 286.6L599.8 527ZM5073.1 527L5073.1 115L5177.2 115L5177.2 172.7Q5184 157.3 5198.9 141.7Q5213.7 126.2 5235.2 115.7Q5256.6 105.2 5282.4 105.2Q5295.8 105.2 5304.7 106.7Q5313.6 108.3 5318.7 109.5L5318.7 208.6Q5313.4 205.8 5300 203Q5286.7 200.1 5267.9 200.1Q5239.1 200.1 5221 211.9Q5202.9 223.6 5194.5 243.3Q5186.1 262.9 5186.1 286.6L5186.1 527ZM1866.7 527L1866.7 115L1979.7 115L1979.7 527ZM4098.7 527L4098.7 115L4211.7 115L4211.7 527ZM115.6 443.8L164.5 443.8Q199.6 443.8 228.7 431.6Q257.7 419.5 275.7 391.5Q293.8 363.5 293.8 316.5L293.8 304.4Q293.8 259.8 277.4 233.1Q261.1 206.3 233.1 194.8Q205.2 183.2 171.5 183.2L115.6 183.2ZM4799.9 441.9Q4828.3 441.9 4849.1 428.3Q4869.9 414.7 4881.4 388.3Q4893 361.8 4893 324.9L4893 309.3Q4893 275.7 4881.4 251.3Q4869.9 226.8 4849.1 213.4Q4828.3 200.1 4799.9 200.1Q4771.3 200.1 4750.6 213.4Q4729.9 226.8 4718.4 251.3Q4706.9 275.7 4706.9 309.3L4706.9 324.9Q4706.9 362.9 4718.4 389Q4729.9 415.2 4750.6 428.6Q4771.3 441.9 4799.9 441.9ZM3801 442.6Q3828.7 442.6 3850 430.7Q3871.4 418.9 3883.6 395.4Q3895.9 371.9 3895.9 338.4L3895.9 296Q3895.9 263.7 3883.3 242.3Q3870.7 220.9 3849.3 210.2Q3827.9 199.4 3801 199.4Q3762 199.4 3737.7 226.8Q3713.5 254.1 3713.5 309.3L3713.5 324.9Q3713.5 383.5 3738.5 413Q3763.6 442.6 3801 442.6ZM2723.6 434.8Q2751.4 434.8 2772.7 423.1Q2794 411.5 2806.3 388.7Q2818.6 366 2818.6 334L2818.6 292.1Q2818.6 261.9 2806 241.4Q2793.4 220.9 2772 210.2Q2750.6 199.4 2723.6 199.4Q2684.7 199.4 2660.4 225.9Q2636.1 252.3 2636.1 305.5L2636.1 321Q2636.1 377 2661.2 405.9Q2686.2 434.8 2723.6 434.8ZM4155.4 76Q4124.2 76 4106.2 58.6Q4088.3 41.2 4088.3 14Q4088.3 -13.1 4106.2 -30.6Q4124.1 -48.1 4155.1 -48.1Q4186.4 -48.1 4204.2 -30.7Q4222.1 -13.3 4222.1 13.8Q4222.1 41 4204.3 58.5Q4186.5 76 4155.4 76ZM1923.4 76Q1892.3 76 1874.3 58.6Q1856.3 41.2 1856.3 14Q1856.3 -13.1 1874.2 -30.6Q1892.1 -48.1 1923.1 -48.1Q1954.4 -48.1 1972.3 -30.7Q1990.1 -13.3 1990.1 13.8Q1990.1 41 1972.3 58.5Q1954.6 76 1923.4 76ZM938.5 454.3Q964 454.3 985.5 445.1Q1007 435.8 1019.6 416.9Q1032.2 398 1032.2 371.5L1032.2 353.4L934.6 353.4Q907.3 353.4 892.8 367.2Q878.3 381.1 878.3 401.4Q878.3 425.1 892.9 439.7Q907.6 454.3 938.5 454.3Z"/></svg></a><small id="docname">No image open</small></h1>
   <button id="updateBtn" hidden title="A newer version of Drawing Editor is out: load it (if there is markup not saved, it asks first)">Update</button>
   <button id="installBtn" hidden title="Install Drawing Editor as an app: a window and an icon of its own, PDFs and pictures on your computer open with it, and it works with no connection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11"/><path d="M7.5 10l4.5 4.5 4.5-4.5"/><path d="M4 15.5v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Install app</button>
-  <button id="simpleBtn" type="button" aria-pressed="false" title="Simple: four tools and a few keys each. Click again for every tool and setting">Simple</button>
+  <button id="simpleBtn" type="button" aria-pressed="false" title="Simple: every tool and its few settings in one card. Click again for every tool and setting">Simple</button>
   <button id="newBtn" title="Start a new markup on a fresh blank canvas. If there is markup now, it asks first.">New</button>
   <label class="btn" for="file" title="Start a new markup from a render or a PDF (or drop one onto the stage). If there is markup on the page now, it asks first.">Open</label>
   <input type="file" id="file" accept="image/*,application/pdf,.pdf" multiple>
@@ -9242,32 +9250,57 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     b.setAttribute("aria-pressed", String(!!pressed));
     return b;
   }
-  function simpleDraw() {
-    var p = state.pen, kind = inkKind(), si = SIMPLE_INK[kind];
-    $("simpleTitle").textContent = "Draw";
-    if ($("simpleDel")) $("simpleDel").hidden = true;
-    $("simpleRow2").hidden = false;
-    // what draws: the Pen (its key holding Freehand, Polyline or Curve, chosen in its corner menu), the Highlighter,
-    // Shapes (one key holding the Rectangle or the Circle, chosen in its corner menu), and Measure: in Simple it is
-    // under Draw, not a tool of its own; while it measures, its panel shows under this row, and the rest goes
-    var measuring = state.tool === "measure";
+  // Simple is one card for everything: two rows of tools (the Pen, the Highlighter, Shapes, Note; Text, Measure,
+  // the Eraser, Move: Move last, as Sami asked), then a row of what the tool in hand takes, each one key showing what is in use, its corner
+  // arrow opening every choice: drawing, the colour, the width, the line and the arrowhead; a note or a text, the
+  // colour and the size (and Delete). Measure, the Eraser and Move show their own short card under it.
+  var simpleEls = null;
+  function simpleParts() {
+    if (simpleEls) return simpleEls;
+    var div = function (id) { var d = document.createElement("div"); d.id = id; d.className = "sub"; return d; };
+    var tk = function (id, label, src, title, onClick) {
+      var b = simpleKey(label, $(src).innerHTML.replace('width="19" height="19"', 'class="pg" width="20" height="20"'), false, onClick, { title: title });
+      b.id = id; return b;
+    };
+    var go = function (t) { return function () { setTool(t); sync(); render(); }; };
+    simpleEls = {
+      move: tk("simpleMove", "Move", "toolMove", "Move (V): drag pictures and notes", go("move")),
+      forms: div("simpleForms"),
+      note: tk("simpleNote", "Note", "toolNote", "Note (N): words in a shape, with a leader to what it is about", function () { state.simpleText = "note"; setTool("note"); sync(); render(); }),
+      text: tk("simpleText", "Text", "toolText", "Text (X): words alone on the page, no shape or leader", function () { state.simpleText = "text"; setTool("text"); sync(); render(); }),
+      meas: tk("simpleMeas", "Measure", "toolMeasure", "Measure (M): left-drag measures", function () { state.measMode = "dim"; setTool("measure"); sync(); render(); }),
+      erase: tk("simpleErase", "Eraser", "toolErase", "Eraser (E): drag to erase", go("erase")),
+      col: div("simpleCol"), width: div("simpleWidth"), size: div("simpleSize"), line: div("simpleLine"),
+      del: kitCmd("Delete", kitSvg('<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>'), { onClick: function () { $("del").click(); } })
+    };
+    simpleEls.del.id = "simpleDel";
+    return simpleEls;
+  }
+  // (a row holds just these, in this order: an element is moved only when it is elsewhere, so that it keeps the focus)
+  function simplePlace(row, els) {
+    els.forEach(function (el, i) { if (row.children[i] !== el) row.insertBefore(el, row.children[i] || null); });
+    while (row.children.length > els.length) { var x = row.children[els.length]; if (kitFlyNow && x.contains(kitFlyNow.el)) kitFlyClose(false); row.removeChild(x); }
+  }
+  function simpleAll() {
+    var e = simpleParts(), t = state.tool, p = state.pen, kind = inkKind();
+    var drawing = t === "draw", texting = t === "note" || t === "text";
+    var sel = texting ? selected() : null, many = state.picks.length > 1, tk = t === "text" ? "text" : "note";
+    if (sel && panelOf(sel) !== tk) sel = null;
+    $("simpleTitle").textContent = drawing ? (kind === "hi" ? "Highlighter" : kind === "shape" ? "Shapes" : "Pen") : texting ? (!sel ? (tk === "text" ? "Text" : "Note") : many ? state.picks.length + " " + tk + "s" : listName(state.sel))
+      : t === "measure" ? "Measure" : t === "erase" ? "Eraser" : "Move";
+    // the tools: the Pen's key holds Freehand, Polyline or Curve, Shapes' the Rectangle or the Circle, each chosen in
+    // its corner menu
     var penForm = kind === "pen" && PEN_FORMS.indexOf(p.form) >= 0 ? p.form : PEN_FORMS.indexOf(state.simplePen) >= 0 ? state.simplePen : "free";
     var shapeForm = kind === "shape" && SIMPLE_SHAPES.indexOf(p.form) >= 0 ? p.form : SIMPLE_SHAPES.indexOf(state.simpleShape) >= 0 ? state.simpleShape : "rect";
     var HI_SVG = '<path d="M5 16C8 7 12 6 15 11S22 18 27 8" stroke-width="5" stroke-opacity=".45"/>';
-    var mk = $("simpleMeas");
-    if (!mk) {
-      mk = simpleKey("Measure", $("toolMeasure").innerHTML.replace('width="19" height="19"', 'class="pg" width="20" height="20"'), false,
-        function () { state.measMode = "dim"; setTool("measure"); sync(); render(); }, { title: "Measure (M): left-drag measures" });
-      mk.id = "simpleMeas";
-    }
-    mk.setAttribute("aria-pressed", String(measuring));
-    var r1 = simpleSubs($("simpleRow1"), ["simpleForms"], mk);
-    $("simpleRow1").setAttribute("aria-label", "What draws, and Measure");
-    kitRow(r1[0], { sig: "s|" + penForm + "|" + shapeForm, kind: "key", fixed: ["hi"], slots: [penForm, shapeForm], slotAt: [0, null], slotOptions: [PEN_FORMS, SIMPLE_SHAPES],
-      value: measuring ? "" : kind === "hi" ? "hi" : p.form,
+    simplePlace($("simpleRow1"), [e.forms, e.note]);
+    $("simpleRow1").setAttribute("aria-label", "Tools");
+    e.move.setAttribute("aria-pressed", String(t === "move"));
+    kitRow(e.forms, { sig: "s|" + penForm + "|" + shapeForm, kind: "key", fixed: ["hi"], slots: [penForm, shapeForm], slotAt: [0, null], slotOptions: [PEN_FORMS, SIMPLE_SHAPES],
+      value: !drawing ? "" : kind === "hi" ? "hi" : p.form,
       others: ["Freehand, polyline or curve", "Rectangle or circle"], flyLabel: "What draws",
       item: function (v) {
-        if (v === "hi") return { name: "Highlighter", title: "Highlighter", svg: kitSvg(HI_SVG, true) };
+        if (v === "hi") return { name: "Highlighter", title: "Highlighter (H)", svg: kitSvg(HI_SVG, true) };
         return { name: FORMS[v].name, title: (v === "rect" || v === "ellipse" ? "Shapes · " : "Pen · ") + (COARSE && FORMS[v].touch || FORMS[v].title), svg: kitSvg(FORMS[v].svg, true) };
       },
       pick: function (v) {
@@ -9280,53 +9313,83 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         render();
       },
       fill: function (k, v) { if (k) state.simpleShape = v; else state.simplePen = v; } });
-    if (measuring) { simpleRow($("simpleRow2"), "", []); simpleRow($("simpleRow3"), "", []); $("simpleRow2").hidden = $("simpleRow3").hidden = true; return; }
-    // (on a phone, one row of eight: the colour, the width and the line each one key, a tap the next)
-    var one = PHONE.matches;
-    var next = function (list, v) { var k = list.indexOf(v); return list[(k + 1) % list.length]; };
-    if (one) {
-      var cNow = si.cols.indexOf(p.color) >= 0 ? p.color : si.cols[0], wNow = si.widths.indexOf(p.width) >= 0 ? p.width : si.widths[0], dNow = ["", "dash", "cloud"].indexOf(p.dash || "") >= 0 ? p.dash || "" : "";
-      var ck = simpleChip(cNow, false, function () { state.pen.color = next(si.cols, cNow); sync(); });
-      ck.title = kitColourName(cNow) + " · tap for " + kitColourName(next(si.cols, cNow)).toLowerCase();
-      var wnm = wNow === si.widths[1] ? "Thick" : "Thin";
-      simpleRow($("simpleRow2"), "Colour and width", [ck, simpleKey(wnm, widthSvg(kind, wNow, p.tip), false, function () { state.pen.width = next(si.widths, wNow); sync(); render(); }, { title: wnm + " · tap for " + (wnm === "Thin" ? "thick" : "thin") })]);
-      var phClosed = !!FORMS[p.form].closed;
-      simpleRow($("simpleRow3"), "Line", [
-        simpleKey(LINES[dNow].name, kitSvg(LINES[dNow].svg, true), false, function () { state.pen.dash = next(["", "dash", "cloud"], dNow); sync(); }, { title: "Line · " + LINES[dNow].name + " · tap for the next" }),
-        simpleKey("Arrow", headSvg(headOk(p.endLook) || "arrow", false), !phClosed && !!headOk(p.end), function () { state.pen.end = headOk(state.pen.end) ? "" : headOk(state.pen.endLook) || "arrow"; sync(); }, { disabled: phClosed })]);
-      $("simpleRow3").hidden = false;
-      return;
+    simplePlace($("simpleRow2"), [e.text, e.meas, e.erase, e.move]);
+    $("simpleRow2").setAttribute("aria-label", "More tools");
+    e.note.setAttribute("aria-pressed", String(t === "note"));
+    e.text.setAttribute("aria-pressed", String(t === "text"));
+    e.meas.setAttribute("aria-pressed", String(t === "measure"));
+    e.erase.setAttribute("aria-pressed", String(t === "erase"));
+    // what the tool in hand takes
+    var r3 = $("simpleRow3");
+    var dHome = $("simplePanel").querySelector(".tbar");
+    if (drawing) {
+      kitOne(e.col, { sig: "d|" + kind, kind: "colour", fixed: [], options: Object.keys(COLORS), value: p.color, flyLabel: "Colour", own: true,
+        pick: function (c) { state.pen.color = c; sync(); } });
+      // (its menu: four widths, and under them a slider for any width between the ink's thinnest and widest, its
+      // width written as a number)
+      var wName = function (v) { var n = widthName(kind, v); return n === "Own width" ? simpleWNum(v) : n; };
+      kitOne(e.width, { sig: "d|" + kind + "|" + p.tip + "|" + p.width, kind: "key", fixed: [], options: SIMPLE_WIDTHS[kind], value: p.width, flyLabel: "Width",
+        item: function (v) { return { name: wName(v), title: "Width · " + wName(v) + (wName(v) === simpleWNum(v) ? "" : " · " + simpleWNum(v)), svg: widthSvg(kind, v, state.pen.tip) }; },
+        tail: function () { return simpleWidthTail(); },
+        pick: function (v) { state.pen.width = +v; sync(); render(); } });
+      var lineItem = function (d) { return { name: LINES[d].name, title: "Line · " + (LINES[d].title || LINES[d].name), svg: kitSvg(LINES[d].svg, true) }; };
+      kitOne(e.line, { sig: "d", kind: "key", fixed: [], options: LINE_FIXED.concat(LINE_SLOT), value: dashOk(p.dash || ""), flyLabel: "Line", item: lineItem,
+        pick: function (d) { state.pen.dash = d; sync(); } });
+      var ab = simpleArrowSlot();
+      simplePlace(r3, [e.col, e.width, e.line, ab]);
+      // the arrowhead at the end: a switch, its menu every look (off: none)
+      var closed = !!FORMS[p.form].closed, on = closed ? "" : headOk(p.end), face = on || headOk(p.endLook) || "arrow";
+      kitSwitch($("simpleArrow"), { on: !!on, value: face, options: HEAD_KEYS, flyLabel: "Arrowhead",
+        title: closed ? "Arrow · for lines" : "Arrow · " + (on ? HEAD_LOOKS[on].name : "off: a click puts on " + HEAD_LOOKS[face].name.toLowerCase()),
+        item: function (v) { var h = HEAD_LOOKS[v]; return { name: h.name, title: h.title || h.name, svg: headSvg(v, false) }; },
+        toggle: function () { state.pen.end = headOk(state.pen.end) ? "" : headOk(state.pen.endLook) || "arrow"; sync(); },
+        pick: function (v) { state.pen.end = state.pen.endLook = v; sync(); }, flip: on ? "" : face });
+      $("simpleArrow").disabled = $("simpleArrowMenu").disabled = closed;
+      r3.setAttribute("aria-label", "Colour, width, line and arrow");
+      r3.hidden = false;
+    } else if (texting) {
+      var look = sel || (tk === "text" ? nextTextLook() : nextLook());
+      kitOne(e.col, { sig: "t|" + tk, kind: "colour", fixed: [], options: Object.keys(COLORS), value: look.color, flyLabel: "Colour", own: true,
+        pick: function (c) { setNoteColour(c); render(); } });
+      var sizes = tk === "text" ? TEXT_SIZES : NOTE_SIZES, presets = sizes.map(function (a) { return a[0]; });
+      var nearSz = presets.reduce(function (b, q, i) { return Math.abs(Math.log(q / (look.size || 1))) < Math.abs(Math.log(presets[b] / (look.size || 1))) ? i : b; }, 0);
+      kitOne(e.size, { sig: "t|" + tk, kind: "key", fixed: [], options: presets, value: presets[nearSz], flyLabel: "Size",
+        item: function (v) { var k = presets.indexOf(v); return { name: sizes[k][1], title: "Size · " + sizes[k][1], svg: kitSizeSvg(LADDER_PX[k]) }; },
+        pick: function (v) { setNoteSize(+v); render(); } });
+      var del = many ? "Delete " + state.picks.length : "Delete";
+      e.del.setAttribute("aria-label", del); e.del.title = sel ? del : "Delete · pick a " + tk + " first";
+      e.del.disabled = !sel;
+      // (Delete in the title bar; on a phone, where there is none, at the row's end)
+      simplePlace(r3, PHONE.matches ? [e.col, e.size, e.del] : [e.col, e.size]);
+      if (!PHONE.matches && e.del.parentNode !== dHome) dHome.appendChild(e.del);
+      r3.setAttribute("aria-label", "Colour and size");
+      r3.hidden = false;
+    } else {
+      simplePlace(r3, []);
+      r3.hidden = true;
     }
-    // On a computer each key holds one of its kind, and its corner menu (or a click on it while it is in use) chooses
-    // what it holds, as the full panels' keys do: the two colours and two widths each ink has, the three lines, and
-    // the arrowhead's look. What they hold is kept with the settings.
-    var ui = simpleUi(kind), r2 = simpleSubs($("simpleRow2"), ["simpleCols", "simpleWidths"]);
-    $("simpleRow2").setAttribute("aria-label", "Colour and width");
-    kitRow(r2[0], { sig: "s|" + kind + "|" + ui.cols.join(), kind: "colour", fixed: [], slots: ui.cols, options: Object.keys(COLORS), value: p.color,
-      other: "Choose this key's colour", flyLabel: "Colour for this key", own: true,
-      pick: function (c) { state.pen.color = c; sync(); },
-      fill: function (k, c) { simpleUi(inkKind()).cols[k] = c; } });
-    var wItem = function (v) { return { name: widthName(kind, v), title: "Width · " + widthName(kind, v), svg: widthSvg(kind, v, state.pen.tip) }; };
-    kitRow(r2[1], { sig: "s|" + kind + "|" + p.tip + "|" + ui.widths.join(), kind: "key", fixed: [], slots: ui.widths, options: INKS[kind].widths.map(function (a) { return a[0]; }), value: p.width,
-      other: "Choose this key's width", flyLabel: "Width for this key", item: wItem,
-      pick: function (v) { state.pen.width = +v; sync(); render(); },
-      fill: function (k, v) { simpleUi(inkKind()).widths[k] = +v; } });
-    var r3 = simpleSubs($("simpleRow3"), ["simpleLines"], simpleArrowSlot());
-    $("simpleRow3").setAttribute("aria-label", "Line");
-    var lineItem = function (d) { return { name: LINES[d].name, title: "Line · " + (LINES[d].title || LINES[d].name), svg: kitSvg(LINES[d].svg, true) }; };
-    kitRow(r3[0], { sig: "s|" + state.simpleLines.join(), kind: "key", fixed: [], slots: state.simpleLines, options: LINE_FIXED.concat(LINE_SLOT), value: p.dash || "",
-      other: "Choose this key's line", flyLabel: "Line for this key", item: lineItem,
-      pick: function (d) { state.pen.dash = d; sync(); },
-      fill: function (k, d) { state.simpleLines[k] = d; } });
-    // the arrowhead at the end: a switch, its menu every look (off: none)
-    var closed = !!FORMS[p.form].closed, on = closed ? "" : headOk(p.end), face = on || headOk(p.endLook) || "arrow", ab = $("simpleArrow");
-    kitSwitch(ab, { on: !!on, value: face, options: HEAD_KEYS, flyLabel: "Arrowhead",
-      title: closed ? "Arrow · for lines" : "Arrow · " + (on ? HEAD_LOOKS[on].name : "off: a click puts on " + HEAD_LOOKS[face].name.toLowerCase()),
-      item: function (v) { var h = HEAD_LOOKS[v]; return { name: h.name, title: h.title || h.name, svg: headSvg(v, false) }; },
-      toggle: function () { state.pen.end = headOk(state.pen.end) ? "" : headOk(state.pen.endLook) || "arrow"; sync(); },
-      pick: function (v) { state.pen.end = state.pen.endLook = v; sync(); }, flip: on ? "" : face });
-    ab.disabled = $("simpleArrowMenu").disabled = closed;
-    $("simpleRow3").hidden = false;
+    e.del.hidden = !texting;
+  }
+  // the four widths Simple's width menu offers, for each ink
+  var SIMPLE_WIDTHS = { pen: [0.5, 1, 3, 6], shape: [0.5, 1, 3, 6], hi: [4, 8, 12, 20] };
+  // the slider under them: any width from the ink's thinnest to its widest, evenly by ratio
+  var simpleWTail = null;
+  function simpleWidthRange(kind) { var w = INKS[kind].widths; return [w[0][0], w[w.length - 1][0]]; }
+  // a width as a number, in points (1 pt, 2.5 pt): one decimal under 10, whole from there
+  function simpleWNum(v) { return (v < 10 ? Math.round(v * 10) / 10 : Math.round(v)) + " pt"; }
+  function simpleWidthTail() {
+    if (!simpleWTail) {
+      simpleWTail = document.createElement("div"); simpleWTail.className = "ftail";
+      simpleWTail.innerHTML = '<label class="disp" for="simpleW" title="Any width"><span class="w">Width</span><input id="simpleW" type="range" min="0" max="100" step="1" aria-label="Width"><span class="u" id="simpleWSay"></span></label>';
+      var r = simpleWTail.querySelector("input");
+      var at = function () { var lr = simpleWidthRange(inkKind()), t = +r.value / 100; return Math.round(lr[0] * Math.pow(lr[1] / lr[0], t) * 100) / 100; };
+      r.addEventListener("input", function () { state.pen.width = at(); fillRange(r); $("simpleWSay").textContent = simpleWNum(state.pen.width); render(); });
+      r.addEventListener("change", function () { state.pen.width = at(); kitFlyClose(true); sync(); render(); });
+    }
+    var lr = simpleWidthRange(inkKind()), inp = simpleWTail.querySelector("input");
+    inp.value = String(Math.round(Math.log(clamp(state.pen.width, lr[0], lr[1]) / lr[0]) / Math.log(lr[1] / lr[0]) * 100));
+    fillRange(inp); simpleWTail.querySelector("#simpleWSay").textContent = simpleWNum(state.pen.width);
+    return simpleWTail;
   }
   // Simple's own keys: each ink's two colours and two widths, and the three lines (settings, kept)
   function simpleUi(kind) {
@@ -9356,69 +9419,25 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     }
     return simpleArrowEl;
   }
-  function simpleText() {
-    var asText = state.tool === "text", kind = asText ? "text" : "note";
-    var sel = selected(), look = sel && panelOf(sel) === kind ? sel : asText ? nextTextLook() : nextLook();
-    var many = state.picks.length > 1;
-    $("simpleTitle").textContent = !sel ? "Text" : many ? state.picks.length + " " + kind + "s" : listName(state.sel);
-    var kinds = [["note", "Note", "Note: words in a shape, with a leader to what it is about", $("toolNote").innerHTML],
-                 ["text", "Text", "Text: words alone on the page, no shape or leader", $("toolText").innerHTML]];
-    var row1 = kinds.map(function (k) {
-      return simpleKey(k[1], k[3].replace('width="19" height="19"', 'class="pg" width="20" height="20"'), kind === k[0], function () { state.simpleText = k[0]; setTool(k[0]); sync(); render(); }, { title: k[2] });
-    });
-    // then one key for the colour and one for the size, each showing what is in use, its corner arrow opening the menu
-    // of every colour (and Own colour) or every size; Delete in the title bar (on a phone, where there is none, at the
-    // row's end)
-    var r1 = simpleSubs($("simpleRow1"), ["simpleKinds", "simpleTxtCol", "simpleTxtSize"]);
-    $("simpleRow1").setAttribute("aria-label", "Note or text, colour and size");
-    r1[0].innerHTML = "";
-    row1.forEach(function (el) { r1[0].appendChild(el); });
-    kitOne(r1[1], { sig: "st|" + kind, kind: "colour", fixed: [], options: Object.keys(COLORS), value: look.color, flyLabel: "Colour", own: true,
-      pick: function (c) { setNoteColour(c); render(); } });
-    var sizes = kind === "text" ? TEXT_SIZES : NOTE_SIZES, presets = sizes.map(function (a) { return a[0]; });
-    var nearSz = presets.reduce(function (b, q, i) { return Math.abs(Math.log(q / (look.size || 1))) < Math.abs(Math.log(presets[b] / (look.size || 1))) ? i : b; }, 0);
-    kitOne(r1[2], { sig: "st|" + kind, kind: "key", fixed: [], options: presets, value: presets[nearSz], flyLabel: "Size",
-      item: function (v) { var k = presets.indexOf(v); return { name: sizes[k][1], title: "Size · " + sizes[k][1], svg: kitSizeSvg(LADDER_PX[k]) }; },
-      pick: function (v) { setNoteSize(+v); render(); } });
-    var del = many ? "Delete " + state.picks.length : "Delete";
-    var db = $("simpleDel");
-    if (!db) {
-      db = kitCmd("Delete", kitSvg('<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>'), { onClick: function () { $("del").click(); } });
-      db.id = "simpleDel";
-    }
-    db.setAttribute("aria-label", del); db.title = sel ? del : "Delete · pick a " + kind + " first";
-    db.disabled = !sel;
-    var dHome = PHONE.matches ? $("simpleRow1") : $("simplePanel").querySelector(".tbar");
-    if (db.parentNode !== dHome) dHome.appendChild(db);
-    db.hidden = false;
-    simpleRow($("simpleRow2"), "", []);
-    $("simpleRow2").hidden = true;
-    simpleRow($("simpleRow3"), "", []);
-    $("simpleRow3").hidden = true;
-  }
   function syncSimple() {
     var on = simpleOn(), t = state.tool;
     if (document.body.classList.contains("simple") !== on) { document.body.classList.toggle("simple", on); colTop(); }   // (on its side, the settings sit under the tools, fewer now or more)
     $("simpleBtn").setAttribute("aria-pressed", String(!!state.simple));
-    $("simpleBtn").title = state.simple ? "Simple is on: click for every tool and setting" : "Simple: four tools and a few keys each";
-    var show = on && (t === "draw" || t === "measure" || t === "note" || t === "text");
+    $("simpleBtn").title = state.simple ? "Simple is on: click for every tool and setting" : "Simple: every tool and its few settings in one card";
+    // (everything but Edit PDF, which Simple has no key for)
+    var show = on && t !== "pdf";
     $("simplePanel").hidden = !show;
-    if (on) {
-      // Draw lit for any of its three inks, Text for a note or a text
-      $("toolDraw").setAttribute("aria-pressed", String(t === "draw" || t === "measure"));
-      $("toolText").setAttribute("aria-pressed", String(t === "note" || t === "text"));
-      $("toolText").title = "Text (X): notes and texts";
-    } else {
+    if (!on) {
       inkKeys(t);
       $("toolText").setAttribute("aria-pressed", String(t === "text"));
       $("toolText").title = "Text (X): a click puts words on the page, with no shape or leader";
     }
-    // the words of the note or text picked: typed in the box under Simple's title, as in the Notes and Text panels'
+    // the words of the note or text picked: typed in the box over the row of what it takes
     var tw = $("noteTextWrap"), sp = $("simplePanel");
-    if (show && t !== "draw" && t !== "measure") { if (tw.nextSibling !== $("simpleRow1")) $("simpleRow1").parentNode.insertBefore(tw, $("simpleRow1")); }
+    if (show && (t === "note" || t === "text")) { if (tw.nextSibling !== $("simpleRow3")) $("simpleRow3").parentNode.insertBefore(tw, $("simpleRow3")); }
     else if (sp.contains(tw)) $("editor").insertBefore(tw, $("editor").querySelector(".tbar").nextSibling);
     if (!show) return;
-    if (t === "draw" || t === "measure") simpleDraw(); else simpleText();
+    simpleAll();
   }
   $("simpleBtn").addEventListener("click", function () {
     state.simple = !state.simple;
@@ -9428,7 +9447,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       setTool(state.tool);
     } else setTool(state.tool);
     sync(); render(); saveSettings();
-    status(state.simple ? "Simple: four tools and a few keys each. Switch Simple off for every tool and setting." : "Every tool and setting.");
+    status(state.simple ? "Simple: every tool and its few settings in one card. Switch Simple off for every tool and setting." : "Every tool and setting.");
   });
   function toInk(kind) { var was = !!taking; setTool("draw"); setInk(kind, was); }
   $("toolDraw").addEventListener("click", function () { if (simpleOn()) { setTool("draw"); return; } toInk("pen"); });
@@ -9690,7 +9709,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // (Simple's wheel holds Simple's four tools: Move, Draw, Text and the Eraser; made again when Simple is
   // switched)
   var WHEEL_ALL = ["toolMove", "toolDraw", "toolShape", "toolPdf", "toolNote", "toolText", "toolMeasure", "toolErase"], WHEEL_ALL_KEYS = ["V", "D", "S", "P", "N", "X", "M", "E"];
-  var WHEEL_SIMPLE = ["toolMove", "toolDraw", "toolText", "toolErase"], WHEEL_SIMPLE_KEYS = ["V", "D", "X", "E"];
+  var WHEEL_SIMPLE = ["toolDraw", "toolText", "toolErase", "toolMove"], WHEEL_SIMPLE_KEYS = ["D", "X", "E", "V"];
   var WHEEL_TOOLS = [], WHEEL_KEYS = [], WHEEL_STEP = 45, wheelSimple = null;
   var WHEEL_R = 64, WHEEL_REACH = 140, WHEEL_DEAD = 22;
   var wheelEl = $("wheel"), wheelItems = [], wheelOpen = null;
