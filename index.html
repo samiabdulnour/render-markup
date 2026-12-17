@@ -9250,8 +9250,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     b.setAttribute("aria-pressed", String(!!pressed));
     return b;
   }
-  // Simple is one card for everything: two rows of tools (Move, the Pen, the Highlighter, Shapes; Note, Text,
-  // Measure, the Eraser), then a row of what the tool in hand takes, each one key showing what is in use, its corner
+  // Simple is one card for everything: two rows of tools (the Pen, the Highlighter, Shapes, Note; Text, Measure,
+  // the Eraser, Move: Move last, as Sami asked), then a row of what the tool in hand takes, each one key showing what is in use, its corner
   // arrow opening every choice: drawing, the colour, the width, the line and the arrowhead; a note or a text, the
   // colour and the size (and Delete). Measure, the Eraser and Move show their own short card under it.
   var simpleEls = null;
@@ -9293,7 +9293,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var penForm = kind === "pen" && PEN_FORMS.indexOf(p.form) >= 0 ? p.form : PEN_FORMS.indexOf(state.simplePen) >= 0 ? state.simplePen : "free";
     var shapeForm = kind === "shape" && SIMPLE_SHAPES.indexOf(p.form) >= 0 ? p.form : SIMPLE_SHAPES.indexOf(state.simpleShape) >= 0 ? state.simpleShape : "rect";
     var HI_SVG = '<path d="M5 16C8 7 12 6 15 11S22 18 27 8" stroke-width="5" stroke-opacity=".45"/>';
-    simplePlace($("simpleRow1"), [e.move, e.forms]);
+    simplePlace($("simpleRow1"), [e.forms, e.note]);
     $("simpleRow1").setAttribute("aria-label", "Tools");
     e.move.setAttribute("aria-pressed", String(t === "move"));
     kitRow(e.forms, { sig: "s|" + penForm + "|" + shapeForm, kind: "key", fixed: ["hi"], slots: [penForm, shapeForm], slotAt: [0, null], slotOptions: [PEN_FORMS, SIMPLE_SHAPES],
@@ -9313,7 +9313,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         render();
       },
       fill: function (k, v) { if (k) state.simpleShape = v; else state.simplePen = v; } });
-    simplePlace($("simpleRow2"), [e.note, e.text, e.meas, e.erase]);
+    simplePlace($("simpleRow2"), [e.text, e.meas, e.erase, e.move]);
     $("simpleRow2").setAttribute("aria-label", "More tools");
     e.note.setAttribute("aria-pressed", String(t === "note"));
     e.text.setAttribute("aria-pressed", String(t === "text"));
@@ -9709,7 +9709,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // (Simple's wheel holds Simple's four tools: Move, Draw, Text and the Eraser; made again when Simple is
   // switched)
   var WHEEL_ALL = ["toolMove", "toolDraw", "toolShape", "toolPdf", "toolNote", "toolText", "toolMeasure", "toolErase"], WHEEL_ALL_KEYS = ["V", "D", "S", "P", "N", "X", "M", "E"];
-  var WHEEL_SIMPLE = ["toolMove", "toolDraw", "toolText", "toolErase"], WHEEL_SIMPLE_KEYS = ["V", "D", "X", "E"];
+  var WHEEL_SIMPLE = ["toolDraw", "toolText", "toolErase", "toolMove"], WHEEL_SIMPLE_KEYS = ["D", "X", "E", "V"];
   var WHEEL_TOOLS = [], WHEEL_KEYS = [], WHEEL_STEP = 45, wheelSimple = null;
   var WHEEL_R = 64, WHEEL_REACH = 140, WHEEL_DEAD = 22;
   var wheelEl = $("wheel"), wheelItems = [], wheelOpen = null;
