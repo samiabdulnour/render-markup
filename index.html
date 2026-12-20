@@ -719,6 +719,12 @@ kbd { font-family: var(--font-mono); font-size: var(--fs); border: 1px solid var
 .menu .orient { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px 4px 2px; }
 .menu .orient > button { justify-content: center; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--divider); background: transparent; }
 .menu .orient > button[aria-pressed="true"] { background: var(--chosen-tint); border-color: transparent; }
+/* …and a size of your own, under them: width × height in mm, then Add */
+.menu .ownsize { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; }
+.menu .ownsize .lb { flex: 1 0 100%; color: var(--muted); }
+.menu .ownsize input.entry { flex: 1 1 0; width: 0; min-width: 48px; text-align: center; padding: 6px 4px; }
+.menu .ownsize .u { flex: none; color: var(--muted); }
+.menu .ownsize > button { flex: none; padding: 6px 10px; border-radius: 8px; }
 /* a note's look in its menu: the panel kit's keys and colour tiles, in rows of four as wide as the menu */
 .menu .mkit { padding: 4px 6px 6px; background: transparent; }
 .menu .mkit > * { width: auto; }
@@ -11949,7 +11955,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         e.preventDefault();
         var sibs = items.filter(function (it) { return it.parentNode === items[at].parentNode; }), si2 = sibs.indexOf(items[at]);
         sibs[clamp(si2 + (e.key === "ArrowRight" ? 1 : -1), 0, sibs.length - 1)].focus();
-      } else if (e.key === "Tab") { e.preventDefault(); closeMenu(); }
+      } else if (e.key === "Tab" && !menu.querySelector("input")) { e.preventDefault(); closeMenu(); }   // a menu with fields: Tab goes through them
       return;
     }
     var el = document.activeElement;
@@ -12465,6 +12471,33 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         var s = Math.min(a[1], a[2]), l = Math.max(a[1], a[2]), w = wide ? l : s, h = wide ? s : l;
         m.appendChild(menuItem(a[0], mm(w) + " × " + mm(h), function () { addBlankPage(i, w * 72 / 25.4, h * 72 / 25.4, a[0] + (wide ? " landscape" : " portrait")); }));
       });
+      // your own size: width × height in mm (Enter or Add); filled in with the page's own, turned as chosen
+      m.appendChild(document.createElement("hr"));
+      var own = document.createElement("div"); own.className = "ownsize"; own.setAttribute("role", "group"); own.setAttribute("aria-label", "Your own size");
+      var lb = document.createElement("span"); lb.className = "lb"; lb.textContent = "Your own size";
+      var cw = Math.round(curW * 25.4 / 72), ch = Math.round(curH * 25.4 / 72);
+      var box = function (v, label) {
+        var f = document.createElement("input"); f.type = "text"; f.className = "entry"; f.inputMode = "decimal"; f.autocomplete = "off";
+        f.value = v; f.setAttribute("aria-label", label);
+        f.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); go(); } });
+        f.addEventListener("input", function () { f.removeAttribute("aria-invalid"); });
+        f.addEventListener("focus", function () { f.select(); });
+        return f;
+      };
+      var fw = box(wide ? Math.max(cw, ch) : Math.min(cw, ch), "Width in mm"), fh = box(wide ? Math.min(cw, ch) : Math.max(cw, ch), "Height in mm");
+      var x = document.createElement("span"); x.className = "u"; x.textContent = "×";
+      var u = document.createElement("span"); u.className = "u"; u.textContent = "mm";
+      var ok = document.createElement("button"); ok.type = "button"; ok.className = "primary"; ok.textContent = "Add";
+      var read = function (f) { var v = parseFloat(String(f.value).replace(",", ".")); if (!(v >= 10 && v <= 5000)) { f.setAttribute("aria-invalid", "true"); return 0; } return v; };
+      var go = function () {
+        var w = read(fw), h = read(fh);
+        if (!w || !h) { status("A page can be 10 to 5000 mm on each side."); (w ? fh : fw).focus(); return; }
+        closeMenu();
+        addBlankPage(i, w * 72 / 25.4, h * 72 / 25.4, mm(w) + " × " + mm(h) + " mm");
+      };
+      ok.addEventListener("click", go);
+      [lb, fw, x, fh, u, ok].forEach(function (el) { own.appendChild(el); });
+      m.appendChild(own);
       showMenuAt(cx, cy, above);
     };
     draw();
