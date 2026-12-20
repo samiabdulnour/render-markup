@@ -252,7 +252,7 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel .key[aria-pressed="true"] { background: var(--chosen); color: var(--on-chosen); }
 @media (hover: hover) { .panel .key[aria-pressed="true"]:hover { background: var(--chosen-hover); } }
 .panel .key[aria-pressed="true"]:active { background: var(--chosen-down); }
-#areaSel[aria-pressed="true"] { background: var(--chosen); color: var(--on-chosen); }
+#areaSel[aria-pressed="true"], #stampKey[aria-pressed="true"] { background: var(--chosen); color: var(--on-chosen); }
 .panel :is(.key, .cmd, .wcmd):disabled { opacity: 0.4; cursor: default; background: var(--fill); }
 .panel .key.opens::after, .panel .tri::after { content: ""; position: absolute; right: 3px; bottom: 4px; border-bottom: 5px solid var(--ink); border-left: 5px solid transparent; pointer-events: none; }
 .panel .key.opens[aria-expanded="true"] { background: var(--press); }
@@ -551,8 +551,8 @@ input.entry, .scalebox input {
 /* a key with words, two cells wide (a table's This page, All pages) */
 .panel .key.wide { width: calc(2 * var(--key) + var(--gap)); padding: 0 6px; font-size: 13px; white-space: nowrap; }
 .panel #legFontRow .menu-f { width: 100%; }
-/* the Library folded to its head while a picture is picked */
-#libBox.folded #libGrid { display: none; }
+/* the Library shows only once opened from the Stamps key in the Move title bar */
+#libBox[hidden] { display: none; }
 /* The Library, in the Move panel: two tiles abreast, each a stamp (or the title block) drawn small; a click places it.
    An own stamp is typed in place, across both columns. */
 #libGrid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
@@ -1017,6 +1017,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   #moveBar #moveTitle { display: none; }
   #moveBar #areaSel { width: auto; gap: 8px; padding: 0 14px; }
   #moveBar #areaSel::after { content: "Select area"; font-size: 15px; }
+  #moveBar #stampKey { display: none; }
   aside:has(> #movePanel:not([hidden])):not(:has(#picEditor:not([hidden]), #takeSelBox:not([hidden]), #moveBar:not([hidden]))) { display: none; }
   aside > .panel .tbar { height: 28px; }
   /* (a title bar with nothing but the name, or a switch, is left out: Measure only and Cut-out with it) */
@@ -1366,7 +1367,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
          picture with its rows (a stamp's and a title block's fields, every page, the order and the turn, the outline),
          or a take-off with its read-out; then the Pictures list and the Library. -->
     <section class="panel" id="movePanel" aria-labelledby="moveTitle" hidden>
-      <div class="tbar" id="moveBar"><h2 class="tname" id="moveTitle">Move</h2><button type="button" class="cmd" id="areaSel" aria-pressed="false" aria-label="Select area" title="Select area: drag a box over part of the page, then drag that part where you want it (Esc cancels)"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h2.5M8.5 3h3M14.5 3H17v2.5M17 8.5v2M3 3v2.5M3 8.5v3M3 14.5V17h2.5M8.5 17h2"/><path d="M14 12v9l2.3-2.3 1.7 3.8 1.8-.8-1.7-3.7H21z" fill="currentColor" stroke-width="1.2"/></svg></button></div>
+      <div class="tbar" id="moveBar"><h2 class="tname" id="moveTitle">Move</h2><button type="button" class="cmd" id="areaSel" aria-pressed="false" aria-label="Select area" title="Select area: drag a box over part of the page, then drag that part where you want it (Esc cancels)"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h2.5M8.5 3h3M14.5 3H17v2.5M17 8.5v2M3 3v2.5M3 8.5v3M3 14.5V17h2.5M8.5 17h2"/><path d="M14 12v9l2.3-2.3 1.7 3.8 1.8-.8-1.7-3.7H21z" fill="currentColor" stroke-width="1.2"/></svg></button><button type="button" class="cmd" id="stampKey" aria-pressed="false" aria-controls="libBox" aria-label="Stamps" title="Stamps: show the Library of stamps and title blocks; a click on one puts it on the page"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a2.5 2.5 0 0 1 2.5 2.5c0 1.5-1.5 2.5-1.5 4.5v1h-2v-1c0-2-1.5-3-1.5-4.5A2.5 2.5 0 0 1 12 3z"/><path d="M5 14a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v2.5H5z"/><path d="M5 20.5h14"/></svg></button></div>
       <div class="blk" id="picEditor" hidden>
         <div class="tbar">
           <h2 class="tname" id="picEdTitle">Picture</h2>
@@ -1473,8 +1474,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         <p class="ro" id="picEmpty">No pictures · paste to add</p>
         <button type="button" class="wcmd" id="addImg" title="Add a picture, such as a screenshot, onto this page; the markup stays. Ctrl/Cmd+V pastes one the same way. A PDF's pages are added after this page.">Add picture</button>
       </div>
-      <div class="list" id="libBox">
-        <div class="lhead"><h3 class="lname pro-mark" id="libHead" title="Stamps and title blocks: a click puts one on the page">Library</h3><button type="button" class="cmd more" id="libMore" aria-expanded="true" aria-controls="libGrid" aria-label="Show the Library" title="Show the Library" hidden></button></div>
+      <div class="list" id="libBox" hidden>
+        <div class="lhead"><h3 class="lname pro-mark" id="libHead" title="Stamps and title blocks: a click puts one on the page">Library</h3><button type="button" class="cmd more" id="libMore" aria-expanded="true" aria-controls="libBox" aria-label="Hide the Library" title="Hide the Library"></button></div>
         <div id="libGrid" role="group" aria-labelledby="libHead"></div>
       </div>
     </section>
@@ -4495,7 +4496,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // A screenshot or other picture pasted (Ctrl/Cmd+V) or added (Add image) onto the page. The page keeps where it
   // is and how big ({ id, x, y, w, h }, in image px), so undo stays light; the picture itself is kept here.
   var picStore = {}, picSel = null;
-  // the Library opened by hand while a picture is picked (it folds while one is, see syncMove)
+  // the Library (stamps and title blocks) opened from the Stamps key in the Move title bar: shut until then
   var libOpen = false;
   function selectedPic() {
     for (var i = 0; i < state.pics.length; i++) if (state.pics[i].id === picSel) return state.pics[i];
@@ -8421,14 +8422,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     $("delPic").setAttribute("aria-label", delWord(spic)); $("delPic").title = delWord(spic);
     syncStampFields(spic);
     if (state.tool === "move") syncLib();
-    // the Library: folded to its head while a totals table is picked (its look takes the room), unless opened; open
-    // otherwise, so stamp after stamp can be put down
-    var lf = pk === "legend";
-    if (!lf) libOpen = false;
-    $("libMore").hidden = !lf;
-    $("libBox").classList.toggle("folded", lf && !libOpen);
-    kitFold($("libMore"), document.createElement("div"), !lf || libOpen);
-    $("libMore").setAttribute("aria-label", lf && !libOpen ? "Show the Library" : "Fold the Library"); $("libMore").title = $("libMore").getAttribute("aria-label");
+    // the Library: hidden until the Stamps key in the title bar opens it; then it stays open (stamp after stamp can be
+    // put down, a stamp picked or not) until that key or the fold in its head closes it
+    $("libBox").hidden = !libOpen;
+    $("stampKey").setAttribute("aria-pressed", String(libOpen));
+    kitFold($("libMore"), document.createElement("div"), true);
     var si = spic ? state.pics.indexOf(spic) : -1;
     $("picUp").disabled = !spic || si === state.pics.length - 1;
     $("picDown").disabled = !spic || si === 0;
@@ -9481,7 +9479,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // the Pen's panel, rolled down: the Highlighter as a switch in the last slot of its arrowheads' row (off: the Pen)
   $("penHiKey").addEventListener("click", function () { toInk(inkKind() === "hi" ? "pen" : "hi"); });
   $("toolShape").addEventListener("click", function () { toInk("shape"); });
-  $("libMore").addEventListener("click", function () { libOpen = !libOpen; sync(); });
+  $("libMore").addEventListener("click", function () { libOpen = false; sync(); });
+  $("stampKey").addEventListener("click", function () {
+    libOpen = !libOpen; sync();
+    if (libOpen) $("libBox").scrollIntoView({ block: "nearest" });
+  });
   $("toolText").addEventListener("click", function () { setTool(simpleOn() && state.simpleText !== "text" ? "note" : "text"); });
   $("toolMeasure").addEventListener("click", function () { if (simpleOn()) state.measMode = "dim"; setTool("measure"); });
   $("toolErase").addEventListener("click", function () { setTool("erase"); });
