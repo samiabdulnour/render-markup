@@ -252,6 +252,7 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel .key[aria-pressed="true"] { background: var(--chosen); color: var(--on-chosen); }
 @media (hover: hover) { .panel .key[aria-pressed="true"]:hover { background: var(--chosen-hover); } }
 .panel .key[aria-pressed="true"]:active { background: var(--chosen-down); }
+#areaSel[aria-pressed="true"] { background: var(--chosen); color: var(--on-chosen); }
 .panel :is(.key, .cmd, .wcmd):disabled { opacity: 0.4; cursor: default; background: var(--fill); }
 .panel .key.opens::after, .panel .tri::after { content: ""; position: absolute; right: 3px; bottom: 4px; border-bottom: 5px solid var(--ink); border-left: 5px solid transparent; pointer-events: none; }
 .panel .key.opens[aria-expanded="true"] { background: var(--press); }
@@ -999,10 +1000,14 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   aside > .panel .pcard > :is(.keys, .pal, .row), aside > .panel :is(#editor, #textType) > :is(.keys, .pal, .row) { width: auto; }
   aside > .panel #editor > #textType > * { width: auto; }
   aside > .panel .pcard:has(> #editor) { display: contents; }
-  aside > .panel .screen, aside > .panel .tbar .cmd.more, aside .list, aside .pcard:has(> .list), #moveBar { display: none !important; }
+  aside > .panel .screen, aside > .panel .tbar .cmd.more, aside .list, aside .pcard:has(> .list) { display: none !important; }
   aside > .panel #editor > #textType:not([hidden]) { display: contents; }
   /* (Move: a card only while a picture or a take-off is picked) */
-  aside:has(> #movePanel:not([hidden])):not(:has(#picEditor:not([hidden]), #takeSelBox:not([hidden]))) { display: none; }
+  /* (Move with nothing picked: its title bar alone, for Select area) */
+  #moveBar #moveTitle { display: none; }
+  #moveBar #areaSel { width: auto; gap: 8px; padding: 0 14px; }
+  #moveBar #areaSel::after { content: "Select area"; font-size: 15px; }
+  aside:has(> #movePanel:not([hidden])):not(:has(#picEditor:not([hidden]), #takeSelBox:not([hidden]), #moveBar:not([hidden]))) { display: none; }
   aside > .panel .tbar { height: 28px; }
   /* (a title bar with nothing but the name, or a switch, is left out: Measure only and Cut-out with it) */
   aside > .panel .tbar:not(:has(> .cmd:not([hidden]):not(.more))) { display: none !important; }
@@ -1351,7 +1356,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
          picture with its rows (a stamp's and a title block's fields, every page, the order and the turn, the outline),
          or a take-off with its read-out; then the Pictures list and the Library. -->
     <section class="panel" id="movePanel" aria-labelledby="moveTitle" hidden>
-      <div class="tbar" id="moveBar"><h2 class="tname" id="moveTitle">Move</h2></div>
+      <div class="tbar" id="moveBar"><h2 class="tname" id="moveTitle">Move</h2><button type="button" class="cmd" id="areaSel" aria-pressed="false" aria-label="Select area" title="Select area: drag a box over part of the page, then drag that part where you want it (Esc cancels)"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h2.5M8.5 3h3M14.5 3H17v2.5M17 8.5v2M3 3v2.5M3 8.5v3M3 14.5V17h2.5M8.5 17h2"/><path d="M14 12v9l2.3-2.3 1.7 3.8 1.8-.8-1.7-3.7H21z" fill="currentColor" stroke-width="1.2"/></svg></button></div>
       <div class="blk" id="picEditor" hidden>
         <div class="tbar">
           <h2 class="tname" id="picEdTitle">Picture</h2>
@@ -6082,6 +6087,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (stake) drawTakeSelection(ctx, stake);
     if (cropping && doc && cropping.pg === doc.pages[doc.cur]) drawCrop(ctx);
     if (redacting && doc && redacting.pg === doc.pages[doc.cur]) drawRedacting(ctx);
+    if (areaSel) drawAreaSel(ctx);
     if (comparing && doc) drawCompare(ctx);
     if (editing && doc && editing.pg === doc.pages[doc.cur]) { drawEditing(ctx); placeTxtEdit(); }
     if (taking || (takeIdle && state.tool === "measure" && !drag)) drawTaking(ctx);
@@ -6447,6 +6453,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     takeIdle = null;
     if (t !== "measure") takeCut = false;
     backTool = null;                   // a tool chosen is the left button's tool from now on
+    if (t !== "move" && areaSel) { areaSel = null; canvas.style.cursor = ""; }
     var wasTool = state.tool;
     state.tool = t;
     // Edit PDF: its words can be clicked and changed while it is on, and no longer once another tool is picked
@@ -8386,6 +8393,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     }
     $("picEditor").hidden = !spic;
     $("moveBar").hidden = !!spic || !!stk;
+    $("areaSel").setAttribute("aria-pressed", String(!!areaSel));
     $("moveRule").hidden = !spic && !stk;
     // a totals table: what it adds up (this page, or every page) instead of an outline, which it draws itself
     var pk = spic && spic.kind;
@@ -11802,6 +11810,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         rule();
       }
       add(menuItem("Add note here", "", function () { addNote(p.x, p.y); }, { disabled: !onImage }));
+      add(menuItem("Select area to move", "", startAreaSel, { disabled: !state.img }));
       var ds = si >= 0 && state.strokes[si].dim ? state.strokes[si] : null, ts = si >= 0 && state.strokes[si].take ? state.strokes[si] : null;
       // a cut-out under the pointer (inside it or on its edge), unless something else was drawn in it
       var ho = holeAt(p);
@@ -11914,6 +11923,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       return;
     }
     if (editing && e.key === "Escape" && !document.querySelector(".modal.open") && $("menu").hidden) { e.preventDefault(); endEditText(); if (state.tool === "pdf") pdfTextOff = true; status("Done editing text."); return; }
+    if (areaSel && e.key === "Escape" && !document.querySelector(".modal.open")) { e.preventDefault(); endAreaSel(); status("No area selected."); return; }
     if (redacting && !document.querySelector(".modal.open") && (e.key === "Enter" || e.key === "Escape" || e.key === "Backspace" || e.key === "Delete")) {
       e.preventDefault();
       if (e.key === "Enter") applyRedact();
@@ -12351,6 +12361,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (ended && first && was && doc.pages.indexOf(was) >= 0) { was.strokes = state.strokes; was.pageRatio = state.pageRatio; }
     if (cropping && cropping.pg !== doc.pages[i]) endCrop();
     if (redacting && redacting.pg !== doc.pages[i]) endRedact();
+    if (areaSel) { areaSel = null; canvas.style.cursor = ""; }
     if (editing && editing.pg !== doc.pages[i]) endEditText();
     if (comparing && comparing.view !== "this") setTimeout(function () { if (comparing) cmpView(comparing.view); }, 0);   // the same view on the next page
     $("noteText").blur();
@@ -12820,6 +12831,151 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   }, true);
   $("redactApply").addEventListener("click", applyRedact);
   $("redactCancel").addEventListener("click", function () { endRedact(); status("Nothing redacted."); });
+
+  // ----- Select area (Move): the part of the page in a box dragged over it is lifted off as a picture, picked and
+  // ready to drag elsewhere, as a marquee and the move tool do in a photo editor. Where it was is filled with the
+  // colour round it: on a PDF page a cover in the PDF itself (as Edit text's whiting out), on any other page a
+  // picture of that colour under it. One step to undo. The markup is left where it is: it moves with Move already.
+  var areaSel = null;
+  function startAreaSel() {
+    if (!state.img) { status("Open a PDF or a picture first."); return; }
+    takeEnd();
+    closeMenu();
+    if (drag) endDrag(true);
+    if (cropping) endCrop();
+    if (redacting) endRedact();
+    if (editing) endEditText();
+    if (picCropping) endPicCrop(true);
+    if (state.tool !== "move") setTool("move");
+    selectPic(null);
+    areaSel = { act: null };
+    canvas.style.cursor = "crosshair";
+    sync(); render();
+    status("Select area: drag a box round the part of the page to move. Esc cancels.");
+  }
+  function endAreaSel() { if (!areaSel) return; areaSel = null; canvas.style.cursor = ""; sync(); render(); }
+  function drawAreaSel(c) {
+    var a = areaSel && areaSel.act; if (!a || !a.moved) return;
+    var t = 1 / view.s, x = Math.min(a.from[0], a.to[0]), y = Math.min(a.from[1], a.to[1]), w = Math.abs(a.to[0] - a.from[0]), h = Math.abs(a.to[1] - a.from[1]);
+    c.save();
+    c.fillStyle = "rgba(0, 0, 0, 0.06)"; c.fillRect(x, y, w, h);
+    c.lineWidth = 1.5 * t;
+    c.strokeStyle = "#ffffff"; c.strokeRect(x, y, w, h);
+    c.strokeStyle = "#111214"; c.setLineDash([5 * t, 4 * t]); c.strokeRect(x, y, w, h);
+    c.restore();
+  }
+  // The page as shown in box b (its pixels), drawn finer than on screen (about 300 dpi, as far as a fair size
+  // allows), with what Edit PDF changed in it: a PNG, as a promise.
+  function areaShot(pg, b) {
+    var w = b[2] - b[0], h = b[3] - b[1];
+    var f = pg && pg.proxy ? Math.max(1, (300 / 72) / pg.k) : 1;
+    f = Math.max(Math.min(f, 4000 / w, 4000 / h, Math.sqrt(16e6 / (w * h))), Math.min(1, 4000 / w, 4000 / h));
+    var c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w * f)); c.height = Math.max(1, Math.round(h * f));
+    var g = c.getContext("2d");
+    var done = function () {
+      g.setTransform(f, 0, 0, f, -b[0] * f, -b[1] * f);
+      if (pg && pg.proxy) {
+        if (pg.redact && pg.redact.length) {
+          var m = baseMatrix(pg, pg.k);
+          g.save(); g.transform(m[0], m[1], m[2], m[3], m[4], m[5]); g.fillStyle = "#000000";
+          pg.redact.forEach(function (r) { g.fillRect(r.x, r.y, r.w, r.h); });
+          g.restore();
+        }
+        paintEdits(g);
+      }
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      return c.toDataURL("image/png");
+    };
+    if (pg && pg.proxy) {
+      var t = turnedCrop(pg), K = pg.k * f;
+      var vp = pg.proxy.getViewport({ scale: K, rotation: ((pg.proxy.rotate || 0) + pg.rot) % 360, offsetX: -t.x * K - b[0] * f, offsetY: -t.y * K - b[1] * f });
+      var opts = { canvas: c, viewport: vp, background: "#ffffff" };
+      if (pdfjsLib && pdfjsLib.AnnotationMode) opts.annotationMode = pdfjsLib.AnnotationMode.ENABLE_STORAGE;
+      return pg.proxy.render(opts).promise.then(done);
+    }
+    // a picture, or a page made from one: what is on screen, from its own bitmap
+    var im = state.img, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, sx = iw / state.w, sy = ih / state.h;
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height);
+    g.imageSmoothingQuality = "high";
+    g.drawImage(im, b[0] * sx, b[1] * sy, w * sx, h * sy, 0, 0, c.width, c.height);
+    return Promise.resolve(done());
+  }
+  // the colour round box b, from the page as drawn (white where it cannot be read)
+  function areaBg(pg, b) {
+    if (pg && pg.img) return sampleColours(pg, b).bg;
+    if (state.img && state.img.getContext) return sampleColours({ img: state.img, w: state.w, h: state.h }, b).bg;
+    if (state.img && state.img.naturalWidth) {
+      var c = document.createElement("canvas"); c.width = state.w; c.height = state.h;
+      try { c.getContext("2d").drawImage(state.img, 0, 0, state.w, state.h); return sampleColours({ img: c, w: state.w, h: state.h }, b).bg; } catch (e) { /* white */ }
+    }
+    return "#ffffff";
+  }
+  function loadImg(url) {
+    return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = url; });
+  }
+  function cutArea(b) {
+    var pg = doc ? doc.pages[doc.cur] : null, img = state.img, bg = areaBg(pg, b);
+    status("Lifting the area off the page…");
+    var shot = areaShot(pg, b);
+    var fill = null;
+    if (!(pg && pg.proxy)) {
+      var fc = document.createElement("canvas"); fc.width = 4; fc.height = 4;
+      var fg = fc.getContext("2d"); fg.fillStyle = bg; fg.fillRect(0, 0, 4, 4);
+      fill = loadImg(fc.toDataURL("image/png"));
+    }
+    return Promise.all([shot.then(loadImg), fill]).then(function (r) {
+      if (state.img !== img) return;                  // another page or file came up meanwhile
+      var im = r[0], fim = r[1], w = b[2] - b[0], h = b[3] - b[1];
+      snapshot();
+      var n = state.pics.reduce(function (m, x) { return Math.max(m, x.n || 0); }, 0), add = [];
+      if (pg && pg.proxy) {
+        var vp = pageViewport(pg), q = [vp.convertToPdfPoint(b[0], b[1]), vp.convertToPdfPoint(b[2], b[1]), vp.convertToPdfPoint(b[2], b[3]), vp.convertToPdfPoint(b[0], b[3])];
+        var ux0 = Math.min(q[0][0], q[1][0], q[2][0], q[3][0]), uy0 = Math.min(q[0][1], q[1][1], q[2][1], q[3][1]), ux1 = Math.max(q[0][0], q[1][0], q[2][0], q[3][0]), uy1 = Math.max(q[0][1], q[1][1], q[2][1], q[3][1]);
+        state.edits.push({ src: null, text: "", cover: { x: ux0, y: uy0, w: ux1 - ux0, h: uy1 - uy0, angle: 0 }, bg: bg });
+      } else {
+        var fid = picId(); picStore[fid] = fim;
+        add.push({ id: fid, n: ++n, x: b[0], y: b[1], w: w, h: h, fill: 1 });
+      }
+      var id = picId(); picStore[id] = im;
+      var o = { id: id, n: ++n, x: b[0], y: b[1], w: w, h: h, cut: 1 };
+      add.push(o);
+      state.pics = state.pics.concat(add);
+      setTool("move");
+      selectPic(o);
+      sync(); render();
+      status("Area lifted off the page and picked: drag it where you want it. Undo puts it back.");
+    }, function () { status("That area could not be lifted off the page."); });
+  }
+  stage.addEventListener("pointerdown", function (e) {
+    if (!areaSel || e.target !== canvas) return;
+    if (e.button !== 0 || wheelOpen) return;
+    e.stopPropagation(); e.preventDefault();
+    var p = toImg(e), x = clamp(p.x, 0, state.w), y = clamp(p.y, 0, state.h);
+    areaSel.act = { from: [x, y], to: [x, y], moved: false, sx: e.clientX, sy: e.clientY };
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
+  }, true);
+  stage.addEventListener("pointermove", function (e) {
+    if (!areaSel || !areaSel.act) { if (areaSel && e.target === canvas) canvas.style.cursor = "crosshair"; return; }
+    e.stopPropagation();
+    var p = toImg(e), a = areaSel.act;
+    a.to = [clamp(p.x, 0, state.w), clamp(p.y, 0, state.h)];
+    if (!a.moved && Math.hypot(e.clientX - a.sx, e.clientY - a.sy) > 4) a.moved = true;
+    if (a.moved) render();
+  }, true);
+  var areaUp = function (e) {
+    if (!areaSel || !areaSel.act) return;
+    e.stopPropagation();
+    var a = areaSel.act;
+    areaSel.act = null;
+    var b = [Math.min(a.from[0], a.to[0]), Math.min(a.from[1], a.to[1]), Math.max(a.from[0], a.to[0]), Math.max(a.from[1], a.to[1])];
+    if (e.type === "pointercancel" || !a.moved || b[2] - b[0] < 3 || b[3] - b[1] < 3) { render(); return; }
+    b = [Math.floor(b[0]), Math.floor(b[1]), Math.ceil(b[2]), Math.ceil(b[3])];
+    endAreaSel();
+    cutArea(b);
+  };
+  stage.addEventListener("pointerup", areaUp, true);
+  stage.addEventListener("pointercancel", areaUp, true);
+  $("areaSel").addEventListener("click", function () { if (areaSel) { endAreaSel(); status("No area selected."); } else startAreaSel(); });
   // ----- Fill in form: the fields of a PDF form, filled in here; they show on the page and go into the export -----
   // The fields a PDF has, from the widgets on its pages, kept to those that can be filled in: in page order,
   // one entry a field (a radio group's buttons together), with what it needs to be shown and set.
@@ -15301,7 +15457,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   $("picDown").addEventListener("click", function () { stepPic(-1); });
   // what the Pictures list calls each one
   function picName(q) {
-    return q.kind === "legend" ? "Totals" + (q.title ? ": " + q.title : "") : q.kind === "stamp" ? "Stamp: " + stampWords(q) : q.kind === "title" ? "Title block" : "Picture " + (q.n || state.pics.indexOf(q) + 1);
+    return q.kind === "legend" ? "Totals" + (q.title ? ": " + q.title : "") : q.kind === "stamp" ? "Stamp: " + stampWords(q) : q.kind === "title" ? "Title block" : q.cut ? "Area " + (q.n || state.pics.indexOf(q) + 1) : q.fill ? "Fill " + (q.n || state.pics.indexOf(q) + 1) : "Picture " + (q.n || state.pics.indexOf(q) + 1);
   }
 
   // ---------- the Library: stamps and the title block, in the Move panel ----------
