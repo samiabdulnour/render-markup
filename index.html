@@ -252,6 +252,7 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel .key[aria-pressed="true"] { background: var(--chosen); color: var(--on-chosen); }
 @media (hover: hover) { .panel .key[aria-pressed="true"]:hover { background: var(--chosen-hover); } }
 .panel .key[aria-pressed="true"]:active { background: var(--chosen-down); }
+#areaSel[aria-pressed="true"], #stampKey[aria-pressed="true"] { background: var(--chosen); color: var(--on-chosen); }
 .panel :is(.key, .cmd, .wcmd):disabled { opacity: 0.4; cursor: default; background: var(--fill); }
 .panel .key.opens::after, .panel .tri::after { content: ""; position: absolute; right: 3px; bottom: 4px; border-bottom: 5px solid var(--ink); border-left: 5px solid transparent; pointer-events: none; }
 .panel .key.opens[aria-expanded="true"] { background: var(--press); }
@@ -267,6 +268,7 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel .chip.own::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--own, transparent); }
 .panel .pc .chip.own::after { inset: 8px; border-radius: 3px; }
 /* a colour key's corner triangle: white with a dark edge, to be seen on any colour */
+.panel .pc.opens::after { content: ""; position: absolute; right: 3px; bottom: 4px; border-bottom: 5px solid #ffffff; border-left: 5px solid transparent; pointer-events: none; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)); }
 .panel .pc ~ .tri::after { border-bottom-color: #ffffff; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)); }
 /* a slot and its corner triangle; the flyout under the row */
 .panel .slot { position: relative; display: block; flex: none; width: var(--key); height: var(--key); }
@@ -391,17 +393,28 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
   aside > #simplePanel { justify-content: space-between; padding: 4px 8px; }
   aside > #simplePanel .keys { display: contents; }
   aside > #simplePanel :is(.key, .cmd, .pc) { width: min(36px, calc((100vw - 60px) / 9)); height: 36px; }
+  /* (one card: the eight tools a row, then what the tool in hand takes under them, in the same columns; the words
+     being typed, a row of their own between) */
+  body.simple aside > #simplePanel:not([hidden]) { display: grid; grid-template-columns: repeat(8, 1fr); justify-items: center; row-gap: 4px; }
 }
-/* Simple (the header's switch, or the phone's menu): five tools (Move, Draw, Text, Measure, Eraser), one row of them; Draw (the Pen, the Highlighter and Shapes as one) and Text (notes and texts as one) share
+/* Simple (the header's switch, or the phone's menu): one card: two rows of tools, then the settings of the one in hand; Draw (the Pen, the Highlighter and Shapes as one) and Text (notes and texts as one) share
    one short panel, #simplePanel; Measure is the dimension alone, with its scale */
 #simplePanel { display: none; }
 body.simple #simplePanel:not([hidden]) { display: flex; }
 #simplePanel .sub { display: contents; }
+/* the words of the note or text picked are typed straight into it on the page, in Simple and in the full panels: their
+   box is in the panel for the keyboard to go to, out of sight (Sami: no box for the words) */
+#simplePanel, #notesPanel, #textPanel { position: relative; }
+#noteTextWrap { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+#noteText { width: 1px; height: 1px; padding: 0; border: 0; font-size: 16px; }
 /* Every panel always shows all its keys (Simple is the short one): no More key */
 #penMore, #noteMore, #measMore { display: none !important; }
-body.simple :is(#toolShape, #toolHi, #toolNote, #toolPdf) { display: none; }
+body.simple :is(#toolShape, #toolHi, #toolNote, #toolPdf, #toolMeasure) { display: none; }
 body.simple #tools #picBtn { display: none; }
-body.simple :is(#penPanel, #notesPanel, #textPanel) { display: none; }
+body.simple :is(#penPanel, #notesPanel, #textPanel, #erasePanel, #measurePanel) { display: none; }
+/* (Move: its keys, Select area and Stamps, and the Library are in the one card; the Move panel shows only while a
+   picture or a take-off is picked) */
+body.simple #movePanel:not(:has(#picEditor:not([hidden]), #takeSelBox:not([hidden]))) { display: none !important; }
 body.simple #measurePanel :is(#measMode, #measOnly, #measMore, #dimColors, #takeOpts, #totBox, #measFold) { display: none; }
 #simpleBtn[aria-pressed="true"] { background: var(--chosen); color: var(--on-chosen); border-color: var(--chosen); }
 .panel .fly .ftail { display: flex; flex: 0 0 100%; flex-direction: column; gap: var(--gap); }
@@ -545,8 +558,8 @@ input.entry, .scalebox input {
 /* a key with words, two cells wide (a table's This page, All pages) */
 .panel .key.wide { width: calc(2 * var(--key) + var(--gap)); padding: 0 6px; font-size: 13px; white-space: nowrap; }
 .panel #legFontRow .menu-f { width: 100%; }
-/* the Library folded to its head while a picture is picked */
-#libBox.folded #libGrid { display: none; }
+/* the Library shows only once opened from the Stamps key in the Move title bar */
+#libBox[hidden] { display: none; }
 /* The Library, in the Move panel: two tiles abreast, each a stamp (or the title block) drawn small; a click places it.
    An own stamp is typed in place, across both columns. */
 #libGrid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
@@ -710,6 +723,16 @@ kbd { font-family: var(--font-mono); font-size: var(--fs); border: 1px solid var
 .menu > button[disabled] { background: transparent; }
 .menu > button .key { margin-left: auto; padding-left: 16px; color: var(--muted); font-family: var(--font-mono); font-size: var(--fs); text-transform: none; letter-spacing: normal; }
 .menu hr { border: 0; border-top: 1px solid var(--divider); margin: 4px 2px; width: auto; align-self: stretch; }
+/* Add blank page: Portrait and Landscape side by side above the paper sizes */
+.menu .orient { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px 4px 2px; }
+.menu .orient > button { justify-content: center; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--divider); background: transparent; }
+.menu .orient > button[aria-pressed="true"] { background: var(--chosen-tint); border-color: transparent; }
+/* …and a size of your own, under them: width × height in mm, then Add */
+.menu .ownsize { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; }
+.menu .ownsize .lb { flex: 1 0 100%; color: var(--muted); }
+.menu .ownsize input.entry { flex: 1 1 0; width: 0; min-width: 48px; text-align: center; padding: 6px 4px; }
+.menu .ownsize .u { flex: none; color: var(--muted); }
+.menu .ownsize > button { flex: none; padding: 6px 10px; border-radius: 8px; }
 /* a note's look in its menu: the panel kit's keys and colour tiles, in rows of four as wide as the menu */
 .menu .mkit { padding: 4px 6px 6px; background: transparent; }
 .menu .mkit > * { width: auto; }
@@ -825,11 +848,10 @@ body.has-pages #stripGrip { display: block; }
   #tools { width: var(--panel-w); box-sizing: border-box; display: grid; grid-template-columns: repeat(4, 36px);
     justify-content: space-between; gap: 4px; padding: 11px; }
   aside, aside:has(> .panel:not([hidden])) { top: 120px; max-height: calc(100% - 132px); }
-  /* Simple: its five tools in one row, a little narrower, and the panel under them higher up */
-  body.simple #tools { grid-template-columns: repeat(5, 30px); padding: 11px 8px; }
-  body.simple #tools button { width: 30px; }
-  body.simple aside, body.simple aside:has(> .panel:not([hidden])) { top: 76px; max-height: calc(100% - 88px); }
-  body.rulers.simple aside, body.rulers.simple aside:has(> .panel:not([hidden])) { top: 96px; max-height: calc(100% - 108px); }
+  /* Simple: one card holds the tools and their settings, so no card of tools over it: the column starts at the top */
+  body.simple #tools { display: none; }
+  body.simple aside, body.simple aside:has(> .panel:not([hidden])) { top: 12px; max-height: calc(100% - 24px); }
+  body.rulers.simple aside, body.rulers.simple aside:has(> .panel:not([hidden])) { top: 32px; max-height: calc(100% - 44px); }
   body.has-pages aside, body.has-pages aside:has(> .panel:not([hidden])) { left: calc(var(--strip, 132px) + 12px); }
   body.rulers aside, body.rulers aside:has(> .panel:not([hidden])) { top: 140px; left: 32px; max-height: calc(100% - 152px); }
   body.rulers.has-pages aside, body.rulers.has-pages aside:has(> .panel:not([hidden])) { left: calc(var(--strip, 132px) + 32px); }
@@ -984,6 +1006,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   #tools button, #menuBtn { width: min(36px, calc((100vw - 60px) / 9)); }
   #tools #menuBtn { display: flex; height: 36px; padding: 0; justify-content: center; border-color: transparent; background: transparent; }
   #tools #menuBtn[aria-expanded="true"] { background: var(--chosen-tint); }
+  /* Simple: the tools are in the card at the foot with their settings; the bar at the top keeps only the menu key */
+  body.simple #tools > button:not(#menuBtn) { display: none; }
+  body.simple #tools, body.simple.rulers #tools { left: auto; width: auto; }
   #zoom, body.rulers #zoom, body.side-right #zoom { top: 60px; right: 8px; left: auto; }
   /* the page's messages (Measured 8672 mm, Saved...) under the tools and the zoom, not behind the settings card */
   #status { top: 100px; bottom: auto; z-index: 7; max-width: calc(100% - 32px); transform: translate(-50%, -6px); }
@@ -998,10 +1023,15 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   aside > .panel .pcard > :is(.keys, .pal, .row), aside > .panel :is(#editor, #textType) > :is(.keys, .pal, .row) { width: auto; }
   aside > .panel #editor > #textType > * { width: auto; }
   aside > .panel .pcard:has(> #editor) { display: contents; }
-  aside > .panel .screen, aside > .panel .tbar .cmd.more, aside .list, aside .pcard:has(> .list), #moveBar { display: none !important; }
+  aside > .panel .screen, aside > .panel .tbar .cmd.more, aside .list, aside .pcard:has(> .list) { display: none !important; }
   aside > .panel #editor > #textType:not([hidden]) { display: contents; }
   /* (Move: a card only while a picture or a take-off is picked) */
-  aside:has(> #movePanel:not([hidden])):not(:has(#picEditor:not([hidden]), #takeSelBox:not([hidden]))) { display: none; }
+  /* (Move with nothing picked: its title bar alone, for Select area) */
+  #moveBar #moveTitle { display: none; }
+  #moveBar #areaSel { width: auto; gap: 8px; padding: 0 14px; }
+  #moveBar #areaSel::after { content: "Select area"; font-size: 15px; }
+  #moveBar #stampKey { display: none; }
+  aside:has(> #movePanel:not([hidden])):not(:has(#picEditor:not([hidden]), #takeSelBox:not([hidden]), #moveBar:not([hidden]), #simplePanel:not([hidden]))) { display: none; }
   aside > .panel .tbar { height: 28px; }
   /* (a title bar with nothing but the name, or a switch, is left out: Measure only and Cut-out with it) */
   aside > .panel .tbar:not(:has(> .cmd:not([hidden]):not(.more))) { display: none !important; }
@@ -1055,9 +1085,6 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   .panel .pg.sz { width: var(--key); height: var(--key); }
   .panel .pc.opens::after { content: ""; position: absolute; right: 3px; bottom: 4px; border-bottom: 5px solid #ffffff; border-left: 5px solid transparent; pointer-events: none; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6)); }
   /* Simple's words box (a note or a text picked): a row of its own over the keys, one key high */
-  aside > #simplePanel:has(#noteTextWrap:not([hidden])) { flex-wrap: wrap; row-gap: var(--gap); }
-  aside > #simplePanel #noteTextWrap { flex: 0 0 100%; width: 100%; }
-  aside > #simplePanel #noteText { width: 100%; height: var(--key); box-sizing: border-box; }
   /* Simple's bar looks like the tools' row over it: the card's round corners, plain icons on the white, the one in use
      lit; the keys spread evenly along it (a phone upright), each as big as a tool */
   aside > .panel { border-radius: inherit; }
@@ -1101,7 +1128,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   <h1><a class="logoLink" id="logoLink" href="./" target="_blank" rel="noopener" aria-label="Drawing Editor: open another editor in a new tab" title="Open another editor in a new tab"><svg class="logo" viewBox="0 0 5318.7 643" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M2720.9 692.3Q2655 692.3 2615.2 676.4Q2575.5 660.6 2557.3 631.4Q2539.1 602.2 2536.2 563.8L2650.9 563.8Q2654.9 578.5 2669.7 591.6Q2684.5 604.7 2720.9 604.7Q2769.7 604.7 2794.1 582Q2818.6 559.3 2818.6 511.5L2818.6 465.4Q2798.2 495.4 2766.3 512.2Q2734.5 529 2696.6 529Q2642.9 529 2603.3 505.7Q2563.7 482.4 2542.2 436.2Q2520.6 390.1 2520.6 321L2520.6 305.5Q2520.6 240.6 2541.7 196Q2562.8 151.4 2602.8 128.3Q2642.8 105.2 2696.7 105.2Q2746.2 105.2 2778.9 125.8Q2811.6 146.4 2826.7 172.8L2826.7 115L2931.6 115L2931.6 501.6Q2931.6 596 2880.2 644.2Q2828.9 692.3 2720.9 692.3ZM3774 536.8Q3720.2 536.8 3680.6 513Q3641 489.2 3619.5 442.1Q3598 395 3598 324.9L3598 309.3Q3598 242.5 3618.8 197.2Q3639.6 151.8 3679.4 128.5Q3719.2 105.2 3774 105.2Q3812 105.2 3843.7 122.1Q3875.5 139 3895.9 168.9L3895.9 -17.2L4008.9 -17.2L4008.9 527L3904 527L3904 469.2Q3888.8 495.6 3855.8 516.2Q3822.7 536.8 3774 536.8ZM0 527L0 100L178.5 100Q252.3 100 304.9 123.2Q357.5 146.5 385.5 191.9Q413.5 237.4 413.5 304.4L413.5 316.5Q413.5 384.9 384.8 431.8Q356 478.8 301.6 502.9Q247.3 527 171.5 527ZM1299.5 527L1184.5 115L1306.2 115L1367.1 375.6L1443.8 115L1549 115L1630.6 374.1L1697.2 115L1808 115L1693 527L1579.8 527L1495.2 251.7L1412.7 527ZM4799.9 536.8Q4743 536.8 4695.4 514Q4647.8 491.3 4619.8 443.8Q4591.8 396.4 4591.8 324.9L4591.8 309.3Q4591.8 242.2 4619.8 196.9Q4647.8 151.5 4695.4 128.4Q4743 105.2 4799.9 105.2Q4857.5 105.2 4904.7 128.4Q4952 151.5 4980 196.9Q5008 242.2 5008 309.3L5008 324.9Q5008 395.2 4980 442.4Q4952 489.5 4904.7 513.2Q4857.5 536.8 4799.9 536.8ZM902.3 536.8Q858.3 536.8 827.1 519.9Q795.9 502.9 779.6 473Q763.3 443.2 763.3 406.5Q763.3 345 800.5 312.9Q837.6 280.9 913.1 280.9L1032.2 280.9L1032.2 262.7Q1032.2 224 1014.3 209.1Q996.3 194.3 961.8 194.3Q930.5 194.3 915.9 204.5Q901.3 214.8 899.6 233.7L786.6 233.7Q788.9 197.4 809.9 168.3Q830.9 139.1 870.3 122.1Q909.7 105.2 965.7 105.2Q1020 105.2 1060.3 121.3Q1100.7 137.4 1123.3 172.9Q1145.8 208.3 1145.8 268.1L1145.8 422.1Q1145.8 454.7 1147.3 479.2Q1148.7 503.7 1151.8 527L1044.7 527Q1042.7 512.1 1041.8 502.4Q1040.9 492.7 1040.9 477Q1023.3 502.2 989.7 519.5Q956.1 536.8 902.3 536.8ZM2069.3 527L2069.3 115L2173.5 115L2173.5 172.8Q2189 144.9 2221.8 125.1Q2254.6 105.2 2310.7 105.2Q2385 105.2 2422.3 145.2Q2459.5 185.2 2459.5 260.6L2459.5 527L2346.4 527L2346.4 286Q2346.4 243.2 2328.4 221.7Q2310.4 200.1 2268.2 200.1Q2238.2 200.1 2219.2 212Q2200.1 223.9 2191.2 243.3Q2182.3 262.7 2182.3 286L2182.3 527ZM3194.7 527L3194.7 100L3545.1 100L3545.1 180.2L3310.5 180.2L3310.5 269.2L3524.1 269.2L3524.1 345.6L3310.5 345.6L3310.5 446.8L3545.1 446.8L3545.1 527ZM4473.1 531.5Q4423.2 531.5 4391 518Q4358.9 504.5 4343.7 473.4Q4328.5 442.4 4328.5 390.2L4328.5 208.3L4276.7 208.3L4276.7 115L4328.5 115L4328.5 21.7L4441.5 21.7L4441.5 115L4537.4 115L4537.4 208.3L4441.5 208.3L4441.5 372Q4441.5 407.3 4453.3 422.2Q4465 437.1 4498.5 437.1Q4521.8 437.1 4545.1 434.8L4545.1 527.4Q4530.4 529.2 4514.3 530.3Q4498.3 531.5 4473.1 531.5ZM486.8 527L486.8 115L590.9 115L590.9 172.7Q597.7 157.3 612.5 141.7Q627.4 126.2 648.8 115.7Q670.3 105.2 696.1 105.2Q709.4 105.2 718.3 106.7Q727.2 108.3 732.4 109.5L732.4 208.6Q727 205.8 713.7 203Q700.4 200.1 681.6 200.1Q652.7 200.1 634.6 211.9Q616.6 223.6 608.2 243.3Q599.8 262.9 599.8 286.6L599.8 527ZM5073.1 527L5073.1 115L5177.2 115L5177.2 172.7Q5184 157.3 5198.9 141.7Q5213.7 126.2 5235.2 115.7Q5256.6 105.2 5282.4 105.2Q5295.8 105.2 5304.7 106.7Q5313.6 108.3 5318.7 109.5L5318.7 208.6Q5313.4 205.8 5300 203Q5286.7 200.1 5267.9 200.1Q5239.1 200.1 5221 211.9Q5202.9 223.6 5194.5 243.3Q5186.1 262.9 5186.1 286.6L5186.1 527ZM1866.7 527L1866.7 115L1979.7 115L1979.7 527ZM4098.7 527L4098.7 115L4211.7 115L4211.7 527ZM115.6 443.8L164.5 443.8Q199.6 443.8 228.7 431.6Q257.7 419.5 275.7 391.5Q293.8 363.5 293.8 316.5L293.8 304.4Q293.8 259.8 277.4 233.1Q261.1 206.3 233.1 194.8Q205.2 183.2 171.5 183.2L115.6 183.2ZM4799.9 441.9Q4828.3 441.9 4849.1 428.3Q4869.9 414.7 4881.4 388.3Q4893 361.8 4893 324.9L4893 309.3Q4893 275.7 4881.4 251.3Q4869.9 226.8 4849.1 213.4Q4828.3 200.1 4799.9 200.1Q4771.3 200.1 4750.6 213.4Q4729.9 226.8 4718.4 251.3Q4706.9 275.7 4706.9 309.3L4706.9 324.9Q4706.9 362.9 4718.4 389Q4729.9 415.2 4750.6 428.6Q4771.3 441.9 4799.9 441.9ZM3801 442.6Q3828.7 442.6 3850 430.7Q3871.4 418.9 3883.6 395.4Q3895.9 371.9 3895.9 338.4L3895.9 296Q3895.9 263.7 3883.3 242.3Q3870.7 220.9 3849.3 210.2Q3827.9 199.4 3801 199.4Q3762 199.4 3737.7 226.8Q3713.5 254.1 3713.5 309.3L3713.5 324.9Q3713.5 383.5 3738.5 413Q3763.6 442.6 3801 442.6ZM2723.6 434.8Q2751.4 434.8 2772.7 423.1Q2794 411.5 2806.3 388.7Q2818.6 366 2818.6 334L2818.6 292.1Q2818.6 261.9 2806 241.4Q2793.4 220.9 2772 210.2Q2750.6 199.4 2723.6 199.4Q2684.7 199.4 2660.4 225.9Q2636.1 252.3 2636.1 305.5L2636.1 321Q2636.1 377 2661.2 405.9Q2686.2 434.8 2723.6 434.8ZM4155.4 76Q4124.2 76 4106.2 58.6Q4088.3 41.2 4088.3 14Q4088.3 -13.1 4106.2 -30.6Q4124.1 -48.1 4155.1 -48.1Q4186.4 -48.1 4204.2 -30.7Q4222.1 -13.3 4222.1 13.8Q4222.1 41 4204.3 58.5Q4186.5 76 4155.4 76ZM1923.4 76Q1892.3 76 1874.3 58.6Q1856.3 41.2 1856.3 14Q1856.3 -13.1 1874.2 -30.6Q1892.1 -48.1 1923.1 -48.1Q1954.4 -48.1 1972.3 -30.7Q1990.1 -13.3 1990.1 13.8Q1990.1 41 1972.3 58.5Q1954.6 76 1923.4 76ZM938.5 454.3Q964 454.3 985.5 445.1Q1007 435.8 1019.6 416.9Q1032.2 398 1032.2 371.5L1032.2 353.4L934.6 353.4Q907.3 353.4 892.8 367.2Q878.3 381.1 878.3 401.4Q878.3 425.1 892.9 439.7Q907.6 454.3 938.5 454.3Z"/></svg></a><small id="docname">No image open</small></h1>
   <button id="updateBtn" hidden title="A newer version of Drawing Editor is out: load it (if there is markup not saved, it asks first)">Update</button>
   <button id="installBtn" hidden title="Install Drawing Editor as an app: a window and an icon of its own, PDFs and pictures on your computer open with it, and it works with no connection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11"/><path d="M7.5 10l4.5 4.5 4.5-4.5"/><path d="M4 15.5v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Install app</button>
-  <button id="simpleBtn" type="button" aria-pressed="false" title="Simple: five tools and a few keys each. Click again for every tool and setting">Simple</button>
+  <button id="simpleBtn" type="button" aria-pressed="false" title="Simple: every tool and its few settings in one card. Click again for every tool and setting">Simple</button>
   <button id="newBtn" title="Start a new markup on a fresh blank canvas. If there is markup now, it asks first.">New</button>
   <label class="btn" for="file" title="Start a new markup from a render or a PDF (or drop one onto the stage). If there is markup on the page now, it asks first.">Open</label>
   <input type="file" id="file" accept="image/*,application/pdf,.pdf" multiple>
@@ -1360,7 +1387,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
          picture with its rows (a stamp's and a title block's fields, every page, the order and the turn, the outline),
          or a take-off with its read-out; then the Pictures list and the Library. -->
     <section class="panel" id="movePanel" aria-labelledby="moveTitle" hidden>
-      <div class="tbar" id="moveBar"><h2 class="tname" id="moveTitle">Move</h2></div>
+      <div class="tbar" id="moveBar"><h2 class="tname" id="moveTitle">Move</h2><button type="button" class="cmd" id="areaSel" aria-pressed="false" aria-label="Select area" title="Select area: drag a box over part of the page, then drag that part where you want it (Esc cancels)"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h2.5M8.5 3h3M14.5 3H17v2.5M17 8.5v2M3 3v2.5M3 8.5v3M3 14.5V17h2.5M8.5 17h2"/><path d="M14 12v9l2.3-2.3 1.7 3.8 1.8-.8-1.7-3.7H21z" fill="currentColor" stroke-width="1.2"/></svg></button><button type="button" class="cmd" id="stampKey" aria-pressed="false" aria-controls="libBox" aria-label="Stamps" title="Stamps: show the Library of stamps and title blocks; a click on one puts it on the page"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a2.5 2.5 0 0 1 2.5 2.5c0 1.5-1.5 2.5-1.5 4.5v1h-2v-1c0-2-1.5-3-1.5-4.5A2.5 2.5 0 0 1 12 3z"/><path d="M5 14a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v2.5H5z"/><path d="M5 20.5h14"/></svg></button></div>
       <div class="blk" id="picEditor" hidden>
         <div class="tbar">
           <h2 class="tname" id="picEdTitle">Picture</h2>
@@ -1467,8 +1494,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         <p class="ro" id="picEmpty">No pictures · paste to add</p>
         <button type="button" class="wcmd" id="addImg" title="Add a picture, such as a screenshot, onto this page; the markup stays. Ctrl/Cmd+V pastes one the same way. A PDF's pages are added after this page.">Add picture</button>
       </div>
-      <div class="list" id="libBox">
-        <div class="lhead"><h3 class="lname pro-mark" id="libHead" title="Stamps and title blocks: a click puts one on the page">Library</h3><button type="button" class="cmd more" id="libMore" aria-expanded="true" aria-controls="libGrid" aria-label="Show the Library" title="Show the Library" hidden></button></div>
+      <div class="list" id="libBox" hidden>
+        <div class="lhead"><h3 class="lname pro-mark" id="libHead" title="Stamps and title blocks: a click puts one on the page">Library</h3><button type="button" class="cmd more" id="libMore" aria-expanded="true" aria-controls="libBox" aria-label="Hide the Library" title="Hide the Library"></button></div>
         <div id="libGrid" role="group" aria-labelledby="libHead"></div>
       </div>
     </section>
@@ -4489,7 +4516,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // A screenshot or other picture pasted (Ctrl/Cmd+V) or added (Add image) onto the page. The page keeps where it
   // is and how big ({ id, x, y, w, h }, in image px), so undo stays light; the picture itself is kept here.
   var picStore = {}, picSel = null;
-  // the Library opened by hand while a picture is picked (it folds while one is, see syncMove)
+  // the Library (stamps and title blocks) opened from the Stamps key in the Move title bar: shut until then
   var libOpen = false;
   function selectedPic() {
     for (var i = 0; i < state.pics.length; i++) if (state.pics[i].id === picSel) return state.pics[i];
@@ -5350,7 +5377,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   }
   // A PDF page has a real paper size. An image has only what its resolution says, so on it a stamp or title block is
   // never under 12% of its width, where it could hardly be seen on a large render.
-  function realPaper() { var pg = doc ? state.pg || doc.pages[doc.cur] : null; return !!pg && pg.source.kind === "pdf"; }
+  function realPaper() { var pg = doc ? state.pg || doc.pages[doc.cur] : null; return !!pg && (pg.source.kind === "pdf" || !!pg.source.paper); }
   // w by h made to fit across the page, keeping its proportions: at most `most` of its width
   function fitPage(w, h, most) {
     var k = Math.min(1, most * state.w / w);
@@ -5830,21 +5857,29 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   function panBy(dx, dy) { view.cx += dx / view.s; view.cy += dy / view.s; render(); }
   // On a PDF the wheel reads through the document, as a PDF viewer does: down the page, and past its foot on to
   // the top of the next one; up, and past its top back to the foot of the one before. With the page fitted, each
-  // turn of the wheel is a page. Past an edge the turns add up to one notch (100 px) before the page changes, and
-  // a page changes at most every 350 ms, so a trackpad's flick does not run through the whole document.
-  var pageWheel = 0, pageFlipAt = 0;
+  // turn of the wheel is a page. Past an edge the turns add up to one notch (100 px) before the page changes.
+  // One swipe turns one page: a trackpad keeps sending wheel events for a second or more after the fingers lift
+  // (its glide), so after a page turns, or after a swipe has scrolled this page to its edge, the rest of that swipe
+  // is swallowed. A swipe ends when the events stop for a moment, or when they grow again (a new swipe during the glide).
+  var pageWheel = 0, swipe = { at: 0, last: 0, spent: false, moved: false };
   function wheelPage(dy) {
     if (!doc || !dy) return false;
+    var now = Date.now(), mag = Math.abs(dy);
+    var fresh = now - swipe.at > 200 || (swipe.spent && mag >= 8 && mag > swipe.last * 1.6);
+    if (fresh) { swipe.spent = false; swipe.moved = false; pageWheel = 0; }
+    swipe.at = now; swipe.last = mag;
     var r = stage.getBoundingClientRect(), ih = state.h * view.s;
     var fits = ih <= r.height - padT() - padB() + 0.5;
     var atTop = fits || view.oy >= padT() - 0.5, atBottom = fits || view.oy + ih <= r.height - padB() + 0.5;
     var down = dy > 0;
-    if (down ? !atBottom : !atTop) { pageWheel = 0; return false; }          // room left on this page: scroll it
+    if (down ? !atBottom : !atTop) { swipe.moved = true; pageWheel = 0; return false; }   // room left on this page: scroll it
+    if (swipe.moved) swipe.spent = true;          // this swipe brought the page to its edge: the next one turns it
+    if (swipe.spent) return true;
     if (down ? doc.cur >= doc.pages.length - 1 : doc.cur <= 0) { pageWheel = 0; return true; }
     if (pageWheel && (pageWheel > 0) !== down) pageWheel = 0;
     pageWheel += dy;
-    if (Math.abs(pageWheel) < 100 || Date.now() - pageFlipAt < 350) return true;
-    pageWheel = 0; pageFlipAt = Date.now();
+    if (Math.abs(pageWheel) < 100) return true;
+    pageWheel = 0; swipe.spent = true;
     flipPage(down ? 1 : -1);
     return true;
   }
@@ -6083,6 +6118,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (stake) drawTakeSelection(ctx, stake);
     if (cropping && doc && cropping.pg === doc.pages[doc.cur]) drawCrop(ctx);
     if (redacting && doc && redacting.pg === doc.pages[doc.cur]) drawRedacting(ctx);
+    if (areaSel) drawAreaSel(ctx);
     if (comparing && doc) drawCompare(ctx);
     if (editing && doc && editing.pg === doc.pages[doc.cur]) { drawEditing(ctx); placeTxtEdit(); }
     if (taking || (takeIdle && state.tool === "measure" && !drag)) drawTaking(ctx);
@@ -6448,6 +6484,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     takeIdle = null;
     if (t !== "measure") takeCut = false;
     backTool = null;                   // a tool chosen is the left button's tool from now on
+    if (t !== "move" && areaSel) { areaSel = null; canvas.style.cursor = ""; }
     var wasTool = state.tool;
     state.tool = t;
     // Edit PDF: its words can be clicked and changed while it is on, and no longer once another tool is picked
@@ -6768,6 +6805,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (!pan && col && getComputedStyle(col).position === "absolute") {
       var cr = col.getBoundingClientRect(), fr = fly.getBoundingClientRect(), up = (opener.closest(".slot") || opener).getBoundingClientRect().top - 4 - fr.height;
       if (fr.bottom > cr.bottom && up >= cr.top) { fly.style.top = (fly.offsetTop - (fr.top - up)) + "px"; fly.classList.add("up"); }
+      // (no room over it either, as under Simple's one row of Text keys: the column grows to hold it while it is open,
+      // rather than scrolling its cards up)
+      else if (fr.bottom > cr.bottom) { col.style.paddingBottom = Math.ceil(fr.bottom - cr.bottom + 8) + "px"; col._flyPad = true; }
     }
     opener.setAttribute("aria-expanded", "true");
     var slot = opener.closest(".slot"); if (slot) slot.classList.add("open");
@@ -6784,6 +6824,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var had = f.el.contains(document.activeElement);
     if (f.tail && f.tailHome) f.tailHome.appendChild(f.tail);
     f.el.remove();
+    var fc = f.row.closest("aside"); if (fc && fc._flyPad) { fc.style.paddingBottom = ""; fc._flyPad = false; }
     f.opener.setAttribute("aria-expanded", "false");
     var slot = f.opener.closest(".slot"); if (slot) slot.classList.remove("open");
     if (f.cfg.preview) f.cfg.preview(null);
@@ -6830,8 +6871,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     });
   }
   function kitSwitch(btn, cfg) {
-    var it = cfg.item(cfg.value), tri = btn.parentNode.querySelector(".tri");
-    if (btn._face !== it.svg) { btn.innerHTML = it.svg; btn._face = it.svg; }
+    var face = cfg.face || cfg.item(cfg.value).svg, tri = btn.parentNode.querySelector(".tri");   // (face: a tool's own icon, whatever its menu holds)
+    if (btn._face !== face) { btn.innerHTML = face; btn._face = face; }
     btn.setAttribute("aria-pressed", String(!!cfg.on));
     btn.title = cfg.title; btn._cfg = cfg;
     // its menu, while it is open (a slider in it moved), marks what is now in use and draws its options as they now
@@ -7864,6 +7905,46 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var put = function (m) { if (!v || v !== "none" && String(v).toLowerCase() === noteFillAs(m)) delete m.fillc; else m.fillc = v; };
     setPicked(put, put);
   }
+  // a note's Shape key: its face the note's form (the shape, white inside when hollow, stood on end when vertical),
+  // its menu the four shapes and, under them, Level or Vertical and Filled or Hollow (the Notes panel's and Simple's)
+  function noteShapeCfg(look) {
+    var vert = !!look.vertical, holl = !!look.outline, shp = NOTE_SHAPES[look.shape] ? look.shape : "pill";
+    return { value: shp, title: "Shape · " + NOTE_SHAPES[shp].name + (vert ? " · vertical" : "") + (holl ? " · hollow" : ""), options: NOTE_SHAPE_KEYS, flyLabel: "Shape",
+      ids: { rect: "shapeRect", round: "shapeRound", pill: "shapePill", circle: "shapeCircle" },
+      face: function (k) {
+        var g = NOTE_SHAPES[k].svg; if (holl) g = g.replace('fill="currentColor" fill-opacity=".12"', 'fill="#ffffff"');
+        return kitSvg(vert ? '<g transform="rotate(-90 16 12)">' + g + "</g>" : g, true);
+      },
+      item: function (k) { return { name: NOTE_SHAPES[k].name, title: "Shape · " + NOTE_SHAPES[k].name, svg: kitSvg(NOTE_SHAPES[k].svg, true) }; },
+      pick: setNoteShape, preview: function (k) { edPreview(k ? { shape: k } : null); },
+      more: [{ label: "Way up", options: ["level", "vertical"], marked: vert ? "vertical" : "level", ids: { level: "wayLevel", vertical: "wayVertical" },
+        item: function (v) {
+          return v === "vertical" ? { name: "Vertical", title: "Vertical · the words read upwards", svg: kitSvg('<rect x="9" y="1" width="14" height="22" rx="7" fill="currentColor" fill-opacity=".12"/><path d="M14 7v10M18 10v7"/>', true) }
+                                  : { name: "Level", title: "Level · the words read across", svg: kitSvg('<rect x="5" y="5" width="22" height="14" rx="7" fill="currentColor" fill-opacity=".12"/><path d="M11 10h10M11 14h7"/>', true) };
+        },
+        pick: function (v) { var on = v === "vertical"; setPicked(function (m) { m.vertical = on; }, function (l) { l.vertical = on; }); },
+        preview: function (v) { edPreview(v != null ? { vertical: v === "vertical" } : null); } },
+      { label: "Inside", options: ["filled", "hollow"], marked: holl ? "hollow" : "filled", ids: { filled: "insideFilled", hollow: "insideHollow" },
+        item: function (v) {
+          return v === "hollow" ? { name: "Hollow", title: "Hollow · an outline in the colour, white inside", svg: kitSvg('<rect x="5" y="5" width="22" height="14" rx="7" fill="#ffffff"/><path d="M11 10h10M11 14h7"/>', true) }
+                                : { name: "Filled", title: "Filled · in the colour", svg: kitSvg('<rect x="5" y="5" width="22" height="14" rx="7" fill="currentColor"/><path d="M11 10h10M11 14h7" stroke="#ffffff"/>', true) };
+        },
+        pick: function (v) { var on = v === "hollow"; setPicked(function (m) { if (on) m.outline = true; else delete m.outline; }, function (l) { l.outline = on; }); },
+        preview: function (v) { edPreview(v != null ? { outline: v === "hollow" } : null); } }] };
+  }
+  // a note's Fill key: a switch (off: none, the drawing showing through), its menu the colours (the Notes panel's and
+  // Simple's)
+  function noteFillCfg(look) {
+    var ncol = colorDef(look.color, "red"), asFill = noteFillAs(look), fk = noteFillKey(look), fOn = fk !== "none", shp = NOTE_SHAPES[look.shape] ? look.shape : "pill";
+    var fillItem = function (v) {
+      var d = colorDef(v, "white"), name = kitColourName(v) + (String(v).toLowerCase() === asFill ? " · as the note" : "");
+      return { name: name, title: "Fill · " + name, fill: d.fill, svg: kitSvg(noteOutline(shp, 'fill="' + d.fill + '" stroke="' + ncol.fill + '"'), true) };
+    };
+    return { on: fOn, value: fOn ? fk : asFill, marked: fOn ? fk : null, kind: "colour", own: true, options: Object.keys(COLORS), item: fillItem, flyLabel: "Fill",
+      title: fOn ? "Fill · " + fillItem(fk).name : "Fill · off: none, the drawing shows through · a click fills it as the note",
+      toggle: function () { setNoteFill(fOn ? "none" : ""); }, pick: setNoteFill, flip: fOn ? "none" : "",
+      preview: function (v) { edPreview(v != null ? { fillc: v } : null); } };
+  }
   // a list for the picked notes (or the next note): "" for none; the kind is kept for the List key's next click
   var NOTE_LIST_IDS = { bullet: "nListBul", number: "nListNum", dash: "nListDash", letter: "nListLet" };
   function noteListLast() { var l = state.noteUi.last; return l && NOTE_LISTS.indexOf(l.list) >= 0 ? l.list : "bullet"; }
@@ -7953,28 +8034,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       // vertical), its menu the four and, under them, Level or Vertical and Filled or Hollow
       var vert = !!look.vertical, holl = !!look.outline, shp = NOTE_SHAPES[look.shape] ? look.shape : "pill";
       if (shk._form !== vert + "|" + holl) { shk._form = vert + "|" + holl; shk._v = undefined; }
-      kitMenuKey(shk, { value: shp, title: "Shape · " + NOTE_SHAPES[shp].name + (vert ? " · vertical" : "") + (holl ? " · hollow" : ""), options: NOTE_SHAPE_KEYS, flyLabel: "Shape",
-        ids: { rect: "shapeRect", round: "shapeRound", pill: "shapePill", circle: "shapeCircle" },
-        face: function (k) {
-          var g = NOTE_SHAPES[k].svg; if (holl) g = g.replace('fill="currentColor" fill-opacity=".12"', 'fill="#ffffff"');
-          return kitSvg(vert ? '<g transform="rotate(-90 16 12)">' + g + "</g>" : g, true);
-        },
-        item: function (k) { return { name: NOTE_SHAPES[k].name, title: "Shape · " + NOTE_SHAPES[k].name, svg: kitSvg(NOTE_SHAPES[k].svg, true) }; },
-        pick: setNoteShape, preview: function (k) { edPreview(k ? { shape: k } : null); },
-        more: [{ label: "Way up", options: ["level", "vertical"], marked: vert ? "vertical" : "level", ids: { level: "wayLevel", vertical: "wayVertical" },
-          item: function (v) {
-            return v === "vertical" ? { name: "Vertical", title: "Vertical · the words read upwards", svg: kitSvg('<rect x="9" y="1" width="14" height="22" rx="7" fill="currentColor" fill-opacity=".12"/><path d="M14 7v10M18 10v7"/>', true) }
-                                    : { name: "Level", title: "Level · the words read across", svg: kitSvg('<rect x="5" y="5" width="22" height="14" rx="7" fill="currentColor" fill-opacity=".12"/><path d="M11 10h10M11 14h7"/>', true) };
-          },
-          pick: function (v) { var on = v === "vertical"; setPicked(function (m) { m.vertical = on; }, function (l) { l.vertical = on; }); },
-          preview: function (v) { edPreview(v != null ? { vertical: v === "vertical" } : null); } },
-        { label: "Inside", options: ["filled", "hollow"], marked: holl ? "hollow" : "filled", ids: { filled: "insideFilled", hollow: "insideHollow" },
-          item: function (v) {
-            return v === "hollow" ? { name: "Hollow", title: "Hollow · an outline in the colour, white inside", svg: kitSvg('<rect x="5" y="5" width="22" height="14" rx="7" fill="#ffffff"/><path d="M11 10h10M11 14h7"/>', true) }
-                                  : { name: "Filled", title: "Filled · in the colour", svg: kitSvg('<rect x="5" y="5" width="22" height="14" rx="7" fill="currentColor"/><path d="M11 10h10M11 14h7" stroke="#ffffff"/>', true) };
-          },
-          pick: function (v) { var on = v === "hollow"; setPicked(function (m) { if (on) m.outline = true; else delete m.outline; }, function (l) { l.outline = on; }); },
-          preview: function (v) { edPreview(v != null ? { outline: v === "hollow" } : null); } }] });
+      kitMenuKey(shk, noteShapeCfg(look));
       var ne = noteEnd(look.end);
       var esv = endSize(look), esr = $("noteEndSz");
       if (document.activeElement !== esr) esr.value = String(ARROW_SIZES.indexOf(esv));
@@ -7988,15 +8048,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       // the note's own fill and words colours (under More), each menu the seven colours and Own colour, as Draw's: the
       // Fill a switch (off: none, the drawing showing through; on, a click fills it as the note), the chip of the colour
       // it is filled with by itself marked and picked for As the note; the words' the same for Automatic
-      var ncol = colorDef(look.color, "red"), asFill = noteFillAs(look), asWords = noteWordsAs(look), fk = noteFillKey(look), fOn = fk !== "none", wk = noteWordsKey(look);
-      var fillItem = function (v) {
-        var d = colorDef(v, "white"), name = kitColourName(v) + (String(v).toLowerCase() === asFill ? " · as the note" : "");
-        return { name: name, title: "Fill · " + name, fill: d.fill, svg: kitSvg(noteOutline(shp, 'fill="' + d.fill + '" stroke="' + ncol.fill + '"'), true) };
-      };
-      kitSwitch($("noteFillKey"), { on: fOn, value: fOn ? fk : asFill, marked: fOn ? fk : null, kind: "colour", own: true, options: Object.keys(COLORS), item: fillItem, flyLabel: "Fill",
-        title: fOn ? "Fill · " + fillItem(fk).name : "Fill · off: none, the drawing shows through · a click fills it as the note",
-        toggle: function () { setNoteFill(fOn ? "none" : ""); }, pick: setNoteFill, flip: fOn ? "none" : "",
-        preview: function (v) { edPreview(v != null ? { fillc: v } : null); } });
+      var asWords = noteWordsAs(look), wk = noteWordsKey(look);
+      kitSwitch($("noteFillKey"), noteFillCfg(look));
       var wordsItem = function (v) {
         var name = kitColourName(v) + (String(v).toLowerCase() === asWords ? " · automatic" : "");
         return { name: name, title: "Words colour · " + name, svg: inkItem(v).svg };
@@ -8382,7 +8435,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       $("takeSelDel").setAttribute("aria-label", del); $("takeSelDel").title = del;
     }
     $("picEditor").hidden = !spic;
-    $("moveBar").hidden = !!spic || !!stk;
+    $("moveBar").hidden = !!spic || !!stk || simpleOn();   // (Simple: its keys are in the one card)
+    $("areaSel").setAttribute("aria-pressed", String(!!areaSel));
     $("moveRule").hidden = !spic && !stk;
     // a totals table: what it adds up (this page, or every page) instead of an outline, which it draws itself
     var pk = spic && spic.kind;
@@ -8400,14 +8454,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     $("delPic").setAttribute("aria-label", delWord(spic)); $("delPic").title = delWord(spic);
     syncStampFields(spic);
     if (state.tool === "move") syncLib();
-    // the Library: folded to its head while a totals table is picked (its look takes the room), unless opened; open
-    // otherwise, so stamp after stamp can be put down
-    var lf = pk === "legend";
-    if (!lf) libOpen = false;
-    $("libMore").hidden = !lf;
-    $("libBox").classList.toggle("folded", lf && !libOpen);
-    kitFold($("libMore"), document.createElement("div"), !lf || libOpen);
-    $("libMore").setAttribute("aria-label", lf && !libOpen ? "Show the Library" : "Fold the Library"); $("libMore").title = $("libMore").getAttribute("aria-label");
+    // the Library: hidden until the Stamps key in the title bar opens it; then it stays open (stamp after stamp can be
+    // put down, a stamp picked or not) until that key or the fold in its head closes it
+    $("libBox").hidden = !libOpen;
+    $("stampKey").setAttribute("aria-pressed", String(libOpen));
+    kitFold($("libMore"), document.createElement("div"), true);
     var si = spic ? state.pics.indexOf(spic) : -1;
     $("picUp").disabled = !spic || si === state.pics.length - 1;
     $("picDown").disabled = !spic || si === 0;
@@ -8805,7 +8856,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   var ISO_SIZES = [["A0", 841, 1189], ["A1", 594, 841], ["A2", 420, 594], ["A3", 297, 420], ["A4", 210, 297], ["A5", 148, 210]];
   function scaleFrom() {
     var pg = doc ? state.pg || doc.pages[doc.cur] : null, src = pg ? pg.source : null;
-    if (src && src.kind === "pdf") {
+    if (src && (src.kind === "pdf" || src.paper)) {     // a blank page added at a paper size has one too
       var w = pg.wPt * 25.4 / 72, h = pg.hPt * 25.4 / 72, name = "";
       ISO_SIZES.forEach(function (a) { if ((Math.abs(w - a[1]) <= 2 && Math.abs(h - a[2]) <= 2) || (Math.abs(w - a[2]) <= 2 && Math.abs(h - a[1]) <= 2)) name = a[0] + " · "; });
       return name + Math.round(w) + " × " + Math.round(h) + " mm";
@@ -9237,7 +9288,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // two colours, three sizes and Delete. Measure is the dimension alone, with its scale. Everything else keeps what it
   // was set to, and comes back as it was when Simple is switched off.
   var SIMPLE_INK = { pen: { cols: ["red", "black"], widths: [1, 3] }, shape: { cols: ["red", "black"], widths: [1, 3] }, hi: { cols: ["yellow", "green"], widths: [6, 12] } };
-  var SIMPLE_SIZES = { note: [0.5, 0.7, 1], text: [0.7, 1, 2] };
+  var SIMPLE_SHAPES = ["rect", "ellipse"];
   function simpleOn() { return !!state.simple; }
   function simpleRow(row, label, els) {
     row.setAttribute("aria-label", label);
@@ -9255,65 +9306,201 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     b.setAttribute("aria-pressed", String(!!pressed));
     return b;
   }
-  function simpleDraw() {
-    var p = state.pen, kind = inkKind(), si = SIMPLE_INK[kind];
-    $("simpleTitle").textContent = "Draw";
-    var what = [["pen", "free", "Pen", FORMS.free.svg], ["hi", "free", "Highlighter", '<path d="M5 16C8 7 12 6 15 11S22 18 27 8" stroke-width="5" stroke-opacity=".45"/>'],
-                ["shape", "rect", "Rectangle", FORMS.rect.svg], ["shape", "ellipse", "Circle", FORMS.ellipse.svg]];
-    simpleRow($("simpleRow1"), "What draws", what.map(function (w) {
-      var on = kind === w[0] && (w[0] !== "shape" || p.form === w[1]);
-      return simpleKey(w[2], kitSvg(w[3], true), on, function () {
-        if (inkKind() !== w[0]) setInk(w[0]);
-        if (state.pen.form !== w[1]) setForm(w[1]); else sync();
+  // Simple is one card for everything: two rows of tools (the Pen, the Highlighter, Shapes, Note; Text, Measure,
+  // the Eraser, Move: Move last, as Sami asked), then a row of what the tool in hand takes, each one key showing what is in use, its corner
+  // arrow opening every choice: drawing, the colour, the width, the line and the arrowhead; a note, the colour, the size,
+  // the shape and the fill; a text, the colour and the size (and Delete). Their words are typed on the page, no box. Measure, the Eraser and Move show their own short card under it.
+  var simpleEls = null;
+  function simpleParts() {
+    if (simpleEls) return simpleEls;
+    var div = function (id) { var d = document.createElement("div"); d.id = id; d.className = "sub"; return d; };
+    var tk = function (id, label, src, title, onClick) {
+      var b = simpleKey(label, $(src).innerHTML.replace('width="19" height="19"', 'class="pg" width="20" height="20"'), false, onClick, { title: title });
+      b.id = id; return b;
+    };
+    var go = function (t) { return function () { setTool(t); sync(); render(); }; };
+    // a tool's key with a corner arrow, its menu what the tool takes (Measure: the scale; the Eraser: size and shape)
+    var slot = function (id, label, menu) {
+      var sp = document.createElement("span"); sp.className = "slot";
+      sp.innerHTML = '<button type="button" class="key" id="' + id + '" aria-pressed="false" aria-label="' + label + '"></button>' +
+        '<button type="button" class="tri" id="' + id + 'Menu" aria-haspopup="true" aria-expanded="false" aria-label="' + menu + '" title="' + menu + '"></button>';
+      return sp;
+    };
+    simpleEls = {
+      move: slot("simpleMove", "Move", "Select area or stamps"),
+      forms: div("simpleForms"),
+      note: tk("simpleNote", "Note", "toolNote", "Note (N): words in a shape, with a leader to what it is about", function () { state.simpleText = "note"; setTool("note"); sync(); render(); }),
+      text: tk("simpleText", "Text", "toolText", "Text (X): words alone on the page, no shape or leader", function () { state.simpleText = "text"; setTool("text"); sync(); render(); }),
+      meas: slot("simpleMeas", "Measure", "Scale"),
+      erase: slot("simpleErase", "Eraser", "Size and shape"),
+      col: div("simpleCol"), width: div("simpleWidth"), size: div("simpleSize"), line: div("simpleLine"), shape: div("simpleShape"),
+      fill: slot("simpleFill", "Fill", "Fill colour"),
+      del: kitCmd("Delete", kitSvg('<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>'), { onClick: function () { $("del").click(); } })
+    };
+    simpleEls.del.id = "simpleDel";
+    return simpleEls;
+  }
+  // (a row holds just these, in this order: an element is moved only when it is elsewhere, so that it keeps the focus)
+  function simplePlace(row, els) {
+    els.forEach(function (el, i) { if (row.children[i] !== el) row.insertBefore(el, row.children[i] || null); });
+    while (row.children.length > els.length) { var x = row.children[els.length]; if (kitFlyNow && x.contains(kitFlyNow.el)) kitFlyClose(false); row.removeChild(x); }
+  }
+  function simpleAll() {
+    var e = simpleParts(), t = state.tool, p = state.pen, kind = inkKind();
+    var drawing = t === "draw", texting = t === "note" || t === "text";
+    var sel = texting ? selected() : null, many = state.picks.length > 1, tk = t === "text" ? "text" : "note";
+    if (sel && panelOf(sel) !== tk) sel = null;
+    $("simpleTitle").textContent = drawing ? (kind === "hi" ? "Highlighter" : kind === "shape" ? "Shapes" : "Pen") : texting ? (!sel ? (tk === "text" ? "Text" : "Note") : many ? state.picks.length + " " + tk + "s" : listName(state.sel))
+      : t === "measure" ? "Measure" : t === "erase" ? "Eraser" : "Move";
+    // the tools: the Pen's key holds Freehand, Polyline or Curve, Shapes' the Rectangle or the Circle, each chosen in
+    // its corner menu
+    var penForm = kind === "pen" && PEN_FORMS.indexOf(p.form) >= 0 ? p.form : PEN_FORMS.indexOf(state.simplePen) >= 0 ? state.simplePen : "free";
+    var shapeForm = kind === "shape" && SIMPLE_SHAPES.indexOf(p.form) >= 0 ? p.form : SIMPLE_SHAPES.indexOf(state.simpleShape) >= 0 ? state.simpleShape : "rect";
+    var HI_SVG = '<path d="M5 16C8 7 12 6 15 11S22 18 27 8" stroke-width="5" stroke-opacity=".45"/>';
+    simplePlace($("simpleRow1"), [e.forms, e.note]);
+    $("simpleRow1").setAttribute("aria-label", "Tools");
+    kitRow(e.forms, { sig: "s|" + penForm + "|" + shapeForm, kind: "key", fixed: ["hi"], slots: [penForm, shapeForm], slotAt: [0, null], slotOptions: [PEN_FORMS, SIMPLE_SHAPES],
+      value: !drawing ? "" : kind === "hi" ? "hi" : p.form,
+      others: ["Freehand, polyline or curve", "Rectangle or circle"], flyLabel: "What draws",
+      item: function (v) {
+        if (v === "hi") return { name: "Highlighter", title: "Highlighter (H)", svg: kitSvg(HI_SVG, true) };
+        return { name: FORMS[v].name, title: (v === "rect" || v === "ellipse" ? "Shapes · " : "Pen · ") + (COARSE && FORMS[v].touch || FORMS[v].title), svg: kitSvg(FORMS[v].svg, true) };
+      },
+      pick: function (v) {
+        var ink = v === "hi" ? "hi" : v === "rect" || v === "ellipse" ? "shape" : "pen", f = v === "hi" ? "free" : v;
+        if (ink === "pen") state.simplePen = f;
+        if (ink === "shape") state.simpleShape = f;
+        if (state.tool !== "draw") setTool("draw");
+        if (inkKind() !== ink) setInk(ink);
+        if (state.pen.form !== f) setForm(f); else sync();
         render();
-      });
-    }));
-    // (on a phone, one row of eight: the colour, the width and the line each one key, a tap the next)
-    var one = PHONE.matches;
-    var next = function (list, v) { var k = list.indexOf(v); return list[(k + 1) % list.length]; };
-    if (one) {
-      var cNow = si.cols.indexOf(p.color) >= 0 ? p.color : si.cols[0], wNow = si.widths.indexOf(p.width) >= 0 ? p.width : si.widths[0], dNow = ["", "dash", "cloud"].indexOf(p.dash || "") >= 0 ? p.dash || "" : "";
-      var ck = simpleChip(cNow, false, function () { state.pen.color = next(si.cols, cNow); sync(); });
-      ck.title = kitColourName(cNow) + " · tap for " + kitColourName(next(si.cols, cNow)).toLowerCase();
-      var wnm = wNow === si.widths[1] ? "Thick" : "Thin";
-      simpleRow($("simpleRow2"), "Colour and width", [ck, simpleKey(wnm, widthSvg(kind, wNow, p.tip), false, function () { state.pen.width = next(si.widths, wNow); sync(); render(); }, { title: wnm + " · tap for " + (wnm === "Thin" ? "thick" : "thin") })]);
-      var phClosed = !!FORMS[p.form].closed;
-      simpleRow($("simpleRow3"), "Line", [
-        simpleKey(LINES[dNow].name, kitSvg(LINES[dNow].svg, true), false, function () { state.pen.dash = next(["", "dash", "cloud"], dNow); sync(); }, { title: "Line · " + LINES[dNow].name + " · tap for the next" }),
-        simpleKey("Arrow", headSvg(headOk(p.endLook) || "arrow", false), !phClosed && !!headOk(p.end), function () { state.pen.end = headOk(state.pen.end) ? "" : headOk(state.pen.endLook) || "arrow"; sync(); }, { disabled: phClosed })]);
-      $("simpleRow3").hidden = false;
-      return;
+      },
+      fill: function (k, v) { if (k) state.simpleShape = v; else state.simplePen = v; } });
+    simplePlace($("simpleRow2"), [e.text, e.meas, e.erase, e.move]);
+    $("simpleRow2").setAttribute("aria-label", "More tools");
+    e.note.setAttribute("aria-pressed", String(t === "note"));
+    e.text.setAttribute("aria-pressed", String(t === "text"));
+    simpleMeasKey(t === "measure");
+    simpleMoveKey(t === "move");
+    simpleEraseKey(t === "erase");
+    // what the tool in hand takes
+    var r3 = $("simpleRow3");
+    var dHome = $("simplePanel").querySelector(".tbar");
+    if (drawing) {
+      kitOne(e.col, { sig: "d|" + kind, kind: "colour", fixed: [], options: Object.keys(COLORS), value: p.color, flyLabel: "Colour", own: true,
+        pick: function (c) { state.pen.color = c; sync(); } });
+      // (its menu: four widths, and under them a slider for any width between the ink's thinnest and widest, its
+      // width written as a number)
+      var wName = function (v) { var n = widthName(kind, v); return n === "Own width" ? simpleWNum(v) : n; };
+      kitOne(e.width, { sig: "d|" + kind + "|" + p.tip + "|" + p.width, kind: "key", fixed: [], options: SIMPLE_WIDTHS[kind], value: p.width, flyLabel: "Width",
+        item: function (v) { return { name: wName(v), title: "Width · " + wName(v) + (wName(v) === simpleWNum(v) ? "" : " · " + simpleWNum(v)), svg: widthSvg(kind, v, state.pen.tip) }; },
+        tail: function () { return simpleWidthTail(); },
+        pick: function (v) { state.pen.width = +v; sync(); render(); } });
+      var lineItem = function (d) { return { name: LINES[d].name, title: "Line · " + (LINES[d].title || LINES[d].name), svg: kitSvg(LINES[d].svg, true) }; };
+      kitOne(e.line, { sig: "d", kind: "key", fixed: [], options: LINE_FIXED.concat(LINE_SLOT), value: dashOk(p.dash || ""), flyLabel: "Line", item: lineItem,
+        pick: function (d) { state.pen.dash = d; sync(); } });
+      var ab = simpleArrowSlot();
+      simplePlace(r3, [e.col, e.width, e.line, ab]);
+      // the arrowhead at the end: a switch, its menu every look (off: none)
+      var closed = !!FORMS[p.form].closed, on = closed ? "" : headOk(p.end), face = on || headOk(p.endLook) || "arrow";
+      kitSwitch($("simpleArrow"), { on: !!on, value: face, options: HEAD_KEYS, flyLabel: "Arrowhead",
+        title: closed ? "Arrow · for lines" : "Arrow · " + (on ? HEAD_LOOKS[on].name : "off: a click puts on " + HEAD_LOOKS[face].name.toLowerCase()),
+        item: function (v) { var h = HEAD_LOOKS[v]; return { name: h.name, title: h.title || h.name, svg: headSvg(v, false) }; },
+        toggle: function () { state.pen.end = headOk(state.pen.end) ? "" : headOk(state.pen.endLook) || "arrow"; sync(); },
+        pick: function (v) { state.pen.end = state.pen.endLook = v; sync(); }, flip: on ? "" : face });
+      $("simpleArrow").disabled = $("simpleArrowMenu").disabled = closed;
+      r3.setAttribute("aria-label", "Colour, width, line and arrow");
+      r3.hidden = false;
+    } else if (texting) {
+      var look = sel || (tk === "text" ? nextTextLook() : nextLook());
+      kitOne(e.col, { sig: "t|" + tk, kind: "colour", fixed: [], options: Object.keys(COLORS), value: look.color, flyLabel: "Colour", own: true,
+        pick: function (c) { setNoteColour(c); render(); } });
+      var sizes = tk === "text" ? TEXT_SIZES : NOTE_SIZES, presets = sizes.map(function (a) { return a[0]; });
+      var nearSz = presets.reduce(function (b, q, i) { return Math.abs(Math.log(q / (look.size || 1))) < Math.abs(Math.log(presets[b] / (look.size || 1))) ? i : b; }, 0);
+      kitOne(e.size, { sig: "t|" + tk, kind: "key", fixed: [], options: presets, value: presets[nearSz], flyLabel: "Size",
+        item: function (v) { var k = presets.indexOf(v); return { name: sizes[k][1], title: "Size · " + sizes[k][1], svg: kitSizeSvg(LADDER_PX[k]) }; },
+        pick: function (v) { setNoteSize(+v); render(); } });
+      // a note's shape (its menu the four, the way up, filled or hollow) and its fill (a switch, its menu the colours)
+      var noteKeys = [];
+      if (tk === "note") {
+        if (!e.shape.firstChild) e.shape.innerHTML = '<button type="button" class="key opens" id="simpleShapeKey" aria-haspopup="true" aria-expanded="false" aria-label="Shape"></button>';
+        var shk = e.shape.firstChild, form = !!look.vertical + "|" + !!look.outline;
+        if (shk._form !== form) { shk._form = form; shk._v = undefined; }
+        kitMenuKey(shk, noteShapeCfg(look));
+        kitSwitch(e.fill.firstChild, noteFillCfg(look));
+        noteKeys = [e.shape, e.fill];
+      }
+      var del = many ? "Delete " + state.picks.length : "Delete";
+      e.del.setAttribute("aria-label", del); e.del.title = sel ? del : "Delete · pick a " + tk + " first";
+      e.del.disabled = !sel;
+      // (Delete in the title bar; on a phone, where there is none, at the row's end)
+      simplePlace(r3, [e.col, e.size].concat(noteKeys, PHONE.matches ? [e.del] : []));
+      if (!PHONE.matches && e.del.parentNode !== dHome) dHome.appendChild(e.del);
+      r3.setAttribute("aria-label", tk === "note" ? "Colour, size, shape and fill" : "Colour and size");
+      r3.hidden = false;
+    } else {
+      simplePlace(r3, []);
+      r3.hidden = true;
     }
-    // On a computer each key holds one of its kind, and its corner menu (or a click on it while it is in use) chooses
-    // what it holds, as the full panels' keys do: the two colours and two widths each ink has, the three lines, and
-    // the arrowhead's look. What they hold is kept with the settings.
-    var ui = simpleUi(kind), r2 = simpleSubs($("simpleRow2"), ["simpleCols", "simpleWidths"]);
-    $("simpleRow2").setAttribute("aria-label", "Colour and width");
-    kitRow(r2[0], { sig: "s|" + kind + "|" + ui.cols.join(), kind: "colour", fixed: [], slots: ui.cols, options: Object.keys(COLORS), value: p.color,
-      other: "Choose this key's colour", flyLabel: "Colour for this key", own: true,
-      pick: function (c) { state.pen.color = c; sync(); },
-      fill: function (k, c) { simpleUi(inkKind()).cols[k] = c; } });
-    var wItem = function (v) { return { name: widthName(kind, v), title: "Width · " + widthName(kind, v), svg: widthSvg(kind, v, state.pen.tip) }; };
-    kitRow(r2[1], { sig: "s|" + kind + "|" + p.tip + "|" + ui.widths.join(), kind: "key", fixed: [], slots: ui.widths, options: INKS[kind].widths.map(function (a) { return a[0]; }), value: p.width,
-      other: "Choose this key's width", flyLabel: "Width for this key", item: wItem,
-      pick: function (v) { state.pen.width = +v; sync(); render(); },
-      fill: function (k, v) { simpleUi(inkKind()).widths[k] = +v; } });
-    var r3 = simpleSubs($("simpleRow3"), ["simpleLines"], simpleArrowSlot());
-    $("simpleRow3").setAttribute("aria-label", "Line");
-    var lineItem = function (d) { return { name: LINES[d].name, title: "Line · " + (LINES[d].title || LINES[d].name), svg: kitSvg(LINES[d].svg, true) }; };
-    kitRow(r3[0], { sig: "s|" + state.simpleLines.join(), kind: "key", fixed: [], slots: state.simpleLines, options: LINE_FIXED.concat(LINE_SLOT), value: p.dash || "",
-      other: "Choose this key's line", flyLabel: "Line for this key", item: lineItem,
-      pick: function (d) { state.pen.dash = d; sync(); },
-      fill: function (k, d) { state.simpleLines[k] = d; } });
-    // the arrowhead at the end: a switch, its menu every look (off: none)
-    var closed = !!FORMS[p.form].closed, on = closed ? "" : headOk(p.end), face = on || headOk(p.endLook) || "arrow", ab = $("simpleArrow");
-    kitSwitch(ab, { on: !!on, value: face, options: HEAD_KEYS, flyLabel: "Arrowhead",
-      title: closed ? "Arrow · for lines" : "Arrow · " + (on ? HEAD_LOOKS[on].name : "off: a click puts on " + HEAD_LOOKS[face].name.toLowerCase()),
-      item: function (v) { var h = HEAD_LOOKS[v]; return { name: h.name, title: h.title || h.name, svg: headSvg(v, false) }; },
-      toggle: function () { state.pen.end = headOk(state.pen.end) ? "" : headOk(state.pen.endLook) || "arrow"; sync(); },
-      pick: function (v) { state.pen.end = state.pen.endLook = v; sync(); }, flip: on ? "" : face });
-    ab.disabled = $("simpleArrowMenu").disabled = closed;
-    $("simpleRow3").hidden = false;
+    e.del.hidden = !texting;
+  }
+  // Simple's Measure key: a click takes up Measure (a dimension); its corner menu, the scale: four common ones, then
+  // the scale typed, and where its paper size comes from (or an image's resolution)
+  var SIMPLE_SCALES = [50, 100, 200, 500];
+  function simpleIcon(src) { return $(src).innerHTML.replace('width="19" height="19"', 'class="pg" width="20" height="20"'); }
+  function simpleMeasKey(on) {
+    var r = pageRatio();
+    kitSwitch($("simpleMeas"), { on: on, value: SIMPLE_SCALES[0], marked: r, options: SIMPLE_SCALES, flyLabel: "Scale", face: simpleIcon("toolMeasure"),
+      title: "Measure (M): left-drag measures · scale " + (r ? "1:" + ratioText(r) : "none") + " (corner: the scale)",
+      item: function (v) { return { name: "1:" + v, title: "Scale 1:" + v, svg: '<svg viewBox="0 0 44 24" width="40" height="22" aria-hidden="true"><text x="22" y="16.5" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor">1:' + v + '</text></svg>' }; },
+      tail: $("scaleMoreBox"),
+      toggle: function () { state.measMode = "dim"; setTool("measure"); sync(); render(); },
+      pick: function (v) { var f = $("scaleRatio"); f.value = String(v); scaleTyped({ target: f }); } });
+  }
+  // Simple's Move key: a click takes up Move; its corner menu, Select area and Stamps (which opens the Library in this
+  // card; a phone has no Library, so Select area alone)
+  function simpleMoveKey(on) {
+    var opts = PHONE.matches ? ["area"] : ["area", "stamps"];
+    var MOVE_PICKS = { area: { name: "Select area", btn: "areaSel" }, stamps: { name: "Stamps", btn: "stampKey" } };
+    kitSwitch($("simpleMove"), { on: on, value: "area", marked: areaSel ? "area" : libOpen && !PHONE.matches ? "stamps" : null, options: opts, flyLabel: "Move", face: simpleIcon("toolMove"),
+      title: "Move (V): drag pictures and notes (corner: " + (PHONE.matches ? "Select area" : "Select area or stamps") + ")",
+      item: function (v) { var m = MOVE_PICKS[v]; return { name: m.name, title: $(m.btn).title, svg: $(m.btn).innerHTML }; },
+      toggle: function () { setTool("move"); sync(); render(); },
+      pick: function (v) { if (state.tool !== "move") { setTool("move"); sync(); } $(MOVE_PICKS[v].btn).click(); } });
+  }
+  // Simple's Eraser key: a click takes up the Eraser; its corner menu, four sizes (a row) and, under them, the shapes
+  var SIMPLE_ERASER = [[5, "Extra small"]].concat(ERASER_SIZES);
+  function simpleEraseKey(on) {
+    var sizes = SIMPLE_ERASER.map(function (a) { return a[0]; }), tip = ERASER_TIPS.indexOf(state.eraserTip) >= 0 ? state.eraserTip : "round";
+    kitSwitch($("simpleErase"), { on: on, value: sizes[0], marked: state.eraser, options: sizes, flyLabel: "Size", face: simpleIcon("toolErase"),
+      title: "Eraser (E): drag to erase · " + ERASER_SHAPES[tip].name + (eraserBox() ? "" : ", " + Math.round(state.eraser * 2) + " px across") + " (corner: size and shape)",
+      item: function (v) { var k = sizes.indexOf(v); return { name: SIMPLE_ERASER[k][1], title: "Size · " + SIMPLE_ERASER[k][1], svg: eraserSvg([1.8, 3, 5.5, 8.5][k], eraserSquare()) }; },
+      more: { label: "Shape", options: ERASER_TIPS, marked: tip,
+        item: function (v) { return { name: ERASER_SHAPES[v].name, title: ERASER_SHAPES[v].title, svg: kitSvg(ERASER_SHAPES[v].svg) }; },
+        pick: function (v) { state.eraserTip = v; if (state.tool !== "erase") setTool("erase"); sync(); render(); } },
+      toggle: function () { setTool("erase"); sync(); render(); },
+      pick: function (v) { state.eraser = +v; if (state.tool !== "erase") setTool("erase"); sync(); render(); } });
+  }
+  // the four widths Simple's width menu offers, for each ink
+  var SIMPLE_WIDTHS = { pen: [0.5, 1, 3, 6], shape: [0.5, 1, 3, 6], hi: [4, 8, 12, 20] };
+  // the slider under them: any width from the ink's thinnest to its widest, evenly by ratio
+  var simpleWTail = null;
+  function simpleWidthRange(kind) { var w = INKS[kind].widths; return [w[0][0], w[w.length - 1][0]]; }
+  // a width as a number, in points (1 pt, 2.5 pt): one decimal under 10, whole from there
+  function simpleWNum(v) { return (v < 10 ? Math.round(v * 10) / 10 : Math.round(v)) + " pt"; }
+  function simpleWidthTail() {
+    if (!simpleWTail) {
+      simpleWTail = document.createElement("div"); simpleWTail.className = "ftail";
+      simpleWTail.innerHTML = '<label class="disp" for="simpleW" title="Any width"><span class="w">Width</span><input id="simpleW" type="range" min="0" max="100" step="1" aria-label="Width"><span class="u" id="simpleWSay"></span></label>';
+      var r = simpleWTail.querySelector("input");
+      var at = function () { var lr = simpleWidthRange(inkKind()), t = +r.value / 100; return Math.round(lr[0] * Math.pow(lr[1] / lr[0], t) * 100) / 100; };
+      r.addEventListener("input", function () { state.pen.width = at(); fillRange(r); $("simpleWSay").textContent = simpleWNum(state.pen.width); render(); });
+      r.addEventListener("change", function () { state.pen.width = at(); kitFlyClose(true); sync(); render(); });
+    }
+    var lr = simpleWidthRange(inkKind()), inp = simpleWTail.querySelector("input");
+    inp.value = String(Math.round(Math.log(clamp(state.pen.width, lr[0], lr[1]) / lr[0]) / Math.log(lr[1] / lr[0]) * 100));
+    fillRange(inp); simpleWTail.querySelector("#simpleWSay").textContent = simpleWNum(state.pen.width);
+    return simpleWTail;
   }
   // Simple's own keys: each ink's two colours and two widths, and the three lines (settings, kept)
   function simpleUi(kind) {
@@ -9343,52 +9530,34 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     }
     return simpleArrowEl;
   }
-  function simpleText() {
-    var asText = state.tool === "text", kind = asText ? "text" : "note";
-    var sel = selected(), look = sel && panelOf(sel) === kind ? sel : asText ? nextTextLook() : nextLook();
-    var many = state.picks.length > 1;
-    $("simpleTitle").textContent = !sel ? "Text" : many ? state.picks.length + " " + kind + "s" : listName(state.sel);
-    var kinds = [["note", "Note", "Note: words in a shape, with a leader to what it is about", $("toolNote").innerHTML],
-                 ["text", "Text", "Text: words alone on the page, no shape or leader", $("toolText").innerHTML]];
-    var row1 = kinds.map(function (k) {
-      return simpleKey(k[1], k[3].replace('width="19" height="19"', 'class="pg" width="20" height="20"'), kind === k[0], function () { state.simpleText = k[0]; setTool(k[0]); sync(); render(); }, { title: k[2] });
-    });
-    row1 = row1.concat(["red", "black"].map(function (c) { return simpleChip(c, look.color === c, function () { setNoteColour(c); render(); }); }));
-    simpleRow($("simpleRow1"), "Note or text, and colour", row1);
-    var szs = SIMPLE_SIZES[kind], px = [13, 18, 25], names = ["Small", "Medium", "Large"];
-    var row2 = szs.map(function (v, k) {
-      return simpleKey(names[k], kitSizeSvg(px[k]), Math.abs((look.size || 0) - v) < 1e-6, function () { setNoteSize(v); render(); }, { title: "Size · " + names[k] });
-    });
-    var del = state.picks.length ? (many ? "Delete " + state.picks.length : "Delete") : "Delete";
-    var db = kitCmd(del, kitSvg('<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>'), { title: sel ? del : "Delete · pick a " + kind + " first", onClick: function () { $("del").click(); } });
-    db.disabled = !sel;
-    simpleRow($("simpleRow2"), "Size and delete", row2.concat([db]));
-    simpleRow($("simpleRow3"), "", []);
-    $("simpleRow3").hidden = true;
-  }
   function syncSimple() {
     var on = simpleOn(), t = state.tool;
     if (document.body.classList.contains("simple") !== on) { document.body.classList.toggle("simple", on); colTop(); }   // (on its side, the settings sit under the tools, fewer now or more)
     $("simpleBtn").setAttribute("aria-pressed", String(!!state.simple));
-    $("simpleBtn").title = state.simple ? "Simple is on: click for every tool and setting" : "Simple: five tools and a few keys each";
-    var show = on && (t === "draw" || t === "note" || t === "text");
+    $("simpleBtn").title = state.simple ? "Simple is on: click for every tool and setting" : "Simple: every tool and its few settings in one card";
+    // (everything but Edit PDF, which Simple has no key for)
+    var show = on && t !== "pdf";
     $("simplePanel").hidden = !show;
-    if (on) {
-      // Draw lit for any of its three inks, Text for a note or a text
-      $("toolDraw").setAttribute("aria-pressed", String(t === "draw"));
-      $("toolText").setAttribute("aria-pressed", String(t === "note" || t === "text"));
-      $("toolText").title = "Text (X): notes and texts";
-    } else {
+    if (!on) {
       inkKeys(t);
       $("toolText").setAttribute("aria-pressed", String(t === "text"));
       $("toolText").title = "Text (X): a click puts words on the page, with no shape or leader";
     }
-    // the words of the note or text picked: typed in the box under Simple's title, as in the Notes and Text panels'
+    // the words of the note or text picked: typed straight into it on the page. Their box stays in this card for the
+    // keyboard to go to, but out of sight, as in the full panels (Sami: no box for the words)
     var tw = $("noteTextWrap"), sp = $("simplePanel");
-    if (show && t !== "draw") { if (tw.nextSibling !== $("simpleRow1")) $("simpleRow1").parentNode.insertBefore(tw, $("simpleRow1")); }
+    if (show && (t === "note" || t === "text")) { if (tw.nextSibling !== $("simpleRow3")) $("simpleRow3").parentNode.insertBefore(tw, $("simpleRow3")); }
     else if (sp.contains(tw)) $("editor").insertBefore(tw, $("editor").querySelector(".tbar").nextSibling);
+    // the Library of stamps: in this one card while Move is in hand, back in the Move panel otherwise
+    var lb = $("libBox");
+    var card = $("simpleRow3").parentNode;
+    if (show && t === "move" && !PHONE.matches) { if (lb.parentNode !== card) card.appendChild(lb); }   // (a phone has no Library)
+    else if (sp.contains(lb)) $("picBox").parentNode.insertBefore(lb, $("picBox").nextSibling);
+    // the scale typed: in the Measure key's menu, over where the paper size comes from (in Simple); in its row otherwise
+    if (on && $("scaleWrap").parentNode !== $("scaleMoreBox")) $("scaleMoreBox").insertBefore($("scaleWrap"), $("scaleMoreBox").firstChild);
+    else if (!on && $("scaleWrap").parentNode !== $("scaleRow")) $("scaleRow").insertBefore($("scaleWrap"), $("scaleRow").firstChild);
     if (!show) return;
-    if (t === "draw") simpleDraw(); else simpleText();
+    simpleAll();
   }
   $("simpleBtn").addEventListener("click", function () {
     state.simple = !state.simple;
@@ -9398,7 +9567,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       setTool(state.tool);
     } else setTool(state.tool);
     sync(); render(); saveSettings();
-    status(state.simple ? "Simple: five tools and a few keys each. Switch Simple off for every tool and setting." : "Every tool and setting.");
+    status(state.simple ? "Simple: every tool and its few settings in one card. Switch Simple off for every tool and setting." : "Every tool and setting.");
   });
   function toInk(kind) { var was = !!taking; setTool("draw"); setInk(kind, was); }
   $("toolDraw").addEventListener("click", function () { if (simpleOn()) { setTool("draw"); return; } toInk("pen"); });
@@ -9406,7 +9575,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // the Pen's panel, rolled down: the Highlighter as a switch in the last slot of its arrowheads' row (off: the Pen)
   $("penHiKey").addEventListener("click", function () { toInk(inkKind() === "hi" ? "pen" : "hi"); });
   $("toolShape").addEventListener("click", function () { toInk("shape"); });
-  $("libMore").addEventListener("click", function () { libOpen = !libOpen; sync(); });
+  $("libMore").addEventListener("click", function () { libOpen = false; sync(); });
+  $("stampKey").addEventListener("click", function () {
+    libOpen = !libOpen; sync();
+    if (libOpen) $("libBox").scrollIntoView({ block: "nearest" });
+  });
   $("toolText").addEventListener("click", function () { setTool(simpleOn() && state.simpleText !== "text" ? "note" : "text"); });
   $("toolMeasure").addEventListener("click", function () { if (simpleOn()) state.measMode = "dim"; setTool("measure"); });
   $("toolErase").addEventListener("click", function () { setTool("erase"); });
@@ -9657,24 +9830,38 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // ---------- the tool wheel ----------
   // A click with the wheel button, or a drag with the right button, opens the tools in a ring round the pointer. Click one, or hold the button,
   // move towards one and let go. A click in the middle, far outside, with another button, or Esc closes it.
-  var WHEEL_TOOLS = ["toolMove", "toolDraw", "toolShape", "toolPdf", "toolNote", "toolText", "toolMeasure", "toolErase"];
-  var WHEEL_KEYS = ["V", "D", "S", "P", "N", "X", "M", "E"];
-  var WHEEL_STEP = 360 / WHEEL_TOOLS.length;
+  // (Simple's wheel holds Simple's four tools: Move, Draw, Text and the Eraser; made again when Simple is
+  // switched)
+  var WHEEL_ALL = ["toolMove", "toolDraw", "toolShape", "toolPdf", "toolNote", "toolText", "toolMeasure", "toolErase"], WHEEL_ALL_KEYS = ["V", "D", "S", "P", "N", "X", "M", "E"];
+  var WHEEL_SIMPLE = ["toolDraw", "toolText", "toolErase", "toolMove"], WHEEL_SIMPLE_KEYS = ["D", "X", "E", "V"];
+  var WHEEL_TOOLS = [], WHEEL_KEYS = [], WHEEL_STEP = 45, wheelSimple = null;
   var WHEEL_R = 64, WHEEL_REACH = 140, WHEEL_DEAD = 22;
   var wheelEl = $("wheel"), wheelItems = [], wheelOpen = null;
-  WHEEL_TOOLS.forEach(function (id, k) {
-    var src = $(id), b = document.createElement("button"), a = (k * WHEEL_STEP - 90) * Math.PI / 180;
-    b.type = "button"; b.className = "item"; b.setAttribute("role", "menuitem");
-    b.setAttribute("aria-label", src.getAttribute("aria-label"));
-    b.innerHTML = src.innerHTML;
-    b.style.left = (Math.cos(a) * WHEEL_R - 22) + "px"; b.style.top = (Math.sin(a) * WHEEL_R - 22) + "px";
-    b.addEventListener("pointerenter", function () { if (wheelOpen && !wheelOpen.held) setWheelHot(k); });
-    b.addEventListener("click", function () { pickWheel(k); });
-    wheelEl.insertBefore(b, $("wheelLabel")); wheelItems.push(b);
-  });
+  function buildWheel() {
+    var simple = typeof simpleOn === "function" && simpleOn();
+    if (wheelSimple === simple) return;
+    wheelSimple = simple;
+    WHEEL_TOOLS = simple ? WHEEL_SIMPLE : WHEEL_ALL; WHEEL_KEYS = simple ? WHEEL_SIMPLE_KEYS : WHEEL_ALL_KEYS;
+    WHEEL_STEP = 360 / WHEEL_TOOLS.length;
+    wheelItems.forEach(function (b) { b.remove(); }); wheelItems = [];
+    WHEEL_TOOLS.forEach(function (id, k) {
+      var src = $(id), b = document.createElement("button"), a = (k * WHEEL_STEP - 90) * Math.PI / 180;
+      b.type = "button"; b.className = "item"; b.setAttribute("role", "menuitem");
+      b.setAttribute("aria-label", src.getAttribute("aria-label"));
+      b.innerHTML = src.innerHTML;
+      b.style.left = (Math.cos(a) * WHEEL_R - 22) + "px"; b.style.top = (Math.sin(a) * WHEEL_R - 22) + "px";
+      b.addEventListener("pointerenter", function () { if (wheelOpen && !wheelOpen.held) setWheelHot(k); });
+      b.addEventListener("click", function () { pickWheel(k); });
+      wheelEl.insertBefore(b, $("wheelLabel")); wheelItems.push(b);
+    });
+  }
+  buildWheel();
   function wheelName(k) { return $(WHEEL_TOOLS[k]).getAttribute("aria-label") + " (" + WHEEL_KEYS[k] + ")"; }
   function currentToolIndex() {
-    return state.tool === "move" ? 0 : state.tool === "draw" ? { pen: 1, shape: 2, hi: 1 }[inkKind()] : state.tool === "pdf" ? 3 : state.tool === "note" ? 4 : state.tool === "text" ? 5 : state.tool === "measure" ? 6 : 7;
+    var t = state.tool, simple = WHEEL_TOOLS === WHEEL_SIMPLE;
+    var id = t === "move" ? "toolMove" : t === "draw" ? (!simple && inkKind() === "shape" ? "toolShape" : "toolDraw") : t === "pdf" ? "toolPdf"
+           : t === "note" ? (simple ? "toolText" : "toolNote") : t === "text" ? "toolText" : t === "measure" ? (simple ? "toolDraw" : "toolMeasure") : t === "erase" ? "toolErase" : "";
+    var k = WHEEL_TOOLS.indexOf(id); return k >= 0 ? k : 0;
   }
   function setWheelHot(k) {
     if (!wheelOpen) return;
@@ -9689,6 +9876,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     return ((Math.round(a / WHEEL_STEP) % n) + n) % n;
   }
   function openWheel(cx, cy) {
+    buildWheel();
     var r = stage.getBoundingClientRect();
     var x = clamp(cx - r.left, 104, Math.max(104, r.width - 104)), y = clamp(cy - r.top, 104, Math.max(104, r.height - 136));
     wheelEl.style.left = x + "px"; wheelEl.style.top = y + "px";
@@ -11730,6 +11918,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         rule();
       }
       add(menuItem("Add note here", "", function () { addNote(p.x, p.y); }, { disabled: !onImage }));
+      add(menuItem("Select area to move", "", startAreaSel, { disabled: !state.img }));
       var ds = si >= 0 && state.strokes[si].dim ? state.strokes[si] : null, ts = si >= 0 && state.strokes[si].take ? state.strokes[si] : null;
       // a cut-out under the pointer (inside it or on its edge), unless something else was drawn in it
       var ho = holeAt(p);
@@ -11842,6 +12031,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       return;
     }
     if (editing && e.key === "Escape" && !document.querySelector(".modal.open") && $("menu").hidden) { e.preventDefault(); endEditText(); if (state.tool === "pdf") pdfTextOff = true; status("Done editing text."); return; }
+    if (areaSel && e.key === "Escape" && !document.querySelector(".modal.open")) { e.preventDefault(); endAreaSel(); status("No area selected."); return; }
     if (redacting && !document.querySelector(".modal.open") && (e.key === "Enter" || e.key === "Escape" || e.key === "Backspace" || e.key === "Delete")) {
       e.preventDefault();
       if (e.key === "Enter") applyRedact();
@@ -11881,7 +12071,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         e.preventDefault();
         var sibs = items.filter(function (it) { return it.parentNode === items[at].parentNode; }), si2 = sibs.indexOf(items[at]);
         sibs[clamp(si2 + (e.key === "ArrowRight" ? 1 : -1), 0, sibs.length - 1)].focus();
-      } else if (e.key === "Tab") { e.preventDefault(); closeMenu(); }
+      } else if (e.key === "Tab" && !menu.querySelector("input")) { e.preventDefault(); closeMenu(); }   // a menu with fields: Tab goes through them
       return;
     }
     var el = document.activeElement;
@@ -12279,6 +12469,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (ended && first && was && doc.pages.indexOf(was) >= 0) { was.strokes = state.strokes; was.pageRatio = state.pageRatio; }
     if (cropping && cropping.pg !== doc.pages[i]) endCrop();
     if (redacting && redacting.pg !== doc.pages[i]) endRedact();
+    if (areaSel) { areaSel = null; canvas.style.cursor = ""; }
     if (editing && editing.pg !== doc.pages[i]) endEditText();
     if (comparing && comparing.view !== "this") setTimeout(function () { if (comparing) cmpView(comparing.view); }, 0);   // the same view on the next page
     $("noteText").blur();
@@ -12363,6 +12554,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     m.appendChild(menuItem("Redact…", "", function () { if (doc && i != null) showPage(i); startRedact(); }));
     if (pg && pg.redact && pg.redact.length) m.appendChild(menuItem("Remove redactions", "", function () { unredact(i); }));
     m.appendChild(document.createElement("hr"));
+    m.appendChild(menuItem("Add blank page…", "", function () { setTimeout(function () { openBlankMenu(i, cx, cy, above); }, 0); }));
     m.appendChild(menuItem("Add pages after this…", "", function () { pickPages(i); }));
     m.appendChild(menuItem("Duplicate page", "", function () { duplicatePage(i); }));
     m.appendChild(menuItem("Move up", "", function () { movePage(at, at - 1); }, { disabled: at === 0 }));
@@ -12370,6 +12562,74 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     m.appendChild(document.createElement("hr"));
     m.appendChild(menuItem("Delete page", "", function () { deletePage(at); }, { danger: true, disabled: n < 2 }));
     showMenuAt(cx, cy, above);
+  }
+  // Add blank page: a white page after page i, its paper size chosen from a second menu in the same place. "Same as
+  // this page" first; then the paper sizes, upright or on their side (as the page right-clicked is, to start with).
+  var PAPER_SIZES = ISO_SIZES.slice(0, 5).reverse().concat([["Letter", 215.9, 279.4], ["Legal", 215.9, 355.6], ["Tabloid", 279.4, 431.8]]);
+  function openBlankMenu(i, cx, cy, above) {
+    var m = $("menu"), pg = doc && i != null ? doc.pages[i] : null;
+    var curW = pg ? pg.wPt : state.w * 72 / (state.dpi || 96), curH = pg ? pg.hPt : state.h * 72 / (state.dpi || 96);
+    var wide = curW > curH;
+    var mm = function (v) { return Math.round(v * 10) / 10; };
+    var draw = function () {
+      m.innerHTML = "";
+      var row = document.createElement("div"); row.className = "orient"; row.setAttribute("role", "group"); row.setAttribute("aria-label", "Orientation");
+      [["Portrait", false], ["Landscape", true]].forEach(function (o) {
+        var b = document.createElement("button"); b.type = "button"; b.textContent = o[0];
+        b.setAttribute("aria-pressed", wide === o[1] ? "true" : "false");
+        b.addEventListener("click", function () { if (wide === o[1]) return; wide = o[1]; draw(); });
+        row.appendChild(b);
+      });
+      m.appendChild(row);
+      m.appendChild(document.createElement("hr"));
+      var sameMm = Math.round(curW * 25.4 / 72) + " × " + Math.round(curH * 25.4 / 72);
+      m.appendChild(menuItem(pg ? "Same as this page" : "Same as the canvas", sameMm, function () { addBlankPage(i, curW, curH); }));
+      PAPER_SIZES.forEach(function (a) {
+        var s = Math.min(a[1], a[2]), l = Math.max(a[1], a[2]), w = wide ? l : s, h = wide ? s : l;
+        m.appendChild(menuItem(a[0], mm(w) + " × " + mm(h), function () { addBlankPage(i, w * 72 / 25.4, h * 72 / 25.4, a[0] + (wide ? " landscape" : " portrait")); }));
+      });
+      // your own size: width × height in mm (Enter or Add); filled in with the page's own, turned as chosen
+      m.appendChild(document.createElement("hr"));
+      var own = document.createElement("div"); own.className = "ownsize"; own.setAttribute("role", "group"); own.setAttribute("aria-label", "Your own size");
+      var lb = document.createElement("span"); lb.className = "lb"; lb.textContent = "Your own size";
+      var cw = Math.round(curW * 25.4 / 72), ch = Math.round(curH * 25.4 / 72);
+      var box = function (v, label) {
+        var f = document.createElement("input"); f.type = "text"; f.className = "entry"; f.inputMode = "decimal"; f.autocomplete = "off";
+        f.value = v; f.setAttribute("aria-label", label);
+        f.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); go(); } });
+        f.addEventListener("input", function () { f.removeAttribute("aria-invalid"); });
+        f.addEventListener("focus", function () { f.select(); });
+        return f;
+      };
+      var fw = box(wide ? Math.max(cw, ch) : Math.min(cw, ch), "Width in mm"), fh = box(wide ? Math.min(cw, ch) : Math.max(cw, ch), "Height in mm");
+      var x = document.createElement("span"); x.className = "u"; x.textContent = "×";
+      var u = document.createElement("span"); u.className = "u"; u.textContent = "mm";
+      var ok = document.createElement("button"); ok.type = "button"; ok.className = "primary"; ok.textContent = "Add";
+      var read = function (f) { var v = parseFloat(String(f.value).replace(",", ".")); if (!(v >= 10 && v <= 5000)) { f.setAttribute("aria-invalid", "true"); return 0; } return v; };
+      var go = function () {
+        var w = read(fw), h = read(fh);
+        if (!w || !h) { status("A page can be 10 to 5000 mm on each side."); (w ? fh : fw).focus(); return; }
+        closeMenu();
+        addBlankPage(i, w * 72 / 25.4, h * 72 / 25.4, mm(w) + " × " + mm(h) + " mm");
+      };
+      ok.addEventListener("click", go);
+      [lb, fw, x, fh, u, ok].forEach(function (el) { own.appendChild(el); });
+      m.appendChild(own);
+      showMenuAt(cx, cy, above);
+    };
+    draw();
+  }
+  function addBlankPage(i, wPt, hPt, name) {
+    takeEnd();
+    ensureDoc();
+    if (i == null) i = doc.cur;
+    stashPage();
+    // drawn as sharp as a PDF page of that size would be
+    var k = Math.min(PAGE_MAX_SCALE, PAGE_LONG / Math.max(wPt, hPt), Math.sqrt(PAGE_MAX_PX / (wPt * hPt)));
+    var pg = newPage({ kind: "blank", label: "Blank page", dpi: 72 * k, dpiRead: true, paper: true }, 1, null, wPt, hPt, k);
+    doc.pages.splice(i + 1, 0, pg);
+    buildPageList();
+    showPage(i + 1, true, "A blank " + (name ? name + " " : "") + "page added after page " + (i + 1) + ": page " + (i + 2) + " of " + doc.pages.length + ". The export keeps this order.");
   }
   // Edit, in the header: the PDF's text and form, the page on screen, and comparing with another version
   var editMenuOpen = false, editWasOpen = false;
@@ -12748,6 +13008,151 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   }, true);
   $("redactApply").addEventListener("click", applyRedact);
   $("redactCancel").addEventListener("click", function () { endRedact(); status("Nothing redacted."); });
+
+  // ----- Select area (Move): the part of the page in a box dragged over it is lifted off as a picture, picked and
+  // ready to drag elsewhere, as a marquee and the move tool do in a photo editor. Where it was is filled with the
+  // colour round it: on a PDF page a cover in the PDF itself (as Edit text's whiting out), on any other page a
+  // picture of that colour under it. One step to undo. The markup is left where it is: it moves with Move already.
+  var areaSel = null;
+  function startAreaSel() {
+    if (!state.img) { status("Open a PDF or a picture first."); return; }
+    takeEnd();
+    closeMenu();
+    if (drag) endDrag(true);
+    if (cropping) endCrop();
+    if (redacting) endRedact();
+    if (editing) endEditText();
+    if (picCropping) endPicCrop(true);
+    if (state.tool !== "move") setTool("move");
+    selectPic(null);
+    areaSel = { act: null };
+    canvas.style.cursor = "crosshair";
+    sync(); render();
+    status("Select area: drag a box round the part of the page to move. Esc cancels.");
+  }
+  function endAreaSel() { if (!areaSel) return; areaSel = null; canvas.style.cursor = ""; sync(); render(); }
+  function drawAreaSel(c) {
+    var a = areaSel && areaSel.act; if (!a || !a.moved) return;
+    var t = 1 / view.s, x = Math.min(a.from[0], a.to[0]), y = Math.min(a.from[1], a.to[1]), w = Math.abs(a.to[0] - a.from[0]), h = Math.abs(a.to[1] - a.from[1]);
+    c.save();
+    c.fillStyle = "rgba(0, 0, 0, 0.06)"; c.fillRect(x, y, w, h);
+    c.lineWidth = 1.5 * t;
+    c.strokeStyle = "#ffffff"; c.strokeRect(x, y, w, h);
+    c.strokeStyle = "#111214"; c.setLineDash([5 * t, 4 * t]); c.strokeRect(x, y, w, h);
+    c.restore();
+  }
+  // The page as shown in box b (its pixels), drawn finer than on screen (about 300 dpi, as far as a fair size
+  // allows), with what Edit PDF changed in it: a PNG, as a promise.
+  function areaShot(pg, b) {
+    var w = b[2] - b[0], h = b[3] - b[1];
+    var f = pg && pg.proxy ? Math.max(1, (300 / 72) / pg.k) : 1;
+    f = Math.max(Math.min(f, 4000 / w, 4000 / h, Math.sqrt(16e6 / (w * h))), Math.min(1, 4000 / w, 4000 / h));
+    var c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w * f)); c.height = Math.max(1, Math.round(h * f));
+    var g = c.getContext("2d");
+    var done = function () {
+      g.setTransform(f, 0, 0, f, -b[0] * f, -b[1] * f);
+      if (pg && pg.proxy) {
+        if (pg.redact && pg.redact.length) {
+          var m = baseMatrix(pg, pg.k);
+          g.save(); g.transform(m[0], m[1], m[2], m[3], m[4], m[5]); g.fillStyle = "#000000";
+          pg.redact.forEach(function (r) { g.fillRect(r.x, r.y, r.w, r.h); });
+          g.restore();
+        }
+        paintEdits(g);
+      }
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      return c.toDataURL("image/png");
+    };
+    if (pg && pg.proxy) {
+      var t = turnedCrop(pg), K = pg.k * f;
+      var vp = pg.proxy.getViewport({ scale: K, rotation: ((pg.proxy.rotate || 0) + pg.rot) % 360, offsetX: -t.x * K - b[0] * f, offsetY: -t.y * K - b[1] * f });
+      var opts = { canvas: c, viewport: vp, background: "#ffffff" };
+      if (pdfjsLib && pdfjsLib.AnnotationMode) opts.annotationMode = pdfjsLib.AnnotationMode.ENABLE_STORAGE;
+      return pg.proxy.render(opts).promise.then(done);
+    }
+    // a picture, or a page made from one: what is on screen, from its own bitmap
+    var im = state.img, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, sx = iw / state.w, sy = ih / state.h;
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height);
+    g.imageSmoothingQuality = "high";
+    g.drawImage(im, b[0] * sx, b[1] * sy, w * sx, h * sy, 0, 0, c.width, c.height);
+    return Promise.resolve(done());
+  }
+  // the colour round box b, from the page as drawn (white where it cannot be read)
+  function areaBg(pg, b) {
+    if (pg && pg.img) return sampleColours(pg, b).bg;
+    if (state.img && state.img.getContext) return sampleColours({ img: state.img, w: state.w, h: state.h }, b).bg;
+    if (state.img && state.img.naturalWidth) {
+      var c = document.createElement("canvas"); c.width = state.w; c.height = state.h;
+      try { c.getContext("2d").drawImage(state.img, 0, 0, state.w, state.h); return sampleColours({ img: c, w: state.w, h: state.h }, b).bg; } catch (e) { /* white */ }
+    }
+    return "#ffffff";
+  }
+  function loadImg(url) {
+    return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = url; });
+  }
+  function cutArea(b) {
+    var pg = doc ? doc.pages[doc.cur] : null, img = state.img, bg = areaBg(pg, b);
+    status("Lifting the area off the page…");
+    var shot = areaShot(pg, b);
+    var fill = null;
+    if (!(pg && pg.proxy)) {
+      var fc = document.createElement("canvas"); fc.width = 4; fc.height = 4;
+      var fg = fc.getContext("2d"); fg.fillStyle = bg; fg.fillRect(0, 0, 4, 4);
+      fill = loadImg(fc.toDataURL("image/png"));
+    }
+    return Promise.all([shot.then(loadImg), fill]).then(function (r) {
+      if (state.img !== img) return;                  // another page or file came up meanwhile
+      var im = r[0], fim = r[1], w = b[2] - b[0], h = b[3] - b[1];
+      snapshot();
+      var n = state.pics.reduce(function (m, x) { return Math.max(m, x.n || 0); }, 0), add = [];
+      if (pg && pg.proxy) {
+        var vp = pageViewport(pg), q = [vp.convertToPdfPoint(b[0], b[1]), vp.convertToPdfPoint(b[2], b[1]), vp.convertToPdfPoint(b[2], b[3]), vp.convertToPdfPoint(b[0], b[3])];
+        var ux0 = Math.min(q[0][0], q[1][0], q[2][0], q[3][0]), uy0 = Math.min(q[0][1], q[1][1], q[2][1], q[3][1]), ux1 = Math.max(q[0][0], q[1][0], q[2][0], q[3][0]), uy1 = Math.max(q[0][1], q[1][1], q[2][1], q[3][1]);
+        state.edits.push({ src: null, text: "", cover: { x: ux0, y: uy0, w: ux1 - ux0, h: uy1 - uy0, angle: 0 }, bg: bg });
+      } else {
+        var fid = picId(); picStore[fid] = fim;
+        add.push({ id: fid, n: ++n, x: b[0], y: b[1], w: w, h: h, fill: 1 });
+      }
+      var id = picId(); picStore[id] = im;
+      var o = { id: id, n: ++n, x: b[0], y: b[1], w: w, h: h, cut: 1 };
+      add.push(o);
+      state.pics = state.pics.concat(add);
+      setTool("move");
+      selectPic(o);
+      sync(); render();
+      status("Area lifted off the page and picked: drag it where you want it. Undo puts it back.");
+    }, function () { status("That area could not be lifted off the page."); });
+  }
+  stage.addEventListener("pointerdown", function (e) {
+    if (!areaSel || e.target !== canvas) return;
+    if (e.button !== 0 || wheelOpen) return;
+    e.stopPropagation(); e.preventDefault();
+    var p = toImg(e), x = clamp(p.x, 0, state.w), y = clamp(p.y, 0, state.h);
+    areaSel.act = { from: [x, y], to: [x, y], moved: false, sx: e.clientX, sy: e.clientY };
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
+  }, true);
+  stage.addEventListener("pointermove", function (e) {
+    if (!areaSel || !areaSel.act) { if (areaSel && e.target === canvas) canvas.style.cursor = "crosshair"; return; }
+    e.stopPropagation();
+    var p = toImg(e), a = areaSel.act;
+    a.to = [clamp(p.x, 0, state.w), clamp(p.y, 0, state.h)];
+    if (!a.moved && Math.hypot(e.clientX - a.sx, e.clientY - a.sy) > 4) a.moved = true;
+    if (a.moved) render();
+  }, true);
+  var areaUp = function (e) {
+    if (!areaSel || !areaSel.act) return;
+    e.stopPropagation();
+    var a = areaSel.act;
+    areaSel.act = null;
+    var b = [Math.min(a.from[0], a.to[0]), Math.min(a.from[1], a.to[1]), Math.max(a.from[0], a.to[0]), Math.max(a.from[1], a.to[1])];
+    if (e.type === "pointercancel" || !a.moved || b[2] - b[0] < 3 || b[3] - b[1] < 3) { render(); return; }
+    b = [Math.floor(b[0]), Math.floor(b[1]), Math.ceil(b[2]), Math.ceil(b[3])];
+    endAreaSel();
+    cutArea(b);
+  };
+  stage.addEventListener("pointerup", areaUp, true);
+  stage.addEventListener("pointercancel", areaUp, true);
+  $("areaSel").addEventListener("click", function () { if (areaSel) { endAreaSel(); status("No area selected."); } else startAreaSel(); });
   // ----- Fill in form: the fields of a PDF form, filled in here; they show on the page and go into the export -----
   // The fields a PDF has, from the widgets on its pages, kept to those that can be filled in: in page order,
   // one entry a field (a radio group's buttons together), with what it needs to be shown and set.
@@ -15231,7 +15636,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   $("picDown").addEventListener("click", function () { stepPic(-1); });
   // what the Pictures list calls each one
   function picName(q) {
-    return q.kind === "legend" ? "Totals" + (q.title ? ": " + q.title : "") : q.kind === "stamp" ? "Stamp: " + stampWords(q) : q.kind === "title" ? "Title block" : "Picture " + (q.n || state.pics.indexOf(q) + 1);
+    return q.kind === "legend" ? "Totals" + (q.title ? ": " + q.title : "") : q.kind === "stamp" ? "Stamp: " + stampWords(q) : q.kind === "title" ? "Title block" : q.cut ? "Area " + (q.n || state.pics.indexOf(q) + 1) : q.fill ? "Fill " + (q.n || state.pics.indexOf(q) + 1) : "Picture " + (q.n || state.pics.indexOf(q) + 1);
   }
 
   // ---------- the Library: stamps and the title block, in the Move panel ----------
@@ -17649,7 +18054,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
                                 ratio: state.ratio, eraserTip: state.eraserTip, wheelErase: !!state.wheelErase, own: state.ownColor || "", strip: state.stripW || 0, stripFolded: !!state.stripFolded,
                                 pagesAt: pagesAt(), stripH: state.stripH || 0,
                                 measMode: state.measMode, groups: groups, groupSeq: state.groupSeq, tcols: tcols(), tcolSeq: state.tcolSeq, takeSel: state.takeSel, takeLab: state.takeLab, takeSlots: state.takeSlots,
-                                measFold: !!state.measFold, measOnly: !!state.measOnly, totScope: state.totScope === "doc" ? "doc" : "page", stampSlots: state.stampSlots, lineSlots: state.lineSlots, lineWSlots: state.lineWSlots, csv: state.csv || "", simple: !!state.simple, simpleUi: state.simpleUi || null, simpleLines: state.simpleLines });
+                                measFold: !!state.measFold, measOnly: !!state.measOnly, totScope: state.totScope === "doc" ? "doc" : "page", stampSlots: state.stampSlots, lineSlots: state.lineSlots, lineWSlots: state.lineWSlots, csv: state.csv || "", simple: !!state.simple, simplePen: state.simplePen || "free", simpleShape: state.simpleShape || "rect", simpleUi: state.simpleUi || null, simpleLines: state.simpleLines });
     if (text === savedSettings) return;
     try { localStorage.setItem(SETTINGS_KEY, text); savedSettings = text; } catch (err) { /* not kept: fine */ }
   }
@@ -17699,6 +18104,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     state.pen = inkCopy(state.inks[kindNow], kindNow);
     state.eraser = num(d.eraser, 3, 100, state.eraser);
     state.simple = d.simple === true;
+    state.simplePen = PEN_FORMS.indexOf(d.simplePen) >= 0 ? d.simplePen : "free";
+    state.simpleShape = d.simpleShape === "ellipse" ? "ellipse" : "rect";
     // Simple's keys: two colours and two widths for each ink, and three lines
     if (d.simpleUi && typeof d.simpleUi === "object") ["pen", "hi", "shape"].forEach(function (k) {
       var o = d.simpleUi[k]; if (!o || typeof o !== "object" || !SIMPLE_INK[k]) return;
