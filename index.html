@@ -252,7 +252,7 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 .panel .key[aria-pressed="true"] { background: var(--chosen); color: var(--on-chosen); }
 @media (hover: hover) { .panel .key[aria-pressed="true"]:hover { background: var(--chosen-hover); } }
 .panel .key[aria-pressed="true"]:active { background: var(--chosen-down); }
-#areaSel[aria-pressed="true"] { background: var(--chosen); color: var(--on-chosen); }
+#areaSel[aria-pressed="true"], #stampKey[aria-pressed="true"] { background: var(--chosen); color: var(--on-chosen); }
 .panel :is(.key, .cmd, .wcmd):disabled { opacity: 0.4; cursor: default; background: var(--fill); }
 .panel .key.opens::after, .panel .tri::after { content: ""; position: absolute; right: 3px; bottom: 4px; border-bottom: 5px solid var(--ink); border-left: 5px solid transparent; pointer-events: none; }
 .panel .key.opens[aria-expanded="true"] { background: var(--press); }
@@ -407,7 +407,10 @@ body.simple #simplePanel:not([hidden]) { display: flex; }
 #penMore, #noteMore, #measMore { display: none !important; }
 body.simple :is(#toolShape, #toolHi, #toolNote, #toolPdf, #toolMeasure) { display: none; }
 body.simple #tools #picBtn { display: none; }
-body.simple :is(#penPanel, #notesPanel, #textPanel) { display: none; }
+body.simple :is(#penPanel, #notesPanel, #textPanel, #erasePanel, #measurePanel) { display: none; }
+/* (Move: its keys, Select area and Stamps, and the Library are in the one card; the Move panel shows only while a
+   picture or a take-off is picked) */
+body.simple #movePanel:not(:has(#picEditor:not([hidden]), #takeSelBox:not([hidden]))) { display: none !important; }
 body.simple #measurePanel :is(#measMode, #measOnly, #measMore, #dimColors, #takeOpts, #totBox, #measFold) { display: none; }
 #simpleBtn[aria-pressed="true"] { background: var(--chosen); color: var(--on-chosen); border-color: var(--chosen); }
 .panel .fly .ftail { display: flex; flex: 0 0 100%; flex-direction: column; gap: var(--gap); }
@@ -551,8 +554,8 @@ input.entry, .scalebox input {
 /* a key with words, two cells wide (a table's This page, All pages) */
 .panel .key.wide { width: calc(2 * var(--key) + var(--gap)); padding: 0 6px; font-size: 13px; white-space: nowrap; }
 .panel #legFontRow .menu-f { width: 100%; }
-/* the Library folded to its head while a picture is picked */
-#libBox.folded #libGrid { display: none; }
+/* the Library shows only once opened from the Stamps key in the Move title bar */
+#libBox[hidden] { display: none; }
 /* The Library, in the Move panel: two tiles abreast, each a stamp (or the title block) drawn small; a click places it.
    An own stamp is typed in place, across both columns. */
 #libGrid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
@@ -1017,7 +1020,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   #moveBar #moveTitle { display: none; }
   #moveBar #areaSel { width: auto; gap: 8px; padding: 0 14px; }
   #moveBar #areaSel::after { content: "Select area"; font-size: 15px; }
-  aside:has(> #movePanel:not([hidden])):not(:has(#picEditor:not([hidden]), #takeSelBox:not([hidden]), #moveBar:not([hidden]))) { display: none; }
+  #moveBar #stampKey { display: none; }
+  aside:has(> #movePanel:not([hidden])):not(:has(#picEditor:not([hidden]), #takeSelBox:not([hidden]), #moveBar:not([hidden]), #simplePanel:not([hidden]))) { display: none; }
   aside > .panel .tbar { height: 28px; }
   /* (a title bar with nothing but the name, or a switch, is left out: Measure only and Cut-out with it) */
   aside > .panel .tbar:not(:has(> .cmd:not([hidden]):not(.more))) { display: none !important; }
@@ -1366,7 +1370,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
          picture with its rows (a stamp's and a title block's fields, every page, the order and the turn, the outline),
          or a take-off with its read-out; then the Pictures list and the Library. -->
     <section class="panel" id="movePanel" aria-labelledby="moveTitle" hidden>
-      <div class="tbar" id="moveBar"><h2 class="tname" id="moveTitle">Move</h2><button type="button" class="cmd" id="areaSel" aria-pressed="false" aria-label="Select area" title="Select area: drag a box over part of the page, then drag that part where you want it (Esc cancels)"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h2.5M8.5 3h3M14.5 3H17v2.5M17 8.5v2M3 3v2.5M3 8.5v3M3 14.5V17h2.5M8.5 17h2"/><path d="M14 12v9l2.3-2.3 1.7 3.8 1.8-.8-1.7-3.7H21z" fill="currentColor" stroke-width="1.2"/></svg></button></div>
+      <div class="tbar" id="moveBar"><h2 class="tname" id="moveTitle">Move</h2><button type="button" class="cmd" id="areaSel" aria-pressed="false" aria-label="Select area" title="Select area: drag a box over part of the page, then drag that part where you want it (Esc cancels)"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h2.5M8.5 3h3M14.5 3H17v2.5M17 8.5v2M3 3v2.5M3 8.5v3M3 14.5V17h2.5M8.5 17h2"/><path d="M14 12v9l2.3-2.3 1.7 3.8 1.8-.8-1.7-3.7H21z" fill="currentColor" stroke-width="1.2"/></svg></button><button type="button" class="cmd" id="stampKey" aria-pressed="false" aria-controls="libBox" aria-label="Stamps" title="Stamps: show the Library of stamps and title blocks; a click on one puts it on the page"><svg class="pg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a2.5 2.5 0 0 1 2.5 2.5c0 1.5-1.5 2.5-1.5 4.5v1h-2v-1c0-2-1.5-3-1.5-4.5A2.5 2.5 0 0 1 12 3z"/><path d="M5 14a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v2.5H5z"/><path d="M5 20.5h14"/></svg></button></div>
       <div class="blk" id="picEditor" hidden>
         <div class="tbar">
           <h2 class="tname" id="picEdTitle">Picture</h2>
@@ -1473,8 +1477,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
         <p class="ro" id="picEmpty">No pictures · paste to add</p>
         <button type="button" class="wcmd" id="addImg" title="Add a picture, such as a screenshot, onto this page; the markup stays. Ctrl/Cmd+V pastes one the same way. A PDF's pages are added after this page.">Add picture</button>
       </div>
-      <div class="list" id="libBox">
-        <div class="lhead"><h3 class="lname pro-mark" id="libHead" title="Stamps and title blocks: a click puts one on the page">Library</h3><button type="button" class="cmd more" id="libMore" aria-expanded="true" aria-controls="libGrid" aria-label="Show the Library" title="Show the Library" hidden></button></div>
+      <div class="list" id="libBox" hidden>
+        <div class="lhead"><h3 class="lname pro-mark" id="libHead" title="Stamps and title blocks: a click puts one on the page">Library</h3><button type="button" class="cmd more" id="libMore" aria-expanded="true" aria-controls="libBox" aria-label="Hide the Library" title="Hide the Library"></button></div>
         <div id="libGrid" role="group" aria-labelledby="libHead"></div>
       </div>
     </section>
@@ -4495,7 +4499,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // A screenshot or other picture pasted (Ctrl/Cmd+V) or added (Add image) onto the page. The page keeps where it
   // is and how big ({ id, x, y, w, h }, in image px), so undo stays light; the picture itself is kept here.
   var picStore = {}, picSel = null;
-  // the Library opened by hand while a picture is picked (it folds while one is, see syncMove)
+  // the Library (stamps and title blocks) opened from the Stamps key in the Move title bar: shut until then
   var libOpen = false;
   function selectedPic() {
     for (var i = 0; i < state.pics.length; i++) if (state.pics[i].id === picSel) return state.pics[i];
@@ -6850,8 +6854,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     });
   }
   function kitSwitch(btn, cfg) {
-    var it = cfg.item(cfg.value), tri = btn.parentNode.querySelector(".tri");
-    if (btn._face !== it.svg) { btn.innerHTML = it.svg; btn._face = it.svg; }
+    var face = cfg.face || cfg.item(cfg.value).svg, tri = btn.parentNode.querySelector(".tri");   // (face: a tool's own icon, whatever its menu holds)
+    if (btn._face !== face) { btn.innerHTML = face; btn._face = face; }
     btn.setAttribute("aria-pressed", String(!!cfg.on));
     btn.title = cfg.title; btn._cfg = cfg;
     // its menu, while it is open (a slider in it moved), marks what is now in use and draws its options as they now
@@ -8402,7 +8406,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       $("takeSelDel").setAttribute("aria-label", del); $("takeSelDel").title = del;
     }
     $("picEditor").hidden = !spic;
-    $("moveBar").hidden = !!spic || !!stk;
+    $("moveBar").hidden = !!spic || !!stk || simpleOn();   // (Simple: its keys are in the one card)
     $("areaSel").setAttribute("aria-pressed", String(!!areaSel));
     $("moveRule").hidden = !spic && !stk;
     // a totals table: what it adds up (this page, or every page) instead of an outline, which it draws itself
@@ -8421,14 +8425,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     $("delPic").setAttribute("aria-label", delWord(spic)); $("delPic").title = delWord(spic);
     syncStampFields(spic);
     if (state.tool === "move") syncLib();
-    // the Library: folded to its head while a totals table is picked (its look takes the room), unless opened; open
-    // otherwise, so stamp after stamp can be put down
-    var lf = pk === "legend";
-    if (!lf) libOpen = false;
-    $("libMore").hidden = !lf;
-    $("libBox").classList.toggle("folded", lf && !libOpen);
-    kitFold($("libMore"), document.createElement("div"), !lf || libOpen);
-    $("libMore").setAttribute("aria-label", lf && !libOpen ? "Show the Library" : "Fold the Library"); $("libMore").title = $("libMore").getAttribute("aria-label");
+    // the Library: hidden until the Stamps key in the title bar opens it; then it stays open (stamp after stamp can be
+    // put down, a stamp picked or not) until that key or the fold in its head closes it
+    $("libBox").hidden = !libOpen;
+    $("stampKey").setAttribute("aria-pressed", String(libOpen));
+    kitFold($("libMore"), document.createElement("div"), true);
     var si = spic ? state.pics.indexOf(spic) : -1;
     $("picUp").disabled = !spic || si === state.pics.length - 1;
     $("picDown").disabled = !spic || si === 0;
@@ -9289,13 +9290,20 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       b.id = id; return b;
     };
     var go = function (t) { return function () { setTool(t); sync(); render(); }; };
+    // a tool's key with a corner arrow, its menu what the tool takes (Measure: the scale; the Eraser: size and shape)
+    var slot = function (id, label, menu) {
+      var sp = document.createElement("span"); sp.className = "slot";
+      sp.innerHTML = '<button type="button" class="key" id="' + id + '" aria-pressed="false" aria-label="' + label + '"></button>' +
+        '<button type="button" class="tri" id="' + id + 'Menu" aria-haspopup="true" aria-expanded="false" aria-label="' + menu + '" title="' + menu + '"></button>';
+      return sp;
+    };
     simpleEls = {
-      move: tk("simpleMove", "Move", "toolMove", "Move (V): drag pictures and notes", go("move")),
+      move: slot("simpleMove", "Move", "Select area or stamps"),
       forms: div("simpleForms"),
       note: tk("simpleNote", "Note", "toolNote", "Note (N): words in a shape, with a leader to what it is about", function () { state.simpleText = "note"; setTool("note"); sync(); render(); }),
       text: tk("simpleText", "Text", "toolText", "Text (X): words alone on the page, no shape or leader", function () { state.simpleText = "text"; setTool("text"); sync(); render(); }),
-      meas: tk("simpleMeas", "Measure", "toolMeasure", "Measure (M): left-drag measures", function () { state.measMode = "dim"; setTool("measure"); sync(); render(); }),
-      erase: tk("simpleErase", "Eraser", "toolErase", "Eraser (E): drag to erase", go("erase")),
+      meas: slot("simpleMeas", "Measure", "Scale"),
+      erase: slot("simpleErase", "Eraser", "Size and shape"),
       col: div("simpleCol"), width: div("simpleWidth"), size: div("simpleSize"), line: div("simpleLine"),
       del: kitCmd("Delete", kitSvg('<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>'), { onClick: function () { $("del").click(); } })
     };
@@ -9321,7 +9329,6 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var HI_SVG = '<path d="M5 16C8 7 12 6 15 11S22 18 27 8" stroke-width="5" stroke-opacity=".45"/>';
     simplePlace($("simpleRow1"), [e.forms, e.note]);
     $("simpleRow1").setAttribute("aria-label", "Tools");
-    e.move.setAttribute("aria-pressed", String(t === "move"));
     kitRow(e.forms, { sig: "s|" + penForm + "|" + shapeForm, kind: "key", fixed: ["hi"], slots: [penForm, shapeForm], slotAt: [0, null], slotOptions: [PEN_FORMS, SIMPLE_SHAPES],
       value: !drawing ? "" : kind === "hi" ? "hi" : p.form,
       others: ["Freehand, polyline or curve", "Rectangle or circle"], flyLabel: "What draws",
@@ -9343,8 +9350,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     $("simpleRow2").setAttribute("aria-label", "More tools");
     e.note.setAttribute("aria-pressed", String(t === "note"));
     e.text.setAttribute("aria-pressed", String(t === "text"));
-    e.meas.setAttribute("aria-pressed", String(t === "measure"));
-    e.erase.setAttribute("aria-pressed", String(t === "erase"));
+    simpleMeasKey(t === "measure");
+    simpleMoveKey(t === "move");
+    simpleEraseKey(t === "erase");
     // what the tool in hand takes
     var r3 = $("simpleRow3");
     var dHome = $("simplePanel").querySelector(".tbar");
@@ -9395,6 +9403,43 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       r3.hidden = true;
     }
     e.del.hidden = !texting;
+  }
+  // Simple's Measure key: a click takes up Measure (a dimension); its corner menu, the scale: four common ones, then
+  // the scale typed, and where its paper size comes from (or an image's resolution)
+  var SIMPLE_SCALES = [50, 100, 200, 500];
+  function simpleIcon(src) { return $(src).innerHTML.replace('width="19" height="19"', 'class="pg" width="20" height="20"'); }
+  function simpleMeasKey(on) {
+    var r = pageRatio();
+    kitSwitch($("simpleMeas"), { on: on, value: SIMPLE_SCALES[0], marked: r, options: SIMPLE_SCALES, flyLabel: "Scale", face: simpleIcon("toolMeasure"),
+      title: "Measure (M): left-drag measures · scale " + (r ? "1:" + ratioText(r) : "none") + " (corner: the scale)",
+      item: function (v) { return { name: "1:" + v, title: "Scale 1:" + v, svg: '<svg viewBox="0 0 44 24" width="40" height="22" aria-hidden="true"><text x="22" y="16.5" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor">1:' + v + '</text></svg>' }; },
+      tail: $("scaleMoreBox"),
+      toggle: function () { state.measMode = "dim"; setTool("measure"); sync(); render(); },
+      pick: function (v) { var f = $("scaleRatio"); f.value = String(v); scaleTyped({ target: f }); } });
+  }
+  // Simple's Move key: a click takes up Move; its corner menu, Select area and Stamps (which opens the Library in this
+  // card; a phone has no Library, so Select area alone)
+  function simpleMoveKey(on) {
+    var opts = PHONE.matches ? ["area"] : ["area", "stamps"];
+    var MOVE_PICKS = { area: { name: "Select area", btn: "areaSel" }, stamps: { name: "Stamps", btn: "stampKey" } };
+    kitSwitch($("simpleMove"), { on: on, value: "area", marked: areaSel ? "area" : libOpen && !PHONE.matches ? "stamps" : null, options: opts, flyLabel: "Move", face: simpleIcon("toolMove"),
+      title: "Move (V): drag pictures and notes (corner: " + (PHONE.matches ? "Select area" : "Select area or stamps") + ")",
+      item: function (v) { var m = MOVE_PICKS[v]; return { name: m.name, title: $(m.btn).title, svg: $(m.btn).innerHTML }; },
+      toggle: function () { setTool("move"); sync(); render(); },
+      pick: function (v) { if (state.tool !== "move") { setTool("move"); sync(); } $(MOVE_PICKS[v].btn).click(); } });
+  }
+  // Simple's Eraser key: a click takes up the Eraser; its corner menu, four sizes (a row) and, under them, the shapes
+  var SIMPLE_ERASER = [[5, "Extra small"]].concat(ERASER_SIZES);
+  function simpleEraseKey(on) {
+    var sizes = SIMPLE_ERASER.map(function (a) { return a[0]; }), tip = ERASER_TIPS.indexOf(state.eraserTip) >= 0 ? state.eraserTip : "round";
+    kitSwitch($("simpleErase"), { on: on, value: sizes[0], marked: state.eraser, options: sizes, flyLabel: "Size", face: simpleIcon("toolErase"),
+      title: "Eraser (E): drag to erase · " + ERASER_SHAPES[tip].name + (eraserBox() ? "" : ", " + Math.round(state.eraser * 2) + " px across") + " (corner: size and shape)",
+      item: function (v) { var k = sizes.indexOf(v); return { name: SIMPLE_ERASER[k][1], title: "Size · " + SIMPLE_ERASER[k][1], svg: eraserSvg([1.8, 3, 5.5, 8.5][k], eraserSquare()) }; },
+      more: { label: "Shape", options: ERASER_TIPS, marked: tip,
+        item: function (v) { return { name: ERASER_SHAPES[v].name, title: ERASER_SHAPES[v].title, svg: kitSvg(ERASER_SHAPES[v].svg) }; },
+        pick: function (v) { state.eraserTip = v; if (state.tool !== "erase") setTool("erase"); sync(); render(); } },
+      toggle: function () { setTool("erase"); sync(); render(); },
+      pick: function (v) { state.eraser = +v; if (state.tool !== "erase") setTool("erase"); sync(); render(); } });
   }
   // the four widths Simple's width menu offers, for each ink
   var SIMPLE_WIDTHS = { pen: [0.5, 1, 3, 6], shape: [0.5, 1, 3, 6], hi: [4, 8, 12, 20] };
@@ -9462,6 +9507,14 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var tw = $("noteTextWrap"), sp = $("simplePanel");
     if (show && (t === "note" || t === "text")) { if (tw.nextSibling !== $("simpleRow3")) $("simpleRow3").parentNode.insertBefore(tw, $("simpleRow3")); }
     else if (sp.contains(tw)) $("editor").insertBefore(tw, $("editor").querySelector(".tbar").nextSibling);
+    // the Library of stamps: in this one card while Move is in hand, back in the Move panel otherwise
+    var lb = $("libBox");
+    var card = $("simpleRow3").parentNode;
+    if (show && t === "move" && !PHONE.matches) { if (lb.parentNode !== card) card.appendChild(lb); }   // (a phone has no Library)
+    else if (sp.contains(lb)) $("picBox").parentNode.insertBefore(lb, $("picBox").nextSibling);
+    // the scale typed: in the Measure key's menu, over where the paper size comes from (in Simple); in its row otherwise
+    if (on && $("scaleWrap").parentNode !== $("scaleMoreBox")) $("scaleMoreBox").insertBefore($("scaleWrap"), $("scaleMoreBox").firstChild);
+    else if (!on && $("scaleWrap").parentNode !== $("scaleRow")) $("scaleRow").insertBefore($("scaleWrap"), $("scaleRow").firstChild);
     if (!show) return;
     simpleAll();
   }
@@ -9481,7 +9534,11 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // the Pen's panel, rolled down: the Highlighter as a switch in the last slot of its arrowheads' row (off: the Pen)
   $("penHiKey").addEventListener("click", function () { toInk(inkKind() === "hi" ? "pen" : "hi"); });
   $("toolShape").addEventListener("click", function () { toInk("shape"); });
-  $("libMore").addEventListener("click", function () { libOpen = !libOpen; sync(); });
+  $("libMore").addEventListener("click", function () { libOpen = false; sync(); });
+  $("stampKey").addEventListener("click", function () {
+    libOpen = !libOpen; sync();
+    if (libOpen) $("libBox").scrollIntoView({ block: "nearest" });
+  });
   $("toolText").addEventListener("click", function () { setTool(simpleOn() && state.simpleText !== "text" ? "note" : "text"); });
   $("toolMeasure").addEventListener("click", function () { if (simpleOn()) state.measMode = "dim"; setTool("measure"); });
   $("toolErase").addEventListener("click", function () { setTool("erase"); });
