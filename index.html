@@ -1037,12 +1037,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   aside > .panel .tbar:not(:has(> .cmd:not([hidden]):not(.more))) { display: none !important; }
   #dock #showLen .pg { width: 19px; height: 19px; }
   aside > .panel .rule { display: none; }
-  /* a note's words are typed straight into the note on the drawing, so its text box is kept out of sight in the
-     screen's top left corner, not at the end of the settings row past the screen's edge: a phone pans the whole
-     page sideways to show a text box that has the keyboard, and back when the typing ends */
-  #noteTextWrap { position: fixed; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; z-index: -1; }
-  #noteTextWrap .words { width: 1px; height: 1px; padding: 0; font-size: 16px; }
-  /* (nor the picked note's title bar, its name and Delete, which took the whole row and pushed the keys off the
+  /* (the picked note's title bar, its name and Delete, is left out: it took the whole row and pushed the keys off the
      screen: a finger held on the note gives Delete note) */
   aside > .panel #editor > .tbar { display: none !important; }
   /* one row of eight keys for every tool: the rows side by side on one line (a typeface two keys wide, the scale three) */
