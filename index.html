@@ -9426,12 +9426,13 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       toggle: function () { state.measMode = "dim"; setTool("measure"); sync(); render(); },
       pick: function (v) { var f = $("scaleRatio"); f.value = String(v); scaleTyped({ target: f }); } });
   }
-  // Simple's Eraser key: a click takes up the Eraser; its corner menu, the three sizes and, under them, the shapes
+  // Simple's Eraser key: a click takes up the Eraser; its corner menu, four sizes (a row) and, under them, the shapes
+  var SIMPLE_ERASER = [[5, "Extra small"]].concat(ERASER_SIZES);
   function simpleEraseKey(on) {
-    var sizes = ERASER_SIZES.map(function (a) { return a[0]; }), tip = ERASER_TIPS.indexOf(state.eraserTip) >= 0 ? state.eraserTip : "round";
+    var sizes = SIMPLE_ERASER.map(function (a) { return a[0]; }), tip = ERASER_TIPS.indexOf(state.eraserTip) >= 0 ? state.eraserTip : "round";
     kitSwitch($("simpleErase"), { on: on, value: sizes[0], marked: state.eraser, options: sizes, flyLabel: "Size", face: simpleIcon("toolErase"),
       title: "Eraser (E): drag to erase · " + ERASER_SHAPES[tip].name + (eraserBox() ? "" : ", " + Math.round(state.eraser * 2) + " px across") + " (corner: size and shape)",
-      item: function (v) { var k = sizes.indexOf(v); return { name: ERASER_SIZES[k][1], title: "Size · " + ERASER_SIZES[k][1], svg: eraserSvg([3, 5.5, 8.5][k], eraserSquare()) }; },
+      item: function (v) { var k = sizes.indexOf(v); return { name: SIMPLE_ERASER[k][1], title: "Size · " + SIMPLE_ERASER[k][1], svg: eraserSvg([1.8, 3, 5.5, 8.5][k], eraserSquare()) }; },
       more: { label: "Shape", options: ERASER_TIPS, marked: tip,
         item: function (v) { return { name: ERASER_SHAPES[v].name, title: ERASER_SHAPES[v].title, svg: kitSvg(ERASER_SHAPES[v].svg) }; },
         pick: function (v) { state.eraserTip = v; if (state.tool !== "erase") setTool("erase"); sync(); render(); } },
