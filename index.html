@@ -6480,6 +6480,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (t !== "measure") takeCut = false;
     backTool = null;                   // a tool chosen is the left button's tool from now on
     if (t !== "move" && areaSel) { areaSel = null; canvas.style.cursor = ""; }
+    if (t !== "move") libOpen = false;   // (the Library shows only once Stamps is clicked, each time Move is taken up)
     var wasTool = state.tool;
     state.tool = t;
     // Edit PDF: its words can be clicked and changed while it is on, and no longer once another tool is picked
@@ -9338,7 +9339,12 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // (a row holds just these, in this order: an element is moved only when it is elsewhere, so that it keeps the focus)
   function simplePlace(row, els) {
     els.forEach(function (el, i) { if (row.children[i] !== el) row.insertBefore(el, row.children[i] || null); });
-    while (row.children.length > els.length) { var x = row.children[els.length]; if (kitFlyNow && x.contains(kitFlyNow.el)) kitFlyClose(false); row.removeChild(x); }
+    // (the rest go, but a key's menu open in this row stays open: Measure's, the Eraser's or Move's)
+    Array.prototype.slice.call(row.children, els.length).forEach(function (x) {
+      if (kitFlyNow && x === kitFlyNow.el) return;
+      if (kitFlyNow && x.contains(kitFlyNow.el)) kitFlyClose(false);
+      if (x.parentNode === row) row.removeChild(x);
+    });
   }
   function simpleAll() {
     var e = simpleParts(), t = state.tool, p = state.pen, kind = inkKind();
@@ -9577,7 +9583,9 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   $("toolShape").addEventListener("click", function () { toInk("shape"); });
   $("libMore").addEventListener("click", function () { libOpen = false; sync(); });
   $("stampKey").addEventListener("click", function () {
-    libOpen = !libOpen; sync();
+    libOpen = !libOpen;
+    if (libOpen && areaSel) { areaSel = null; canvas.style.cursor = ""; render(); }   // (Select area or Stamps: one at a time)
+    sync();
     if (libOpen) $("libBox").scrollIntoView({ block: "nearest" });
   });
   $("toolText").addEventListener("click", function () { setTool(simpleOn() && state.simpleText !== "text" ? "note" : "text"); });
@@ -13016,6 +13024,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   var areaSel = null;
   function startAreaSel() {
     if (!state.img) { status("Open a PDF or a picture first."); return; }
+    libOpen = false;   // (Select area or Stamps: one at a time)
     takeEnd();
     closeMenu();
     if (drag) endDrag(true);
