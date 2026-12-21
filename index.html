@@ -396,13 +396,17 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
   /* (one card: the eight tools a row, then what the tool in hand takes under them, in the same columns; the words
      being typed, a row of their own between) */
   body.simple aside > #simplePanel:not([hidden]) { display: grid; grid-template-columns: repeat(8, 1fr); justify-items: center; row-gap: 4px; }
-  aside > #simplePanel #noteTextWrap { grid-column: 1 / -1; justify-self: stretch; }
 }
 /* Simple (the header's switch, or the phone's menu): one card: two rows of tools, then the settings of the one in hand; Draw (the Pen, the Highlighter and Shapes as one) and Text (notes and texts as one) share
    one short panel, #simplePanel; Measure is the dimension alone, with its scale */
 #simplePanel { display: none; }
 body.simple #simplePanel:not([hidden]) { display: flex; }
 #simplePanel .sub { display: contents; }
+/* the words of the note or text picked are typed straight into it on the page, in Simple and in the full panels: their
+   box is in the panel for the keyboard to go to, out of sight (Sami: no box for the words) */
+#simplePanel, #notesPanel, #textPanel { position: relative; }
+#noteTextWrap { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+#noteText { width: 1px; height: 1px; padding: 0; border: 0; font-size: 16px; }
 /* Every panel always shows all its keys (Simple is the short one): no More key */
 #penMore, #noteMore, #measMore { display: none !important; }
 body.simple :is(#toolShape, #toolHi, #toolNote, #toolPdf, #toolMeasure) { display: none; }
@@ -1067,9 +1071,6 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   .panel .pg.sz { width: var(--key); height: var(--key); }
   .panel .pc.opens::after { content: ""; position: absolute; right: 3px; bottom: 4px; border-bottom: 5px solid #ffffff; border-left: 5px solid transparent; pointer-events: none; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6)); }
   /* Simple's words box (a note or a text picked): a row of its own over the keys, one key high */
-  aside > #simplePanel:has(#noteTextWrap:not([hidden])) { flex-wrap: wrap; row-gap: var(--gap); }
-  aside > #simplePanel #noteTextWrap { flex: 0 0 100%; width: 100%; }
-  aside > #simplePanel #noteText { width: 100%; height: var(--key); box-sizing: border-box; }
   /* Simple's bar looks like the tools' row over it: the card's round corners, plain icons on the white, the one in use
      lit; the keys spread evenly along it (a phone upright), each as big as a tool */
   aside > .panel { border-radius: inherit; }
@@ -7888,6 +7889,46 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var put = function (m) { if (!v || v !== "none" && String(v).toLowerCase() === noteFillAs(m)) delete m.fillc; else m.fillc = v; };
     setPicked(put, put);
   }
+  // a note's Shape key: its face the note's form (the shape, white inside when hollow, stood on end when vertical),
+  // its menu the four shapes and, under them, Level or Vertical and Filled or Hollow (the Notes panel's and Simple's)
+  function noteShapeCfg(look) {
+    var vert = !!look.vertical, holl = !!look.outline, shp = NOTE_SHAPES[look.shape] ? look.shape : "pill";
+    return { value: shp, title: "Shape · " + NOTE_SHAPES[shp].name + (vert ? " · vertical" : "") + (holl ? " · hollow" : ""), options: NOTE_SHAPE_KEYS, flyLabel: "Shape",
+      ids: { rect: "shapeRect", round: "shapeRound", pill: "shapePill", circle: "shapeCircle" },
+      face: function (k) {
+        var g = NOTE_SHAPES[k].svg; if (holl) g = g.replace('fill="currentColor" fill-opacity=".12"', 'fill="#ffffff"');
+        return kitSvg(vert ? '<g transform="rotate(-90 16 12)">' + g + "</g>" : g, true);
+      },
+      item: function (k) { return { name: NOTE_SHAPES[k].name, title: "Shape · " + NOTE_SHAPES[k].name, svg: kitSvg(NOTE_SHAPES[k].svg, true) }; },
+      pick: setNoteShape, preview: function (k) { edPreview(k ? { shape: k } : null); },
+      more: [{ label: "Way up", options: ["level", "vertical"], marked: vert ? "vertical" : "level", ids: { level: "wayLevel", vertical: "wayVertical" },
+        item: function (v) {
+          return v === "vertical" ? { name: "Vertical", title: "Vertical · the words read upwards", svg: kitSvg('<rect x="9" y="1" width="14" height="22" rx="7" fill="currentColor" fill-opacity=".12"/><path d="M14 7v10M18 10v7"/>', true) }
+                                  : { name: "Level", title: "Level · the words read across", svg: kitSvg('<rect x="5" y="5" width="22" height="14" rx="7" fill="currentColor" fill-opacity=".12"/><path d="M11 10h10M11 14h7"/>', true) };
+        },
+        pick: function (v) { var on = v === "vertical"; setPicked(function (m) { m.vertical = on; }, function (l) { l.vertical = on; }); },
+        preview: function (v) { edPreview(v != null ? { vertical: v === "vertical" } : null); } },
+      { label: "Inside", options: ["filled", "hollow"], marked: holl ? "hollow" : "filled", ids: { filled: "insideFilled", hollow: "insideHollow" },
+        item: function (v) {
+          return v === "hollow" ? { name: "Hollow", title: "Hollow · an outline in the colour, white inside", svg: kitSvg('<rect x="5" y="5" width="22" height="14" rx="7" fill="#ffffff"/><path d="M11 10h10M11 14h7"/>', true) }
+                                : { name: "Filled", title: "Filled · in the colour", svg: kitSvg('<rect x="5" y="5" width="22" height="14" rx="7" fill="currentColor"/><path d="M11 10h10M11 14h7" stroke="#ffffff"/>', true) };
+        },
+        pick: function (v) { var on = v === "hollow"; setPicked(function (m) { if (on) m.outline = true; else delete m.outline; }, function (l) { l.outline = on; }); },
+        preview: function (v) { edPreview(v != null ? { outline: v === "hollow" } : null); } }] };
+  }
+  // a note's Fill key: a switch (off: none, the drawing showing through), its menu the colours (the Notes panel's and
+  // Simple's)
+  function noteFillCfg(look) {
+    var ncol = colorDef(look.color, "red"), asFill = noteFillAs(look), fk = noteFillKey(look), fOn = fk !== "none", shp = NOTE_SHAPES[look.shape] ? look.shape : "pill";
+    var fillItem = function (v) {
+      var d = colorDef(v, "white"), name = kitColourName(v) + (String(v).toLowerCase() === asFill ? " · as the note" : "");
+      return { name: name, title: "Fill · " + name, fill: d.fill, svg: kitSvg(noteOutline(shp, 'fill="' + d.fill + '" stroke="' + ncol.fill + '"'), true) };
+    };
+    return { on: fOn, value: fOn ? fk : asFill, marked: fOn ? fk : null, kind: "colour", own: true, options: Object.keys(COLORS), item: fillItem, flyLabel: "Fill",
+      title: fOn ? "Fill · " + fillItem(fk).name : "Fill · off: none, the drawing shows through · a click fills it as the note",
+      toggle: function () { setNoteFill(fOn ? "none" : ""); }, pick: setNoteFill, flip: fOn ? "none" : "",
+      preview: function (v) { edPreview(v != null ? { fillc: v } : null); } };
+  }
   // a list for the picked notes (or the next note): "" for none; the kind is kept for the List key's next click
   var NOTE_LIST_IDS = { bullet: "nListBul", number: "nListNum", dash: "nListDash", letter: "nListLet" };
   function noteListLast() { var l = state.noteUi.last; return l && NOTE_LISTS.indexOf(l.list) >= 0 ? l.list : "bullet"; }
@@ -7977,28 +8018,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       // vertical), its menu the four and, under them, Level or Vertical and Filled or Hollow
       var vert = !!look.vertical, holl = !!look.outline, shp = NOTE_SHAPES[look.shape] ? look.shape : "pill";
       if (shk._form !== vert + "|" + holl) { shk._form = vert + "|" + holl; shk._v = undefined; }
-      kitMenuKey(shk, { value: shp, title: "Shape · " + NOTE_SHAPES[shp].name + (vert ? " · vertical" : "") + (holl ? " · hollow" : ""), options: NOTE_SHAPE_KEYS, flyLabel: "Shape",
-        ids: { rect: "shapeRect", round: "shapeRound", pill: "shapePill", circle: "shapeCircle" },
-        face: function (k) {
-          var g = NOTE_SHAPES[k].svg; if (holl) g = g.replace('fill="currentColor" fill-opacity=".12"', 'fill="#ffffff"');
-          return kitSvg(vert ? '<g transform="rotate(-90 16 12)">' + g + "</g>" : g, true);
-        },
-        item: function (k) { return { name: NOTE_SHAPES[k].name, title: "Shape · " + NOTE_SHAPES[k].name, svg: kitSvg(NOTE_SHAPES[k].svg, true) }; },
-        pick: setNoteShape, preview: function (k) { edPreview(k ? { shape: k } : null); },
-        more: [{ label: "Way up", options: ["level", "vertical"], marked: vert ? "vertical" : "level", ids: { level: "wayLevel", vertical: "wayVertical" },
-          item: function (v) {
-            return v === "vertical" ? { name: "Vertical", title: "Vertical · the words read upwards", svg: kitSvg('<rect x="9" y="1" width="14" height="22" rx="7" fill="currentColor" fill-opacity=".12"/><path d="M14 7v10M18 10v7"/>', true) }
-                                    : { name: "Level", title: "Level · the words read across", svg: kitSvg('<rect x="5" y="5" width="22" height="14" rx="7" fill="currentColor" fill-opacity=".12"/><path d="M11 10h10M11 14h7"/>', true) };
-          },
-          pick: function (v) { var on = v === "vertical"; setPicked(function (m) { m.vertical = on; }, function (l) { l.vertical = on; }); },
-          preview: function (v) { edPreview(v != null ? { vertical: v === "vertical" } : null); } },
-        { label: "Inside", options: ["filled", "hollow"], marked: holl ? "hollow" : "filled", ids: { filled: "insideFilled", hollow: "insideHollow" },
-          item: function (v) {
-            return v === "hollow" ? { name: "Hollow", title: "Hollow · an outline in the colour, white inside", svg: kitSvg('<rect x="5" y="5" width="22" height="14" rx="7" fill="#ffffff"/><path d="M11 10h10M11 14h7"/>', true) }
-                                  : { name: "Filled", title: "Filled · in the colour", svg: kitSvg('<rect x="5" y="5" width="22" height="14" rx="7" fill="currentColor"/><path d="M11 10h10M11 14h7" stroke="#ffffff"/>', true) };
-          },
-          pick: function (v) { var on = v === "hollow"; setPicked(function (m) { if (on) m.outline = true; else delete m.outline; }, function (l) { l.outline = on; }); },
-          preview: function (v) { edPreview(v != null ? { outline: v === "hollow" } : null); } }] });
+      kitMenuKey(shk, noteShapeCfg(look));
       var ne = noteEnd(look.end);
       var esv = endSize(look), esr = $("noteEndSz");
       if (document.activeElement !== esr) esr.value = String(ARROW_SIZES.indexOf(esv));
@@ -8012,15 +8032,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       // the note's own fill and words colours (under More), each menu the seven colours and Own colour, as Draw's: the
       // Fill a switch (off: none, the drawing showing through; on, a click fills it as the note), the chip of the colour
       // it is filled with by itself marked and picked for As the note; the words' the same for Automatic
-      var ncol = colorDef(look.color, "red"), asFill = noteFillAs(look), asWords = noteWordsAs(look), fk = noteFillKey(look), fOn = fk !== "none", wk = noteWordsKey(look);
-      var fillItem = function (v) {
-        var d = colorDef(v, "white"), name = kitColourName(v) + (String(v).toLowerCase() === asFill ? " · as the note" : "");
-        return { name: name, title: "Fill · " + name, fill: d.fill, svg: kitSvg(noteOutline(shp, 'fill="' + d.fill + '" stroke="' + ncol.fill + '"'), true) };
-      };
-      kitSwitch($("noteFillKey"), { on: fOn, value: fOn ? fk : asFill, marked: fOn ? fk : null, kind: "colour", own: true, options: Object.keys(COLORS), item: fillItem, flyLabel: "Fill",
-        title: fOn ? "Fill · " + fillItem(fk).name : "Fill · off: none, the drawing shows through · a click fills it as the note",
-        toggle: function () { setNoteFill(fOn ? "none" : ""); }, pick: setNoteFill, flip: fOn ? "none" : "",
-        preview: function (v) { edPreview(v != null ? { fillc: v } : null); } });
+      var asWords = noteWordsAs(look), wk = noteWordsKey(look);
+      kitSwitch($("noteFillKey"), noteFillCfg(look));
       var wordsItem = function (v) {
         var name = kitColourName(v) + (String(v).toLowerCase() === asWords ? " · automatic" : "");
         return { name: name, title: "Words colour · " + name, svg: inkItem(v).svg };
@@ -9279,8 +9292,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   }
   // Simple is one card for everything: two rows of tools (the Pen, the Highlighter, Shapes, Note; Text, Measure,
   // the Eraser, Move: Move last, as Sami asked), then a row of what the tool in hand takes, each one key showing what is in use, its corner
-  // arrow opening every choice: drawing, the colour, the width, the line and the arrowhead; a note or a text, the
-  // colour and the size (and Delete). Measure, the Eraser and Move show their own short card under it.
+  // arrow opening every choice: drawing, the colour, the width, the line and the arrowhead; a note, the colour, the size,
+  // the shape and the fill; a text, the colour and the size (and Delete). Their words are typed on the page, no box. Measure, the Eraser and Move show their own short card under it.
   var simpleEls = null;
   function simpleParts() {
     if (simpleEls) return simpleEls;
@@ -9304,7 +9317,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       text: tk("simpleText", "Text", "toolText", "Text (X): words alone on the page, no shape or leader", function () { state.simpleText = "text"; setTool("text"); sync(); render(); }),
       meas: slot("simpleMeas", "Measure", "Scale"),
       erase: slot("simpleErase", "Eraser", "Size and shape"),
-      col: div("simpleCol"), width: div("simpleWidth"), size: div("simpleSize"), line: div("simpleLine"),
+      col: div("simpleCol"), width: div("simpleWidth"), size: div("simpleSize"), line: div("simpleLine"), shape: div("simpleShape"),
+      fill: slot("simpleFill", "Fill", "Fill colour"),
       del: kitCmd("Delete", kitSvg('<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>'), { onClick: function () { $("del").click(); } })
     };
     simpleEls.del.id = "simpleDel";
@@ -9395,13 +9409,23 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       kitOne(e.size, { sig: "t|" + tk, kind: "key", fixed: [], options: presets, value: presets[nearSz], flyLabel: "Size",
         item: function (v) { var k = presets.indexOf(v); return { name: sizes[k][1], title: "Size · " + sizes[k][1], svg: kitSizeSvg(LADDER_PX[k]) }; },
         pick: function (v) { setNoteSize(+v); render(); } });
+      // a note's shape (its menu the four, the way up, filled or hollow) and its fill (a switch, its menu the colours)
+      var noteKeys = [];
+      if (tk === "note") {
+        if (!e.shape.firstChild) e.shape.innerHTML = '<button type="button" class="key opens" id="simpleShapeKey" aria-haspopup="true" aria-expanded="false" aria-label="Shape"></button>';
+        var shk = e.shape.firstChild, form = !!look.vertical + "|" + !!look.outline;
+        if (shk._form !== form) { shk._form = form; shk._v = undefined; }
+        kitMenuKey(shk, noteShapeCfg(look));
+        kitSwitch(e.fill.firstChild, noteFillCfg(look));
+        noteKeys = [e.shape, e.fill];
+      }
       var del = many ? "Delete " + state.picks.length : "Delete";
       e.del.setAttribute("aria-label", del); e.del.title = sel ? del : "Delete · pick a " + tk + " first";
       e.del.disabled = !sel;
       // (Delete in the title bar; on a phone, where there is none, at the row's end)
-      simplePlace(r3, PHONE.matches ? [e.col, e.size, e.del] : [e.col, e.size]);
+      simplePlace(r3, [e.col, e.size].concat(noteKeys, PHONE.matches ? [e.del] : []));
       if (!PHONE.matches && e.del.parentNode !== dHome) dHome.appendChild(e.del);
-      r3.setAttribute("aria-label", "Colour and size");
+      r3.setAttribute("aria-label", tk === "note" ? "Colour, size, shape and fill" : "Colour and size");
       r3.hidden = false;
     } else {
       simplePlace(r3, []);
@@ -9508,7 +9532,8 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       $("toolText").setAttribute("aria-pressed", String(t === "text"));
       $("toolText").title = "Text (X): a click puts words on the page, with no shape or leader";
     }
-    // the words of the note or text picked: typed in the box over the row of what it takes
+    // the words of the note or text picked: typed straight into it on the page. Their box stays in this card for the
+    // keyboard to go to, but out of sight, as in the full panels (Sami: no box for the words)
     var tw = $("noteTextWrap"), sp = $("simplePanel");
     if (show && (t === "note" || t === "text")) { if (tw.nextSibling !== $("simpleRow3")) $("simpleRow3").parentNode.insertBefore(tw, $("simpleRow3")); }
     else if (sp.contains(tw)) $("editor").insertBefore(tw, $("editor").querySelector(".tbar").nextSibling);
