@@ -9298,14 +9298,12 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       return sp;
     };
     simpleEls = {
-      move: tk("simpleMove", "Move", "toolMove", "Move (V): drag pictures and notes", go("move")),
+      move: slot("simpleMove", "Move", "Select area or stamps"),
       forms: div("simpleForms"),
       note: tk("simpleNote", "Note", "toolNote", "Note (N): words in a shape, with a leader to what it is about", function () { state.simpleText = "note"; setTool("note"); sync(); render(); }),
       text: tk("simpleText", "Text", "toolText", "Text (X): words alone on the page, no shape or leader", function () { state.simpleText = "text"; setTool("text"); sync(); render(); }),
       meas: slot("simpleMeas", "Measure", "Scale"),
       erase: slot("simpleErase", "Eraser", "Size and shape"),
-      area: tk("simpleArea", "Select area", "areaSel", $("areaSel").title, function () { $("areaSel").click(); }),
-      stamp: tk("simpleStamp", "Stamps", "stampKey", $("stampKey").title, function () { $("stampKey").click(); }),
       col: div("simpleCol"), width: div("simpleWidth"), size: div("simpleSize"), line: div("simpleLine"),
       del: kitCmd("Delete", kitSvg('<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>'), { onClick: function () { $("del").click(); } })
     };
@@ -9331,7 +9329,6 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     var HI_SVG = '<path d="M5 16C8 7 12 6 15 11S22 18 27 8" stroke-width="5" stroke-opacity=".45"/>';
     simplePlace($("simpleRow1"), [e.forms, e.note]);
     $("simpleRow1").setAttribute("aria-label", "Tools");
-    e.move.setAttribute("aria-pressed", String(t === "move"));
     kitRow(e.forms, { sig: "s|" + penForm + "|" + shapeForm, kind: "key", fixed: ["hi"], slots: [penForm, shapeForm], slotAt: [0, null], slotOptions: [PEN_FORMS, SIMPLE_SHAPES],
       value: !drawing ? "" : kind === "hi" ? "hi" : p.form,
       others: ["Freehand, polyline or curve", "Rectangle or circle"], flyLabel: "What draws",
@@ -9354,6 +9351,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     e.note.setAttribute("aria-pressed", String(t === "note"));
     e.text.setAttribute("aria-pressed", String(t === "text"));
     simpleMeasKey(t === "measure");
+    simpleMoveKey(t === "move");
     simpleEraseKey(t === "erase");
     // what the tool in hand takes
     var r3 = $("simpleRow3");
@@ -9400,13 +9398,6 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       if (!PHONE.matches && e.del.parentNode !== dHome) dHome.appendChild(e.del);
       r3.setAttribute("aria-label", "Colour and size");
       r3.hidden = false;
-    } else if (t === "move") {
-      // Move's keys: Select area, and Stamps, which opens the Library in this card (no Library on a phone)
-      e.area.setAttribute("aria-pressed", String(!!areaSel));
-      e.stamp.setAttribute("aria-pressed", String(libOpen));
-      simplePlace(r3, PHONE.matches ? [e.area] : [e.area, e.stamp]);
-      r3.setAttribute("aria-label", "Select area and stamps");
-      r3.hidden = false;
     } else {
       simplePlace(r3, []);
       r3.hidden = true;
@@ -9425,6 +9416,17 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       tail: $("scaleMoreBox"),
       toggle: function () { state.measMode = "dim"; setTool("measure"); sync(); render(); },
       pick: function (v) { var f = $("scaleRatio"); f.value = String(v); scaleTyped({ target: f }); } });
+  }
+  // Simple's Move key: a click takes up Move; its corner menu, Select area and Stamps (which opens the Library in this
+  // card; a phone has no Library, so Select area alone)
+  function simpleMoveKey(on) {
+    var opts = PHONE.matches ? ["area"] : ["area", "stamps"];
+    var MOVE_PICKS = { area: { name: "Select area", btn: "areaSel" }, stamps: { name: "Stamps", btn: "stampKey" } };
+    kitSwitch($("simpleMove"), { on: on, value: "area", marked: areaSel ? "area" : libOpen && !PHONE.matches ? "stamps" : null, options: opts, flyLabel: "Move", face: simpleIcon("toolMove"),
+      title: "Move (V): drag pictures and notes (corner: " + (PHONE.matches ? "Select area" : "Select area or stamps") + ")",
+      item: function (v) { var m = MOVE_PICKS[v]; return { name: m.name, title: $(m.btn).title, svg: $(m.btn).innerHTML }; },
+      toggle: function () { setTool("move"); sync(); render(); },
+      pick: function (v) { if (state.tool !== "move") { setTool("move"); sync(); } $(MOVE_PICKS[v].btn).click(); } });
   }
   // Simple's Eraser key: a click takes up the Eraser; its corner menu, four sizes (a row) and, under them, the shapes
   var SIMPLE_ERASER = [[5, "Extra small"]].concat(ERASER_SIZES);
