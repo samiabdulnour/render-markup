@@ -402,11 +402,11 @@ aside:has(> .panel:not([hidden])) > .section:not([hidden]) { margin: 12px 12px 0
 #simplePanel { display: none; }
 body.simple #simplePanel:not([hidden]) { display: flex; }
 #simplePanel .sub { display: contents; }
-/* the words of the note or text picked are typed straight into it on the page: their box is here for the keyboard to
-   go to, out of sight (Sami: no box for the words) */
-#simplePanel { position: relative; }
-#simplePanel #noteTextWrap { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
-#simplePanel #noteText { width: 1px; height: 1px; padding: 0; border: 0; font-size: 16px; }
+/* the words of the note or text picked are typed straight into it on the page, in Simple and in the full panels: their
+   box is in the panel for the keyboard to go to, out of sight (Sami: no box for the words) */
+#simplePanel, #notesPanel, #textPanel { position: relative; }
+#noteTextWrap { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+#noteText { width: 1px; height: 1px; padding: 0; border: 0; font-size: 16px; }
 /* Every panel always shows all its keys (Simple is the short one): no More key */
 #penMore, #noteMore, #measMore { display: none !important; }
 body.simple :is(#toolShape, #toolHi, #toolNote, #toolPdf, #toolMeasure) { display: none; }
@@ -9528,7 +9528,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
       $("toolText").title = "Text (X): a click puts words on the page, with no shape or leader";
     }
     // the words of the note or text picked: typed straight into it on the page. Their box stays in this card for the
-    // keyboard to go to, but out of sight (Sami: no box for the words)
+    // keyboard to go to, but out of sight, as in the full panels (Sami: no box for the words)
     var tw = $("noteTextWrap"), sp = $("simplePanel");
     if (show && (t === "note" || t === "text")) { if (tw.nextSibling !== $("simpleRow3")) $("simpleRow3").parentNode.insertBefore(tw, $("simpleRow3")); }
     else if (sp.contains(tw)) $("editor").insertBefore(tw, $("editor").querySelector(".tbar").nextSibling);
