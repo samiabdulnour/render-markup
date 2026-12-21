@@ -9283,7 +9283,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
   // two colours, three sizes and Delete. Measure is the dimension alone, with its scale. Everything else keeps what it
   // was set to, and comes back as it was when Simple is switched off.
   var SIMPLE_INK = { pen: { cols: ["red", "black"], widths: [1, 3] }, shape: { cols: ["red", "black"], widths: [1, 3] }, hi: { cols: ["yellow", "green"], widths: [6, 12] } };
-  var SIMPLE_SHAPES = ["rect", "ellipse"];
+  var SIMPLE_SHAPES = shapeForms();
   function simpleOn() { return !!state.simple; }
   function simpleRow(row, label, els) {
     row.setAttribute("aria-label", label);
@@ -9347,7 +9347,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     if (sel && panelOf(sel) !== tk) sel = null;
     $("simpleTitle").textContent = drawing ? (kind === "hi" ? "Highlighter" : kind === "shape" ? "Shapes" : "Pen") : texting ? (!sel ? (tk === "text" ? "Text" : "Note") : many ? state.picks.length + " " + tk + "s" : listName(state.sel))
       : t === "measure" ? "Measure" : t === "erase" ? "Eraser" : "Move";
-    // the tools: the Pen's key holds Freehand, Polyline or Curve, Shapes' the Rectangle or the Circle, each chosen in
+    // the tools: the Pen's key holds Freehand, Polyline or Curve, Shapes' any of the Shapes tool's shapes, each chosen in
     // its corner menu
     var penForm = kind === "pen" && PEN_FORMS.indexOf(p.form) >= 0 ? p.form : PEN_FORMS.indexOf(state.simplePen) >= 0 ? state.simplePen : "free";
     var shapeForm = kind === "shape" && SIMPLE_SHAPES.indexOf(p.form) >= 0 ? p.form : SIMPLE_SHAPES.indexOf(state.simpleShape) >= 0 ? state.simpleShape : "rect";
@@ -9356,15 +9356,20 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     $("simpleRow1").setAttribute("aria-label", "Tools");
     kitRow(e.forms, { sig: "s|" + penForm + "|" + shapeForm, kind: "key", fixed: ["hi"], slots: [penForm, shapeForm], slotAt: [0, null], slotOptions: [PEN_FORMS, SIMPLE_SHAPES],
       value: !drawing ? "" : kind === "hi" ? "hi" : p.form,
-      others: ["Freehand, polyline or curve", "Rectangle or circle"], flyLabel: "What draws",
+      others: ["Freehand, polyline or curve", "Every shape: rectangle, circle, polygon, star and more"], flyLabel: "What draws",
       item: function (v) {
         if (v === "hi") return { name: "Highlighter", title: "Highlighter (H)", svg: kitSvg(HI_SVG, true) };
-        return { name: FORMS[v].name, title: (v === "rect" || v === "ellipse" ? "Shapes · " : "Pen · ") + (COARSE && FORMS[v].touch || FORMS[v].title), svg: kitSvg(FORMS[v].svg, true) };
+        return { name: FORMS[v].name, title: (SIMPLE_SHAPES.indexOf(v) >= 0 ? "Shapes · " : "Pen · ") + (COARSE && FORMS[v].touch || FORMS[v].title), svg: kitSvg(FORMS[v].svg, true) };
       },
       pick: function (v) {
-        var ink = v === "hi" ? "hi" : v === "rect" || v === "ellipse" ? "shape" : "pen", f = v === "hi" ? "free" : v;
+        var ink = v === "hi" ? "hi" : SIMPLE_SHAPES.indexOf(v) >= 0 ? "shape" : "pen", f = v === "hi" ? "free" : v;
         if (ink === "pen") state.simplePen = f;
         if (ink === "shape") state.simpleShape = f;
+        // (Shapes comes on already holding the shape picked, so that what it says names it)
+        if (ink === "shape" && inkKind() !== "shape") {
+          var sh = state.inks.shape, sg = shapeGroup(f);
+          sh.form = f; if (sg >= 0 && Array.isArray(sh.forms)) sh.forms[sg] = f;
+        }
         if (state.tool !== "draw") setTool("draw");
         if (inkKind() !== ink) setInk(ink);
         if (state.pen.form !== f) setForm(f); else sync();
@@ -18100,7 +18105,7 @@ body.side-right.rulers #cmtPanel { left: 32px; }
     state.eraser = num(d.eraser, 3, 100, state.eraser);
     state.simple = d.simple === true;
     state.simplePen = PEN_FORMS.indexOf(d.simplePen) >= 0 ? d.simplePen : "free";
-    state.simpleShape = d.simpleShape === "ellipse" ? "ellipse" : "rect";
+    state.simpleShape = shapeForms().indexOf(d.simpleShape) >= 0 ? d.simpleShape : "rect";
     // Simple's keys: two colours and two widths for each ink, and three lines
     if (d.simpleUi && typeof d.simpleUi === "object") ["pen", "hi", "shape"].forEach(function (k) {
       var o = d.simpleUi[k]; if (!o || typeof o !== "object" || !SIMPLE_INK[k]) return;
